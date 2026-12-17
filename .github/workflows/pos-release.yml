@@ -1,0 +1,42 @@
+# Arma RUTA360 POS para Windows y lo publica como descarga (Releases).
+# Toma Electron oficial para Windows y le agrega la app (_pos/app.asar).
+name: Publicar RUTA360 POS
+on:
+  push:
+    branches: [main]
+    paths: ['_pos/**', '.github/workflows/pos-release.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  pos:
+    runs-on: ubuntu-latest
+    env:
+      ELECTRON: '33.4.11'
+    steps:
+      - uses: actions/checkout@v4
+      - name: Armar el paquete
+        run: |
+          set -e
+          V=$(cat _pos/VERSION)
+          echo "V=$V" >> $GITHUB_ENV
+          curl -fsSL -o electron.zip "https://github.com/electron/electron/releases/download/v${ELECTRON}/electron-v${ELECTRON}-win32-x64.zip"
+          mkdir app && cd app && unzip -q ../electron.zip
+          mv electron.exe "RUTA360 Enterprise.exe"
+          rm -f resources/default_app.asar LICENSE
+          cp ../_pos/app.asar resources/app.asar
+          find locales -type f ! -name 'es.pak' ! -name 'es-419.pak' ! -name 'en-US.pak' -delete
+          zip -9 -r -q "../RUTA360-POS-${V}-Windows.zip" .
+          ls -la ..
+      - name: Publicar la descarga
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -e
+          TAG="pos-${V}"
+          NOTAS="Caja para locales, sin servidor y sin internet. Descomprime el .zip y abre «RUTA360 Enterprise.exe». Si Windows muestra «Windows protegió su PC», toca Más información → Ejecutar de todas formas. Guía: https://avaldiviai.cl/pos-guia.html"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "RUTA360-POS-${V}-Windows.zip" --clobber
+          else
+            gh release create "$TAG" "RUTA360-POS-${V}-Windows.zip" --title "RUTA360 POS ${V} para Windows" --notes "$NOTAS" --latest
+          fi
