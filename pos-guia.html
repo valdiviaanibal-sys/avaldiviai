@@ -1,0 +1,377 @@
+<!DOCTYPE html><html lang="es-CL"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Guía de RUTA360 POS · Avaldivia</title><link rel="icon" href="img/ruta360-icono.png"><meta name="theme-color" content="#0B4A39">
+<style>body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;margin:0;background:#F6F8F7;color:#0E1A16;line-height:1.6}header{background:#0B4A39;color:#fff}header div,main{width:min(820px,100% - 40px);margin:auto}header div{display:flex;align-items:center;gap:12px;height:62px}header a{color:#fff;text-decoration:none;font-weight:700}main{background:#fff;border:1px solid #DCE6E2;border-radius:22px;padding:28px clamp(18px,4vw,44px);margin:28px auto 60px}h1{letter-spacing:-.02em;line-height:1.15}h2{margin-top:2em;border-top:1px solid #DCE6E2;padding-top:1em}a{color:#0F6B52}code{background:#EEF3F1;padding:.1em .35em;border-radius:6px}table{border-collapse:collapse;width:100%;display:block;overflow-x:auto}td,th{border:1px solid #DCE6E2;padding:6px 10px;text-align:left}.dl{display:inline-flex;margin:4px 0 8px;background:#F25C05;color:#fff;text-decoration:none;font-weight:700;padding:12px 20px;border-radius:999px}</style></head>
+<body><header><div><a href="./">← Avaldivia</a></div></header><main><a class="dl" href="https://github.com/valdiviaanibal-sys/avaldiviai/releases/latest">Descargar RUTA360 POS para Windows</a><h1>RUTA360 · Punto de venta (POS) para locales</h1>
+<p>Caja registradora que corre en un PC con Windows <strong>sin servidor, sin Docker y sin internet</strong>. Viene dentro
+de la app de escritorio RUTA360 Enterprise (desde la versión 1.3.0).</p>
+<h2>Abrirlo</h2>
+<ol>
+<li>Instala el archivo descargado (RUTA360-POS-1.9.0-Windows.zip), descomprímelo y abre RUTA360 Enterprise.exe.</li>
+<li>En la ventana <strong>Configurar</strong> elige la pestaña <strong>Punto de venta (local)</strong> → <strong>Abrir punto de venta</strong>.
+   Desde ahí la app abre siempre en modo caja. Para cambiar de modo: menú <strong>RUTA360 → Configurar…</strong></li>
+<li>La primera vez pide los datos del negocio (salen en el ticket) y crea el <strong>administrador</strong> con un PIN.</li>
+</ol>
+<h2>Uso diario</h2>
+<table>
+<thead>
+<tr>
+<th>Acción</th>
+<th>Cómo</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Ingresar</td>
+<td>Tocar el usuario y escribir el PIN (5 intentos fallidos = 1 minuto de espera)</td>
+</tr>
+<tr>
+<td>Abrir caja</td>
+<td>Pestaña <strong>Venta</strong> → monto del fondo inicial</td>
+</tr>
+<tr>
+<td>Vender</td>
+<td>Escanear con el lector (no hace falta hacer clic en ningún campo) o escribir el nombre</td>
+</tr>
+<tr>
+<td>Cambiar cantidad</td>
+<td>Tocar la cantidad o usar − / +</td>
+</tr>
+<tr>
+<td>Productos a granel</td>
+<td>Producto con unidad <strong>kg</strong>: pide el peso, o se lee la etiqueta de la balanza</td>
+</tr>
+<tr>
+<td>Cobrar</td>
+<td><strong>F12</strong> → efectivo (con vuelto y redondeo de la Ley 20.956), débito, crédito, transferencia o mixto</td>
+</tr>
+<tr>
+<td>Descuento</td>
+<td><strong>F4</strong> (un cajero necesita el PIN de un administrador)</td>
+</tr>
+<tr>
+<td>Anular venta</td>
+<td>Pestaña <strong>Ventas</strong> → venta → <strong>Anular</strong> (devuelve el stock; cajero necesita PIN de administrador)</td>
+</tr>
+<tr>
+<td>Ingresos / retiros</td>
+<td>Pestaña <strong>Caja</strong></td>
+</tr>
+<tr>
+<td>Cerrar caja</td>
+<td>Pestaña <strong>Caja</strong> → <strong>Cerrar caja</strong> → contar el efectivo → se imprime el informe con sobrante/faltante</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Catálogo con fotos</strong> (columna izquierda de <em>Venta</em>): filtros por categoría —primero <em>★ Más vendidos</em> y las
+categorías que más venden (últimos 90 días); <em>Sin categoría</em> al final—. Un toque en la foto agrega 1 unidad (los
+productos por kg piden el peso) y el número verde muestra cuántas lleva el carro. Avisa <em>Quedan N</em> (stock bajo el
+mínimo) y marca <em>Sin stock</em>. <em>Fotos / Lista</em> cambia la vista y <em>Ocultar</em> deja el carro a todo el ancho; la elección
+se recuerda en ese computador. Los productos sin foto muestran sus iniciales sobre el color de su categoría. El
+lector de códigos funciona igual con el catálogo abierto. Las fotos con fondo transparente (PNG) se conservan así.</p>
+<p>Atajos: <strong>F2</strong> buscar, <strong>F4</strong> descuento, <strong>F12</strong> cobrar, <strong>Esc</strong> cerrar ventana. Después de cobrar, escanear
+el siguiente producto cierra el aviso de venta solo.</p>
+<h2>Logo de la empresa</h2>
+<p><strong>Configuración → Logo de la empresa → Subir logo</strong> (PNG o JPG; mejor con fondo blanco o transparente). El logo
+aparece en la <strong>pantalla de ingreso</strong>, en la <strong>barra superior</strong> y, si está marcado <em>Imprimir el logo en el ticket</em>,
+arriba del ticket y del informe de cierre (en blanco y negro). Se ajusta solo a 600 px y se guarda dentro de la
+base del POS, así que <strong>viaja con los respaldos</strong>: cada local o empresa tiene el suyo. <em>Quitar</em> vuelve al nombre.</p>
+<h2>Dos o más cajas en el mismo local (sin servidor)</h2>
+<p>Las cajas comparten el <strong>stock</strong> por la red del local (cable o Wi-Fi), sin servidor y sin internet: cada venta
+descuenta el saldo en todas en 1–2 segundos.</p>
+<p><strong>Primera vez:</strong>
+1. En la caja que ya usas: <strong>Configuración → Cajas en red → Activar red en esta caja</strong> (nombre: <em>Caja 1</em>).
+2. Toca <strong>+ Agregar otra caja</strong>: aparece un código de 6 números (sirve una vez, 10 minutos).
+3. En el computador nuevo instala RUTA360 y abre el Punto de venta. En la primera pantalla toca <strong>Unir esta caja</strong>,
+   elige <em>Caja 1</em> (aparece sola; si no, escribe la IP y el puerto que muestra la Caja 1) y escribe el código.
+4. La caja nueva recibe productos, saldos, fotos, usuarios (con sus mismos PIN), permisos y logo. Listo.</p>
+<p>La primera vez, Windows puede preguntar si RUTA360 puede usar la red: elige <strong>Redes privadas</strong> y <strong>Permitir</strong>.</p>
+<table>
+<thead>
+<tr>
+<th>Se comparte entre las cajas</th>
+<th>Es de cada caja</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Stock (ventas, anulaciones, recepciones, ajustes, importaciones)</td>
+<td>Ventas, número de venta, caja/turno y cuadre</td>
+</tr>
+<tr>
+<td>Productos, precios, códigos, categorías y fotos</td>
+<td>Impresora, cajón e impresión automática</td>
+</tr>
+<tr>
+<td>Usuarios y PIN, permisos de cajeros, datos del negocio, logo</td>
+<td>Panel de ventas (muestra las ventas de esa caja)</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><strong>Si se corta la red o se apaga una caja</strong>, las demás siguen vendiendo. Al volver se ponen al día solas, sin
+  duplicar nada. La barra superior muestra el estado: verde <em>en red con Caja 2</em>, ámbar <em>Sin conexión: Caja 2</em>.</li>
+<li>Si dos cajas sin conexión venden la última unidad a la vez, el saldo queda en −1 al reconectarse: se corrige con
+  un <em>Conteo físico</em>. Si dos cajas editan el mismo producto a la vez, queda la edición más nueva.</li>
+<li>El ticket indica la caja (<em>Caja 2 · Cajero: …</em>). El historial de stock de cada producto muestra de qué caja vino
+  cada movimiento.</li>
+<li>Solo una caja <strong>nueva (sin ventas)</strong> puede unirse: recibe todo de la otra. Restaurar un respaldo saca a esa caja
+  de la red (hay que volver a unirla).</li>
+<li>Seguridad: las cajas comparten una clave que nunca viaja en claro; cada mensaje va firmado y lo que no está
+  firmado se rechaza. Puertos: TCP 47360 y UDP 47359, solo dentro de la red del local.</li>
+</ul>
+<h2>Permisos de los cajeros</h2>
+<p>Los <strong>administradores</strong> pueden todo. Para los <strong>cajeros</strong>, en <strong>Configuración → Permisos de los cajeros</strong> cada
+acción sensible se fija en <em>Permitido</em>, <em>Con PIN de administrador</em> o <em>Bloqueado</em>. El motor del POS lo verifica
+siempre (no basta con ocultar botones), y el PIN de autorización sirve <strong>una sola vez y para una sola acción</strong>.</p>
+<table>
+<thead>
+<tr>
+<th>Acción</th>
+<th>Recomendado (viene así)</th>
+<th>Por qué</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Vender, cobrar, abrir caja, buscar productos, bloquear</td>
+<td>Siempre permitido</td>
+<td>Es el trabajo del cajero</td>
+</tr>
+<tr>
+<td>Dar descuentos</td>
+<td>Con PIN (y opcional: hasta X% sin PIN)</td>
+<td>Evita descuentos "a amigos"</td>
+</tr>
+<tr>
+<td>Anular una venta</td>
+<td>Con PIN</td>
+<td>Es la vía más común de fraude: anular y quedarse el efectivo</td>
+</tr>
+<tr>
+<td>Abrir el cajón sin venta</td>
+<td>Con PIN, siempre con motivo</td>
+<td>Cada apertura sin venta queda registrada</td>
+</tr>
+<tr>
+<td>Retirar efectivo</td>
+<td>Con PIN</td>
+<td>Pagos a proveedores, depósitos</td>
+</tr>
+<tr>
+<td>Ingresar efectivo (sencillo)</td>
+<td>Permitido</td>
+<td>No pone dinero en riesgo</td>
+</tr>
+<tr>
+<td>Cerrar la caja</td>
+<td>Permitido, con <strong>arqueo ciego</strong></td>
+<td>El cajero cuenta sin ver el esperado: no puede "cuadrar" a la fuerza</td>
+</tr>
+<tr>
+<td>Ver ventas</td>
+<td>Solo sus ventas del turno</td>
+<td>No revisa ventas ni totales de otros</td>
+</tr>
+<tr>
+<td>Reimprimir tickets</td>
+<td>Permitido (sus ventas del turno)</td>
+<td></td>
+</tr>
+<tr>
+<td>Panel, Datos, exportar, respaldos, Configuración, editar productos/precios/stock</td>
+<td>Siempre bloqueado</td>
+<td></td>
+</tr>
+</tbody>
+</table>
+<p>Además: 5 PIN de administrador incorrectos bloquean la autorización 1 minuto, y si un administrador deja la
+pantalla en Configuración y bloquea, el cajero que entra cae en <em>Venta</em>.</p>
+<p><strong>Registro de auditoría</strong> (Configuración, abajo): descuentos, anulaciones, retiros, ingresos, aperturas de cajón,
+cierres de caja (contado vs esperado), PIN incorrectos, intentos bloqueados y cambios de permisos, con quién lo
+hizo y qué administrador lo autorizó.</p>
+<h2>Productos, stock y fotos</h2>
+<ul>
+<li>Cada producto puede tener varios códigos de barra, código interno (también es el PLU de la balanza),
+  categoría, precio con IVA, costo, stock y stock mínimo (alerta).</li>
+<li><strong>Stock</strong>: botón <strong>Stock</strong> en la lista → <em>Recibir mercadería</em> (suma) o <em>Conteo físico</em> (fija el saldo).
+  Cada movimiento queda en el historial del producto.</li>
+<li><strong>Fotos</strong>: en la ficha del producto, o todas de una vez desde <strong>Importar / Exportar → Fotos desde una
+  carpeta</strong> (el nombre del archivo debe ser el código de barras o el código interno, ej. <code>7801610001196.jpg</code>).</li>
+</ul>
+<h2>Compras: sugerido de compra y pedidos a proveedores</h2>
+<p>Pestaña <strong>Compras</strong> (solo administradores). Tiene tres vistas:</p>
+<ul>
+<li><strong>Sugerido de compra</strong>: calcula cuánto pedir de cada producto según lo que realmente se vende.</li>
+<li><em>Venta por día</em> = 60 % el promedio de los últimos 7 días + 40 % el de los últimos 28 (descuenta las
+    anulaciones y suma la venta de todas las cajas conectadas).</li>
+<li><em>Cobertura</em> = días de entrega + cada cuántos días se pide + días de seguridad (del proveedor; si no tiene,
+    los <strong>Plazos generales</strong>, por defecto 7 + 7 + 3).</li>
+<li><em>Sugerido</em> = venta/día × cobertura − stock − lo que ya viene en pedidos enviados, nunca bajo el stock
+    mínimo, y redondeado a cajas completas si el producto tiene <strong>unidades por caja</strong>.</li>
+<li>Situación: <strong>Agotado</strong>, <strong>Urgente</strong> (se acaba antes de que llegue el pedido), <strong>Pronto</strong> u <strong>OK</strong>.
+    <em>Capital sin rotación</em> muestra la plata inmovilizada en productos sin ventas en 28 días: no comprar más.</li>
+<li>Se filtra por proveedor, se ajustan las cantidades y <strong>Crear pedidos</strong> arma un borrador por proveedor.</li>
+<li><strong>Pedidos</strong>: borrador → <em>enviado</em> → <em>recibido</em> (o <em>anulado</em>). Cada pedido se exporta a <strong>Excel</strong> o <strong>PDF</strong>
+  para mandarlo al proveedor. <strong>Recibir</strong> permite corregir lo que llegó (0 = no llegó) y el costo de la
+  factura; al confirmar, todo se suma al stock de una vez (movimiento <em>recepción OC-N</em>) y opcionalmente
+  actualiza el costo del producto.</li>
+<li><strong>Proveedores</strong>: nombre, contacto, teléfono, correo, días de entrega, cada cuántos días se le pide y
+  compra mínima. Se sincronizan entre las cajas del local.</li>
+</ul>
+<p>En la ficha de cada producto se elige el <strong>proveedor</strong> y las <strong>unidades por caja / pack</strong>. Al importar
+productos desde Excel también se leen las columnas <em>Proveedor</em> y <em>Unidades por caja</em> (los proveedores que no
+existan se crean solos).</p>
+<h2>Traer la base de datos existente (Excel / CSV)</h2>
+<p><strong>Importar / Exportar → Importar productos</strong> acepta <code>.xlsx</code> y <code>.csv</code> (con <code>;</code> o <code>,</code>, en UTF-8 o en la
+codificación de Excel en Windows). Reconoce solo las columnas habituales (<em>Código de barras, Descripción,
+P. Venta, Costo, Existencia, Familia, Foto…</em>), aunque el archivo traiga títulos arriba. Antes de importar
+muestra una vista previa para corregir qué columna es cada dato.</p>
+<ul>
+<li>Si el código ya existe, el producto se <strong>actualiza</strong>; si no, se <strong>crea</strong>.</li>
+<li>El stock puede <strong>reemplazar</strong> el saldo, <strong>sumarse</strong> (recepción) o <strong>no tocarse</strong>.</li>
+<li>Las filas con error se informan con su número de fila y se saltan; el resto entra igual.</li>
+<li>Los <code>.xls</code> antiguos hay que guardarlos primero como <code>.xlsx</code> o CSV desde Excel.</li>
+<li><strong>Descargar plantilla</strong> entrega un Excel de ejemplo con las columnas.</li>
+</ul>
+<p><strong>Exportar</strong>: productos (Excel o CSV, reimportable) y ventas por rango de fechas (resumen, ventas y detalle).</p>
+<h2>Panel de ventas (dashboard)</h2>
+<p>Pestaña <strong>Panel</strong> (solo administradores). Todo se calcula con las ventas del propio POS, sin internet:</p>
+<table>
+<thead>
+<tr>
+<th>Bloque</th>
+<th>Para qué sirve</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Ventas, transacciones, ticket promedio, margen bruto, descuentos, anulaciones</td>
+<td>Cada uno comparado con el período anterior del mismo largo (▲/▼). Si el POS no tiene historial suficiente, lo dice en vez de inventar un porcentaje</td>
+</tr>
+<tr>
+<td>Ventas por día</td>
+<td>Línea del período vs línea punteada del período anterior; el día en curso se marca aparte</td>
+</tr>
+<tr>
+<td>Medios de pago</td>
+<td>Participación de efectivo, débito, crédito y transferencia</td>
+</tr>
+<tr>
+<td>Horas peak</td>
+<td>Mapa día × hora: para turnos y reposición</td>
+</tr>
+<tr>
+<td>Análisis ABC (Pareto)</td>
+<td>A = productos que hacen el 80% de la venta (nunca deben faltar), B, C</td>
+</tr>
+<tr>
+<td>Categorías y productos más vendidos</td>
+<td>Venta, margen por categoría, participación y stock actual</td>
+</tr>
+<tr>
+<td>Por cajero</td>
+<td>Ventas y ticket promedio de cada uno</td>
+</tr>
+<tr>
+<td>Stock bajo el mínimo / sin ventas</td>
+<td>Qué reponer y qué capital está detenido</td>
+</tr>
+</tbody>
+</table>
+<p>Períodos: hoy, 7 días, 30 días, este mes, mes anterior, 90 días o personalizado. <strong>Exportar a Excel</strong> baja el
+resumen y el detalle del período. El margen usa el <strong>costo neto</strong> de cada producto: los productos sin costo
+cargado se informan aparte.</p>
+<p><strong>Datos de demostración</strong>: botón <em>Ver con datos de demostración</em>. Abre una base <strong>separada</strong> (<code>pos-demo.db</code>)
+con un minimarket ficticio y 200 días de ventas realistas (horas peak, fines de semana, Pareto, stock bajo
+y sin rotación) para conocer el panel o capacitar al personal. Tus datos reales no se tocan; los respaldos de
+la demo se guardan con otro nombre. PIN de los usuarios demo: <code>1234</code>. Para volver: botón <strong>DEMO</strong> o
+<em>Salir de la demostración</em>.</p>
+<h2>Análisis comercial: datasets de ventas y metas (proyecto "Retail Sales Dashboard")</h2>
+<p>En <strong>Datos → Análisis comercial</strong> se importan planillas de <strong>órdenes</strong> de cualquier sistema (CSV o Excel) con
+columnas como <em>Fecha, ID_Orden, Cliente_ID, Sucursal, Categoria_Producto, Monto_Venta, Unidades_Vendidas,
+Estado_Orden</em>, y planillas de <strong>metas mensuales por categoría</strong> (<em>Mes, Categoria_Producto, Target_Ventas,
+Meta_RO_pct</em>). Así se incorporó el proyecto <em>Retail Sales Dashboard</em> (<code>ventas_generales.csv</code> + <code>metas.csv</code>),
+y sirve igual para otras tiendas o sistemas. Las columnas se reconocen solas y se pueden corregir antes de importar.</p>
+<p>En <strong>Panel → Fuente</strong> se elige el dataset. Abre en el <strong>último mes</strong> del dataset (el mes foco) comparado con el mes
+anterior; los rápidos <em>Últimos 3 meses</em> y <em>Todo</em>, o el rango a mano, cambian el período. El panel muestra:</p>
+<table>
+<thead>
+<tr>
+<th>Bloque</th>
+<th>Detalle</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Venta sin canceladas vs meta</td>
+<td>Cumplimiento del período (✓ ≥ 100%, ! 90–99%, ✗ &lt; 90%)</td>
+</tr>
+<tr>
+<td>Órdenes, ticket promedio, clientes únicos, recompra</td>
+<td>Recompra = % de órdenes de clientes que ya habían comprado</td>
+</tr>
+<tr>
+<td>Cancelación</td>
+<td>% y monto cancelado</td>
+</tr>
+<tr>
+<td>▲/▼ en cada indicador</td>
+<td>Contra el período anterior del mismo largo (si el dataset lo tiene)</td>
+</tr>
+<tr>
+<td>Crecimiento: ¿más órdenes o mejor ticket?</td>
+<td>Crecimiento mensual separado en órdenes y ticket, contra <code>Meta_RO_pct</code></td>
+</tr>
+<tr>
+<td>Clientes nuevos y recurrentes</td>
+<td>Por mes: primera compra vs clientes que vuelven</td>
+</tr>
+<tr>
+<td>Venta por día de la semana</td>
+<td>Promedio por día calendario; cuánto más vende el fin de semana</td>
+</tr>
+<tr>
+<td>Venta mensual vs meta</td>
+<td>Entregado + en curso por mes, línea de meta y % de cumplimiento</td>
+</tr>
+<tr>
+<td>Categorías, sucursales, matriz sucursal × categoría</td>
+<td>Dónde está la venta y quién cumple</td>
+</tr>
+<tr>
+<td>Estado de las órdenes</td>
+<td>Entregadas, en curso (procesando/despachadas), canceladas; aviso si hay venta aún no entregada</td>
+</tr>
+<tr>
+<td>Mejores clientes</td>
+<td>Órdenes, venta, sucursal principal y última compra</td>
+</tr>
+</tbody>
+</table>
+<p>Moneda: se sugiere al importar (este dataset es de India: ₹ INR) y se puede cambiar. <strong>Supuesto a confirmar:</strong>
+<code>Meta_RO_pct</code> se interpreta como <strong>meta de crecimiento mensual</strong> (coincide con los datos: +14,5% a +16,8% mensual).</p>
+<p>Las metas también se pueden cargar para las <strong>ventas del POS</strong> (por categoría de producto): en <em>Este mes</em> o
+<em>Mes anterior</em> el panel del POS muestra el cumplimiento, prorrateado por días.</p>
+<h2>Respaldo</h2>
+<ul>
+<li>Automático: una copia por día de los últimos 30 días en la carpeta de datos (<code>%APPDATA%\RUTA360 Enterprise\pos\respaldos</code>).</li>
+<li>Manual: <strong>Guardar respaldo</strong> genera un archivo <code>.r360pos</code> (llévalo a un pendrive o a la nube).
+  <strong>Restaurar</strong> reemplaza todo por el respaldo (antes guarda una copia de lo actual).</li>
+<li>La base se escribe completa a disco al confirmar cada venta (archivo temporal + reemplazo), por lo que un
+  corte de luz no la deja a medias.</li>
+</ul>
+<h2>Impresora y cajón</h2>
+<p><strong>Configuración → Impresora y cajón</strong>: elegir la impresora térmica de 80 mm (cualquiera con driver de
+Windows: Epson, Bixolon, Xprinter, 3nStar…), imprimir una prueba y probar el cajón. El cajón debe estar
+conectado a la impresora (puerto RJ-11); se abre con el comando estándar ESC/POS al cobrar en efectivo.
+Si la impresora o el cajón fallan, <strong>la venta igual queda guardada</strong> y se muestra el aviso.</p>
+<h2>Boleta electrónica SII</h2>
+<p>El POS imprime hoy un <strong>comprobante interno de venta</strong> (dice que no reemplaza la boleta). Para emitir boleta
+electrónica desde la caja hace falta: certificado digital del representante legal, la empresa autorizada
+como emisor de boleta electrónica en el SII y los folios (CAF). Con eso se activa la emisión.</p>
+<h2>Para desarrolladores</h2>
+<ul>
+<li>Código: <code>src/pos/</code> (motor <code>service.js</code>, base <code>db.js</code> con sql.js, <code>importer.js</code>, <code>printing.js</code>, <code>ipc.js</code>)
+  y la pantalla en <code>src/pos/ui/</code> (HTML/CSS/JS sin build).</li>
+<li>Pruebas: <code>pnpm --filter @r360/desktop test</code> (motor e importación) y
+  <code>xvfb-run node test/e2e-pos.js &lt;carpeta-import&gt; &lt;carpeta-capturas&gt;</code> (Electron real, de punta a punta).</li>
+</ul></main></body></html>
