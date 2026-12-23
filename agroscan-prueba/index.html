@@ -1120,6 +1120,15 @@ button,[role="button"]{-webkit-user-select:none;user-select:none}
 #otraVent .lg-marca{display:flex}#otraVent h1{font-size:26px;line-height:1.15;margin:34px 0 8px}#otraVent p{color:#bfe0d9;font-size:16px;line-height:1.45;margin:0 0 22px}#otraVent .lg-btn{width:100%}
 .btn#bNuevoProv,button#bNuevoProv{min-height:44px!important}.us-row button{padding:0 9px}.us-row{gap:8px}.us-row div{flex-basis:90px!important}
 @media(max-width:400px){.appbar{gap:8px}.appbar .marca b{font-size:15px;letter-spacing:0}.appbar .pill{margin-left:0}}
+/* v52 · fecha de vencimiento */
+.vf-c{margin-top:10px}.vf-c .v-fi{margin-top:0}
+.vf-l{display:flex;align-items:center;gap:10px;min-height:52px;padding:10px 12px;border-radius:14px;background:var(--n100);color:var(--sutil);font-size:14px;font-weight:600;line-height:1.35}.vf-l svg{width:20px;height:20px;flex:none}
+.vf-g{width:20px;height:20px;flex:none;border-radius:50%;border:3px solid #c4d0dd;border-top-color:var(--ac);animation:vfg .8s linear infinite}@keyframes vfg{to{transform:rotate(360deg)}}
+.vf-p b{font-size:24px!important;font-variant-numeric:tabular-nums}.vf-p .vf-r{font-size:13px!important;color:var(--rojo-tx)!important}
+.vf-b{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}.vf-b .btn{min-height:52px;font-size:14px}
+.v-fi em{background:var(--vtx)}
+.vf-n{background:#e6f4f1;border:1px solid #9ccfc5}.vf-n button{min-width:96px}
+.vf-f{margin-top:12px;text-align:center;color:var(--sutil);font-size:12px}.vf-f img{width:100%;max-height:300px;object-fit:contain;border-radius:12px;background:#0d3b40;display:block;margin-bottom:4px}
 </style>
 </head>
 <body>
@@ -3046,10 +3055,19 @@ const EST = {
   ok: { n: "Vigente", c: "#23805a", bg: "#e3f3eb", tx: "#1b6447", o: 3 },
   sin: { n: "Sin vida útil", c: "#5f7089", bg: "#eef1f5", tx: "#52627a", o: 4 },
 };
-function vidaUtil(x) { const pp = prodDe(x.clave), k = pp.key, s = pp.serie; return VC.porProducto[k] ?? VC.porMarca[s] ?? null; }
+/* v52: va aquí arriba porque los vencimientos se calculan apenas abre la app */
+const LSVA = "agroscan.prueba.vidaap.v1"; let VA = {}; try { VA = JSON.parse(localStorage.getItem(LSVA) || "{}"); } catch (e) {}
+let _apr = null, _aprT = 0; const diasEntre = (a, b) => Math.round((utc(b) - utc(a)) / DIA);
+function vidaAprendida(k) {
+  if (VA[k]) return VA[k].d;
+  if (!_apr || Date.now() - _aprT > 3000) { _apr = {}; _aprT = Date.now(); for (const x of datos.lecturas) if (x.vf && x.vf.e === "ok" && !x.vf.raro && x.elaboracion) _apr[prodDe(x.clave).key] ??= diasEntre(x.elaboracion, x.vf.f); }
+  return _apr[k] ?? null;
+}
+function vidaUtil(x) { const pp = prodDe(x.clave), k = pp.key, s = pp.serie; return VC.porProducto[k] ?? vidaAprendida(k) ?? VC.porMarca[s] ?? null; }
 function vencInfo(x) {
   let ms = null, fuente = "";
   if (x.vencManual) { ms = utc(x.vencManual); fuente = "impresa"; }
+  else if (x.vf && x.vf.e === "ok") { ms = utc(x.vf.f); fuente = "impresa"; }
   else { const v = vidaUtil(x); if (v != null && x.elaboracion) { ms = utc(x.elaboracion) + v * DIA; fuente = VC.porProducto[x.clave.slice(0, 11)] != null ? "producto" : "marca"; } }
   if (ms == null) return { est: "sin", dias: null, iso: "", fuente: "" };
   const dias = Math.round((ms - hoyUTC()) / DIA);
@@ -3616,8 +3634,9 @@ $("btnCaptura").onclick = async () => {
 
 
 /* ================================================================ VERSIÓN, NOVEDADES Y DERECHOS */
-const APP = { v: "51", fecha: "2026-12-23", titular: "Aníbal Valdivia", sitio: "avaldiviai.cl" };
+const APP = { v: "52", fecha: "2026-12-23", titular: "Aníbal Valdivia", sitio: "avaldiviai.cl" };
 const NOVEDADES = [
+  ["52", "2026-12-23", ["La fecha «Vence el» se lee sola de la foto de la etiqueta.", "Se confirma una vez por producto; después las cajas iguales se completan solas.", "Si la fecha no es la habitual del producto, pide revisarla.", "Vencimientos: leer las fechas de las fotos ya guardadas y confirmarlas junto a la foto."]],
   ["51", "2026-12-23", ["Abre rápido aunque la señal sea muy lenta", "Si el teléfono está lleno, avisa que la caja no se guardó", "Protege las cajas si la app queda abierta en dos ventanas", "Cada caja sube a nombre de quien la leyó", "Botones más grandes y textos con mejor contraste"]],
   ["50", "2026-12-22", ["Cada persona entra con su propia cuenta y clave.", "Las cajas, fotos, factura y catálogo se respaldan solos en la nube y se ven en todos los teléfonos.", "Sin señal puede seguir escaneando: se sube al volver la conexión.", "Avisa si la misma etiqueta se leyó en dos teléfonos."]],
   ["42", "2026-12-21", ["Revisión completa de las 44 pantallas y hojas en teléfonos con letra grande (240 a 390 px): ningún texto vertical, cortado ni fuera de pantalla.", "Corregido: en «Alertas de vencimiento» el nombre de la marca salía en vertical.", "Botones sin palabras partidas; en pantallas angostas los grupos de botones pasan a una columna.", "Todos los botones secundarios con el mismo estilo (antes algunos se veían grises)."]],
@@ -4645,6 +4664,8 @@ function cajaValida(d, id) {
   x.codigos = Array.isArray(x.codigos) ? x.codigos.filter((c) => typeof c === "string").map((c) => c.replace(/[<>"]/g, "")).slice(0, 12) : [];
   x.dec = Math.min(3, Math.max(0, Number(x.dec) || 0)); x.nPesos = Number(x.nPesos) || 0;
   for (const k of ["gramosEtq", "decEtq", "fv"]) if (x[k] != null) x[k] = Number(x[k]) || 0;
+  if (x.vf != null && (typeof x.vf !== "object" || !/^\d{4}-\d{2}-\d{2}$/.test(x.vf.f) || !["ok", "pend"].includes(x.vf.e))) delete x.vf; else if (x.vf) x.vf = { f: x.vf.f, e: x.vf.e, t: String(x.vf.t || "").slice(0, 30), por: String(x.vf.por || "").replace(/[<>"]/g, "").slice(0, 60), porId: x.vf.porId ? String(x.vf.porId).replace(/[<>"]/g, "").slice(0, 64) : null, auto: x.vf.auto ? 1 : 0, ...(x.vf.raro ? { raro: 1 } : {}) };
+  if (x.vencManual != null && !/^\d{4}-\d{2}-\d{2}$/.test(x.vencManual)) delete x.vencManual;
   if (x.ver != null && (typeof x.ver !== "object" || !["ok", "rev"].includes(x.ver.e) || isNaN(Date.parse(x.ver.t)))) delete x.ver;
   if (x.correcciones != null) { if (!Array.isArray(x.correcciones) || x.correcciones.some((c) => !c || !Number.isInteger(c.de) || !Number.isInteger(c.a) || isNaN(Date.parse(c.t)))) return null; }
   return x;
@@ -4671,6 +4692,7 @@ function unirCaja(L, R) {
   if (nuevas.length) { o.gramos = nuevas[nuevas.length - 1].a; } else { o.gramos = R.gramos; o.dec = R.dec; }
   if (R.gramosEtq != null) { o.gramosEtq = R.gramosEtq; o.decEtq = R.decEtq; }
   const vL = L.ver, vR = R.ver; if (vL && vR) o.ver = Date.parse(vL.t) >= Date.parse(vR.t) ? vL : vR; else if (vL || vR) o.ver = vL || vR;
+  if (L.vf && R.vf) o.vf = L.vf.e !== R.vf.e ? (L.vf.e === "ok" ? L.vf : R.vf) : String(L.vf.t) >= String(R.vf.t) ? L.vf : R.vf;
   if ((R.fv || 0) > (L.fv || 0)) { o.fv = R.fv; o.foto = R.foto; }
   return o;
 }
@@ -4943,6 +4965,187 @@ async function nubeArchivar() {
   ids.forEach((id) => { delete N.c[id]; delete N.f[id]; }); gN(); return true;
 }
 { const _pr = pintarResp; pintarResp = function () { _pr(); const h = $("rpCard").querySelector(".rp-h"); if (h) h.insertAdjacentHTML("beforebegin", `<button type="button" class="rp-nb" id="rpNbB"><span class="rp-ic">${ICS}</span><span id="rpNube">${nubeLinea()}</span></button>`); if ($("rpNbB")) $("rpNbB").onclick = () => U && hojaNube(); }; pintarResp(); }
+
+/* ================================================================ v52 · FECHA DE VENCIMIENTO IMPRESA: se lee sola de la foto
+   El código de barras trae elaboración y peso, no el vencimiento. Con la posición de las barras se ubica «Vence el», se endereza esa zona
+   y se lee dos veces de forma distinta. Todo ocurre en el teléfono (Tesseract, Apache 2.0); la foto no se envía a ningún servicio para leerla. */
+const OCR_BASE = new URL("./ocr/", location.href).href, OCR_ARCH = ["tesseract.min.js", "worker.min.js", "tesseract-core-simd-lstm.wasm.js", "eng.traineddata.gz"];
+let _ocrW = null, _ocrCola = Promise.resolve(), ocrFuente = null;
+function ocrMotor() {
+  return (_ocrW ||= (async () => {
+    if (!window.Tesseract) await new Promise((ok, ko) => { const s = document.createElement("script"); s.src = OCR_BASE + OCR_ARCH[0]; s.onload = ok; s.onerror = () => { s.remove(); ko(new Error("ocr")); }; document.head.appendChild(s); });
+    return Tesseract.createWorker("eng", 1, { workerPath: OCR_BASE + OCR_ARCH[1], corePath: OCR_BASE + OCR_ARCH[2], langPath: OCR_BASE.replace(/\/$/, ""), workerBlobURL: false, cacheMethod: "none", gzip: true, errorHandler: () => {} });
+  })().catch((e) => { _ocrW = null; throw e; }));
+}
+/* fechas válidas dentro de un texto; siempre posteriores a la elaboración */
+function fechasEn(t, elab) {
+  const out = [], pon = (d, m, a, i, txt, debil) => { const f = fechaISO(d, m, a); if (!f) return; if (elab ? f <= elab || (utc(f) - utc(elab)) / DIA > 1100 : Math.abs(utc(f) - hoyUTC()) / DIA > 1100) return;
+    const o = out.find((x) => x.f === f); if (o) { o.debil = o.debil && debil; return; } out.push({ f, debil, venc: /ven|vto|exp|cad/i.test(txt.slice(Math.max(0, i - 40), i)) }); };
+  /* tal cual, y juntando los espacios que el lector mete entre cifras */
+  for (const v of [t, t.replace(/(\d|\/)[ .,]+(?=[\d\/])/g, "$1").replace(/(\d|\/)[ .,]+(?=[\d\/])/g, "$1")]) {
+    let m; const re = /(?<!\d)(\d{2})\s?[\/.\-|]\s?(\d{2})\s?[\/.\-|]\s?(\d{4})(?!\d)/g; while ((m = re.exec(v))) pon(m[1], m[2], m[3], m.index, v, false);
+    const r2 = /(?<!\d)(\d{2})[1\/](\d{2})[1\/](20\d{2})(?!\d\d)/g; while ((m = r2.exec(v))) pon(m[1], m[2], m[3], m.index, v, true); /* «/» leída como 1 */
+  }
+  return out;
+}
+/* zonas de la fecha respecto de cada barra: u = a lo largo de la barra, v = perpendicular; en anchos de barra */
+const ZONAS_F = { larga: [[0.84, -0.42, 0.68, 0.24], [0.82, -0.56, 0.72, 0.42]], sup: [[0.95, 0.31, 0.8, 0.31], [0.93, 0.17, 0.84, 0.49]] };
+function enderezar(src, p, [u, v, w, h], ancho) {
+  const ax = p.topRight.x - p.topLeft.x, ay = p.topRight.y - p.topLeft.y, L = Math.hypot(ax, ay), dx = ax / L, dy = ay / L;
+  const bx = p.bottomLeft.x - p.topLeft.x, by = p.bottomLeft.y - p.topLeft.y, lado = dx * by - dy * bx < 0 ? -1 : 1; if (lado < 0) return null;
+  const x0 = p.topLeft.x + (u * dx - v * dy) * L, y0 = p.topLeft.y + (u * dy + v * dx) * L, k = Math.min(3, ancho / (w * L));
+  const c = document.createElement("canvas"); c.width = Math.round(w * L * k); c.height = Math.round(h * L * k); const g = c.getContext("2d", { willReadFrequently: true });
+  g.fillStyle = "#ccc"; g.fillRect(0, 0, c.width, c.height); g.imageSmoothingQuality = "high";
+  g.setTransform(k * dx, -k * dy, k * dy, k * dx, -k * (x0 * dx + y0 * dy), k * (x0 * dy - y0 * dx)); g.drawImage(src, 0, 0); g.setTransform(1, 0, 0, 1, 0, 0);
+  return c;
+}
+/* gris con contraste local: aguanta sombras y brillo del plástico */
+function limpiarF(c, fuerte) {
+  const g = c.getContext("2d", { willReadFrequently: true }), W = c.width, H = c.height, im = g.getImageData(0, 0, W, H), d = im.data, n = W * H, I = new Float64Array((W + 1) * (H + 1)), G = new Uint8Array(n);
+  for (let y = 0, i = 0; y < H; y++) { let s = 0; for (let x = 0; x < W; x++, i++) { const v = (d[i * 4] * 77 + d[i * 4 + 1] * 150 + d[i * 4 + 2] * 29) >> 8; G[i] = v; s += v; I[(y + 1) * (W + 1) + x + 1] = I[y * (W + 1) + x + 1] + s; } }
+  const r = Math.round(W * 0.07);
+  for (let y = 0, i = 0; y < H; y++) for (let x = 0; x < W; x++, i++) {
+    const a = Math.max(0, x - r), b = Math.min(W, x + r + 1), e = Math.max(0, y - r), f = Math.min(H, y + r + 1), m = (I[f * (W + 1) + b] - I[e * (W + 1) + b] - I[f * (W + 1) + a] + I[e * (W + 1) + a]) / ((b - a) * (f - e));
+    const q = G[i] / (m + 1), v = fuerte ? (q < 0.72 ? 0 : 255) : Math.max(0, Math.min(255, (q - 0.45) * 420)); d[i * 4] = d[i * 4 + 1] = d[i * 4 + 2] = v; d[i * 4 + 3] = 255; }
+  g.putImageData(im, 0, 0); return c;
+}
+async function ocrTexto(c, solo) { const w = await ocrMotor(); await w.setParameters({ tessedit_pageseg_mode: "6", tessedit_char_whitelist: solo ? "0123456789/" : "" }); return (await w.recognize(c)).data.text || ""; }
+/* ubica las barras por su forma (muchos bordes en una dirección), sin necesidad de descifrarlas */
+function barrasPorForma(src, lado = 1500) {
+  const W0 = src.width, H0 = src.height, k = Math.min(1, lado / Math.max(W0, H0)), mk = (ang) => { const a = Math.abs(Math.cos(ang)), b = Math.abs(Math.sin(ang)), W = Math.round((W0 * a + H0 * b) * k), H = Math.round((H0 * a + W0 * b) * k), c = document.createElement("canvas"); c.width = W; c.height = H;
+    const g = c.getContext("2d", { willReadFrequently: true }); g.fillStyle = "#999"; g.fillRect(0, 0, W, H); g.translate(W / 2, H / 2); g.rotate(-ang); g.scale(k, k); g.drawImage(src, -W0 / 2, -H0 / 2); g.setTransform(1, 0, 0, 1, 0, 0);
+    const d = g.getImageData(0, 0, W, H).data, G = new Float32Array(W * H); for (let i = 0; i < G.length; i++) G[i] = d[i * 4] * 0.3 + d[i * 4 + 1] * 0.59 + d[i * 4 + 2] * 0.11; return { W, H, G }; };
+  /* ángulo dominante de los bordes (las barras mandan): histograma cada 1°. Se repite sobre la imagen ya girada, porque con barras finas el primer cálculo se desvía */
+  const medir = ({ W, H, G }) => { const hi = new Float64Array(180); for (let y = 1; y < H - 1; y++) for (let x = 1, i = y * W + 1; x < W - 1; x++, i++) { const gx = G[i + 1] - G[i - 1], gy = G[i + W] - G[i - W], m = gx * gx + gy * gy; if (m > 400) { const a = Math.round((Math.atan2(gy, gx) * 180) / Math.PI); hi[((a % 180) + 180) % 180] += m; } }
+    const su = (a) => { let s = 0; for (let j = -2; j <= 2; j++) s += hi[(a + j + 180) % 180]; return s; }; let q = 0; for (let a = 1; a < 180; a++) if (su(a) > su(q)) q = a; return q > 90 ? q - 180 : q; };
+  let gr = medir(mk(0)), R = null; for (let v = 0; v < 4; v++) { R = mk((gr * Math.PI) / 180); const e = medir(R); if (Math.abs(e) < 1 || Math.abs(e) > 40) break; gr += e; }
+  const ang = (gr * Math.PI) / 180; R = mk(ang); const mejor = gr, w = R.W, h = R.H, g = R.G, I = new Float64Array((w + 1) * (h + 1));
+  for (let y = 0; y < h; y++) { let s = 0; for (let x = 0; x < w; x++) { const i = y * w + x; s += x && y && x < w - 1 && y < h - 1 ? Math.abs(g[i + 1] - g[i - 1]) - 1.6 * Math.abs(g[i + w] - g[i - w]) : 0; I[(y + 1) * (w + 1) + x + 1] = I[y * (w + 1) + x + 1] + s; } }
+  const rx = Math.round(lado / 75), ry = Math.round(lado / 214), on = new Uint8Array(w * h), M = new Float32Array(w * h); let pico = 0;
+  for (let y = ry; y < h - ry; y++) for (let x = rx; x < w - rx; x++) { const v = (I[(y + ry) * (w + 1) + x + rx] - I[(y - ry) * (w + 1) + x + rx] - I[(y + ry) * (w + 1) + x - rx] + I[(y - ry) * (w + 1) + x - rx]) / (4 * rx * ry); M[y * w + x] = v; if (v > pico) pico = v; }
+  const um = Math.max(5, pico * 0.3); for (let i = 0; i < M.length; i++) if (M[i] > um) on[i] = 1; /* umbral según la propia foto: sirve con poca luz */
+  barrasPorForma.info = [mejor, Math.round(pico)].join(); const cajas = [], pila = []; for (let i0 = 0; i0 < on.length; i0++) if (on[i0] === 1) { let x0 = w, x1 = 0, y0 = h, y1 = 0, n = 0; pila.push(i0); on[i0] = 2; while (pila.length) { const i = pila.pop(), x = i % w, y = (i / w) | 0; n++; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; for (const j of [i - 1, i + 1, i - w, i + w]) if (on[j] === 1) { on[j] = 2; pila.push(j); } }
+    const bw = x1 - x0, bh = y1 - y0; if (bw > w * 0.16 && bw > bh * 3 && bh > 14 && n > bw * bh * 0.5) cajas.push([x0 - 6, y0 - 4, x1 + 6, y1 + 4]); }
+  const c = Math.cos(ang), s = Math.sin(ang), vuelta = (x, y) => { const X = x - w / 2, Y = y - h / 2; return { x: (X * c - Y * s) / k + W0 / 2, y: (X * s + Y * c) / k + H0 / 2 }; };
+  return cajas.sort((a, b) => b[3] - a[3]).slice(0, 4).map(([a, b, e, f]) => ({ p: { topLeft: vuelta(a, b), topRight: vuelta(e, b), bottomLeft: vuelta(a, f), bottomRight: vuelta(e, f) }, dada: { topLeft: vuelta(e, f), topRight: vuelta(a, f), bottomLeft: vuelta(e, b), bottomRight: vuelta(a, b) }, an: e - a, y: b }));
+}
+/* devuelve {f, segura} o null */
+async function leerVence(src, reg) {
+  await prepararLector(); const W0 = src.width, H0 = src.height, k = Math.min(1, 2200 / Math.max(W0, H0)); let ch = src;
+  if (k < 1) { ch = document.createElement("canvas"); ch.width = Math.round(W0 * k); ch.height = Math.round(H0 * k); ch.getContext("2d").drawImage(src, 0, 0, ch.width, ch.height); }
+  const rs = await leerZonas(ch, ["LocalAverage"]), cand = [], votos = {}, firmes = {}, log = leerVence.log;
+  const esc1 = (p) => Object.fromEntries(Object.entries(p).filter(([, q]) => q && typeof q === "object").map(([n, q]) => [n, { x: q.x / k, y: q.y / k }]));
+  /* si se descifran, solo barras de esta misma caja: en la foto puede verse la etiqueta vecina */
+  const larga = rs.find((r) => norm(r.t) === reg.clave), sup = rs.filter((r) => /^\d{14}$/.test(norm(r.t))), otras = rs.some((r) => /^\d{41}$/.test(norm(r.t)) && norm(r.t) !== reg.clave);
+  if (larga) cand.push([esc1(larga.p), ZONAS_F.larga]); if (sup.length === 1) cand.push([esc1(sup[0].p), ZONAS_F.sup]);
+  const formas = (lado) => { const B = barrasPorForma(src, lado); log && log.push("formas " + B.length + " " + barrasPorForma.info); for (const inv of [0, 1]) for (const b of B.slice(0, 3)) for (const z of [ZONAS_F.larga, ZONAS_F.sup]) cand.push([inv ? b.dada : b.p, z]); };
+  if (!otras) { formas(1500); cand.push(null); }
+  const lider = () => Object.entries(votos).sort((a, b) => b[1] - a[1]); let gastado = 0;
+  for (const it of cand) { if (!it) { if (lider().length) break; formas(900); continue; } const [p, zs] = it; let vacio = 0;
+    for (const [z, solo, fuerte, ancho] of [[zs[1], false, false, 620], [zs[0], true, false, 420], [zs[1], false, true, 480], [zs[0], true, true, 600]]) {
+      const c = enderezar(src, p, z, ancho); if (!c) break; if (++gastado > 40) break; const t = await ocrTexto(limpiarF(c, fuerte), solo); log && log.push(t.replace(/\s+/g, " "));
+      const fs = fechasEn(t, reg.elaboracion); if (fs.length === 1) { votos[fs[0].f] = (votos[fs[0].f] || 0) + 1; if (!fs[0].debil) firmes[fs[0].f] = 1; } else if (++vacio === 2 && !lider().length) break;
+      const o = lider(); if (o.length && o[0][1] >= 2) return { f: o[0][0], segura: o.length === 1 };
+    } }
+  const o = lider(); return o.length ? { f: o[0][0], segura: false } : null;
+}
+/* ---------- aprendizaje por producto: días entre elaboración y vencimiento, según fechas ya confirmadas ---------- */
+const vidaProd = (x) => { const k = prodDe(x.clave).key; return VC.porProducto[k] ?? vidaAprendida(k); };
+function aprenderVida(x) {
+  if (!x.elaboracion || vidaProd(x) != null) return 0; const k = prodDe(x.clave).key, d = diasEntre(x.elaboracion, x.vf.f); if (d < 1) return 0;
+  VA[k] = { d, t: ahoraISO() }; try { localStorage.setItem(LSVA, JSON.stringify(VA)); } catch (e) {} _apr = null;
+  if (esAdmin()) { VC.porProducto[k] = d; gVC(); auditar("vencimiento", `Vida útil aprendida de la etiqueta: ${prodDe(x.clave).nombre}, ${d} días`); }
+  return d;
+}
+const vfPend = () => datos.lecturas.filter((x) => x.vf && x.vf.e === "pend" && !x.vencManual);
+const cajaId = (id) => datos.lecturas.find((l) => l.id === id);
+/* ---------- resultado de la lectura ---------- */
+function aplicarFecha(x, r) { /* devuelve "auto" | "pend" */
+  const hab = vidaProd(x), d = x.elaboracion ? diasEntre(x.elaboracion, r.f) : null, coincide = hab != null && d === hab;
+  x.vf = { f: r.f, e: coincide ? "ok" : "pend", t: ahoraISO(), por: U ? U.nombre : "", porId: U ? U.id : null, auto: 1 }; guardar(); return coincide ? "auto" : "pend";
+}
+function confirmarFecha(id) {
+  const x = cajaId(id); if (!x || !x.vf) return 0; const hab = vidaProd(x), d = x.elaboracion ? diasEntre(x.elaboracion, x.vf.f) : null, raro = hab != null && d != null && d !== hab;
+  x.vf = { ...x.vf, e: "ok", t: ahoraISO(), por: U ? U.nombre : "", porId: U ? U.id : null, auto: 0, ...(raro ? { raro: 1 } : {}) };
+  if (raro && !x.ver) x.ver = { e: "rev", t: ahoraISO(), por: U ? U.nombre : "", porId: U ? U.id : null, motivo: "Otro", detalle: `La etiqueta da ${d} días de vida útil; lo habitual en este producto es ${hab}` };
+  auditar("vencimiento", `Caja ${x.clave.slice(-12)}: confirmó fecha impresa ${fFecha(x.vf.f)}`); const n = raro ? 0 : aprenderVida(x); guardar();
+  /* con lo aprendido, las demás cajas pendientes del mismo producto que calzan quedan listas */
+  let otras = 0; if (n) for (const y of vfPend()) if (y.elaboracion && prodDe(y.clave).key === prodDe(x.clave).key && diasEntre(y.elaboracion, y.vf.f) === n) { y.vf = { ...y.vf, e: "ok", t: ahoraISO() }; otras++; } if (otras) guardar();
+  pintar(); return n;
+}
+const estilV = (x) => { const v = vencInfo(x), e = EST[v.est]; return { v, e, st: `--vc:${e.c};--vbg:${e.bg};--vtx:${e.tx}` }; };
+const estDe = (f) => { const d = Math.round((utc(f) - hoyUTC()) / DIA), k = d < 0 ? "vencido" : d <= VC.critico ? "critico" : d <= VC.aviso ? "aviso" : "ok"; return { d, k, e: EST[k] }; };
+function vfHtml(x, est) {
+  if (est === "leyendo") return `<div class="vf-l"><i class="vf-g"></i><span>Leyendo la fecha de vencimiento…</span></div>`;
+  if (x.vf && x.vf.e === "pend") { const { d, e } = estDe(x.vf.f), hab = vidaProd(x), dv = x.elaboracion ? diasEntre(x.elaboracion, x.vf.f) : null;
+    return `<div class="v-fi vf-p" style="--vc:${e.c};--vbg:${e.bg};--vtx:${e.tx}"><div><small>¿ES LA FECHA DE LA ETIQUETA?</small><b>${fFecha(x.vf.f)}</b><span>${hab != null && hab !== dv ? `<b class="vf-r">Distinta a lo habitual: ${dv} días en vez de ${hab}.</b>` : dv != null ? `${dv} días desde la elaboración` : ""}</span></div><em>${diasTx(d)}</em></div>
+      <div class="vf-b"><button type="button" class="btn verde" data-vfsi="${x.id}">SÍ, COINCIDE</button><button type="button" class="btn" data-vfno="${x.id}">CORREGIR</button></div>`; }
+  const { v, e, st } = estilV(x);
+  if (x.vf && x.vf.e === "ok") return `<div class="v-fi" style="${st}"><div><small>VENCE EL</small><b>${fFecha(v.iso)}</b><span>Leída de la etiqueta${x.vf.n ? ` · la app aprendió: ${x.vf.n} días` : ""}</span></div><em>${diasTx(v.dias)}</em></div>`;
+  const t = est === "red" ? "El lector de fechas se descarga una vez. Se completará con señal." : "No se alcanzó a leer la fecha en la foto.";
+  return v.iso ? `<div class="v-fi" style="${st}"><div><small>VENCE EL (CALCULADA)</small><b>${fFecha(v.iso)}</b><span>${t} Se usó la vida útil del producto.</span></div><em>${diasTx(v.dias)}</em></div>` : `<div class="vf-l">${ic("alert")}<span>${t} Tome la foto con toda la etiqueta, incluido «Vence el».</span></div>`;
+}
+function ligarVf(raiz, alListo) {
+  raiz.querySelectorAll("[data-vfsi]").forEach((b) => (b.onclick = () => { const id = b.dataset.vfsi, n = confirmarFecha(id); alListo(id, n); }));
+  raiz.querySelectorAll("[data-vfno]").forEach((b) => (b.onclick = () => pedirAdmin("Fecha de vencimiento", (adm) => hojaVencManual(b.dataset.vfno, adm))));
+}
+function pintarVf(id, est) {
+  const c = document.querySelector(`#velo.on #hoja [data-vence="${id}"]`), x = cajaId(id); if (!c || !x) return false;
+  if (x.vf && x.vf.e === "pend") clearTimeout(hojaAuto); /* hay algo que responder: la hoja no se cierra sola */
+  c.innerHTML = vfHtml(x, est); ligarVf(c, (i, n) => { pintarVf(i); if (n) { const s = c.querySelector(".v-fi span"); if (s) s.textContent = `Aprendido: ${n} días. Las próximas cajas de este producto se completan solas.`; } }); return true;
+}
+/* ---------- cola de lectura ---------- */
+let _vfN = 0, _ocrFin = 0;
+function leerFechaDe(id, fuente, silencio) {
+  _vfN++; pintarVf(id, "leyendo");
+  const p = _ocrCola.then(async () => {
+    const x = cajaId(id); if (!x || x.vencManual || (x.vf && x.vf.e === "ok")) return null; let r = null, est = "";
+    try {
+      let src = fuente; if (fuente instanceof Blob) { const b = await createImageBitmap(fuente, { imageOrientation: "from-image" }), k = Math.min(1, 2800 / Math.max(b.width, b.height)); src = document.createElement("canvas"); src.width = Math.round(b.width * k); src.height = Math.round(b.height * k); src.getContext("2d").drawImage(b, 0, 0, src.width, src.height); b.close && b.close(); }
+      r = await leerVence(src, x);
+    } catch (e) { est = "red"; console.warn("fecha", e && e.message); }
+    const y = cajaId(id); if (!y || y.vencManual) return null; let res = est || "nada"; if (r) { res = aplicarFecha(y, r); pintar(); }
+    const visible = pintarVf(id, est); const { v } = estilV(y);
+    if (!silencio && !visible && res === "auto" && v.est === "vencido" && !$("velo").classList.contains("on")) mostrar("dup", "CAJA VENCIDA", `<p><b>${esc(prodDe(y.clave).nombre)}</b><br>Venció el ${fFecha(v.iso)}.</p>`);
+    return res;
+  }).catch(() => null).finally(() => { _vfN--; clearTimeout(_ocrFin); _ocrFin = setTimeout(async () => { if (_vfN || !_ocrW) return; const w = _ocrW; _ocrW = null; try { (await w).terminate(); } catch (e) {} }, 90000); });
+  _ocrCola = p; return p;
+}
+/* la última imagen usada para registrar (foto o cuadro de la cámara) */
+{ const _m = miniatura; miniatura = function (f) { try { if (f instanceof HTMLCanvasElement) { const c = document.createElement("canvas"); c.width = f.width; c.height = f.height; c.getContext("2d").drawImage(f, 0, 0); ocrFuente = c; } else ocrFuente = f; } catch (e) { ocrFuente = null; } return _m(f); }; }
+{ const _g = hojaGuardada; hojaGuardada = function (reg, ...a) { const r = _g.call(this, reg, ...a), p = $("hoja").querySelector(".h-peso"); if (p && ocrFuente) p.insertAdjacentHTML("afterend", `<div data-vence="${reg.id}" class="vf-c" aria-live="polite"></div>`); return r; }; }
+{ const _r = registrar; registrar = function (crudos, origen, op) { const reg = _r.apply(this, arguments); if (origen === "manual") return reg; if (reg && ocrFuente) { const s = ocrFuente; ocrFuente = null; leerFechaDe(reg.id, s); } return reg; }; }
+/* ---------- ficha de la caja ---------- */
+{ const _h = hojaDetalle; hojaDetalle = function (id) { _h(id); const x = cajaId(id), v = $("hoja").querySelector(".v-fi"); if (!x || !v) return;
+  if (x.vf && x.vf.e === "pend") { v.outerHTML = `<div data-vence="${id}" class="vf-c">${vfHtml(x)}</div>`; ligarVf($("hoja"), () => hojaDetalle(id)); const b = $("bVenc"); if (b) b.style.display = "none"; }
+  else if (!x.vf && !x.vencManual && x.foto) { v.insertAdjacentHTML("afterend", `<button type="button" class="b-corr" id="bLeeF" style="margin-top:8px">${ic("edit")}LEER LA FECHA DE LA FOTO</button>`);
+    $("bLeeF").onclick = async () => { $("bLeeF").outerHTML = `<div data-vence="${id}" class="vf-c"></div>`; const b = await blobFoto(id); if (b) leerFechaDe(id, b); else pintarVf(id, "red"); }; } }; }
+async function blobFoto(id) { await fotoUrl(id); return idbOp("readonly", (s) => s.get(id)); }
+/* ---------- confirmar pendientes, una por una y con la foto al lado ---------- */
+async function hojaFechasPend() {
+  const L = vfPend(); if (!L.length) return mostrar("ok", "FECHAS AL DÍA", "<p>No quedan fechas por confirmar.</p>"); const x = L[0], p = prodDe(x.clave);
+  abrirHoja({ foco: false, color: "var(--ac)", icono: ic("edit"), titulo: "Confirmar vencimiento", sub: `${L.length} por confirmar`, cuerpo: `<div class="h-prod" style="${pStyle(p)}"><span class="em">${emb(p.marca)}</span><div><b>${esc(p.nombre)}</b><small>${esc(p.marca.n)} · ${kg(x.gramos, x.dec)} kg</small></div></div><div data-vence="${x.id}" class="vf-c">${vfHtml(x)}</div><div class="vf-f" id="vfFoto"></div>`, botones: [{ t: "TERMINAR DESPUÉS" }] });
+  ligarVf($("hoja"), () => (vfPend().length ? hojaFechasPend() : (cerrarHoja(), mostrar("ok", "FECHAS AL DÍA", "<p>Todas las fechas leídas quedaron confirmadas.</p>"))));
+  if (x.foto) { const u = await fotoUrl(x.id); if (u && $("vfFoto")) { $("vfFoto").innerHTML = `<img alt="Foto de la etiqueta" src="${u}"><small>Toque para ampliar</small>`; $("vfFoto").onclick = () => zoomFoto(u); } }
+}
+let _lote = null; const sinFecha = () => datos.lecturas.filter((x) => x.foto && !x.vf && !x.vencManual && !x.vfNo);
+async function leerLote() {
+  const L = sinFecha(); if (_lote || !L.length) return; _lote = { n: 0, t: L.length, ok: 0, pend: 0 }; pintarVenc();
+  for (const x of L) { const b = await blobFoto(x.id), r = b ? await leerFechaDe(x.id, b, true) : null; if (r === "red") { _lote = null; pintarVenc(); return mostrar("aviso", "FALTA EL LECTOR DE FECHAS", "<p>Se descarga una sola vez. Conéctese a internet y pruebe de nuevo.</p>"); }
+    _lote.n++; if (r === "auto") _lote.ok++; else if (r === "pend") _lote.pend++; else if (r === "nada") { x.vfNo = 1; guardar(); } const e = $("vfLote"); if (e) e.textContent = `Leyendo fechas… ${_lote.n} de ${_lote.t}`; }
+  const z = _lote; _lote = null; pintar(); if (vistaActual === "venc") pintarVenc(); if (vfPend().length) return hojaFechasPend(); mostrar(z.ok ? "ok" : "aviso", z.ok ? "FECHAS LISTAS" : "SIN FECHAS NUEVAS", `<p>${z.ok} de ${z.t} fechas leídas.</p>`);
+}
+{ const _p = pintarVenc; pintarVenc = function () { _p.apply(this, arguments); const cab = $("venc").querySelector(".v-cab"); if (!cab) return; const n = vfPend().length, s = sinFecha().length; let h = "";
+  if (_lote) h = `<div class="v-sin vf-n"><i class="vf-g"></i><div><b id="vfLote">Leyendo fechas… ${_lote.n} de ${_lote.t}</b><span>Puede seguir usando la app.</span></div></div>`;
+  else { if (n) h += `<div class="v-sin vf-n">${ic("edit")}<div><b>${n} fecha${n === 1 ? "" : "s"} por confirmar</b><span>Compare con la foto. Al confirmar, la app aprende el producto.</span></div><button type="button" id="vfConf">CONFIRMAR</button></div>`;
+    if (s) h += `<div class="v-sin vf-n">${ic("dl")}<div><b>${s} caja${s === 1 ? "" : "s"} con foto y sin fecha leída</b><span>La app puede buscar «Vence el» en las fotos guardadas.</span></div><button type="button" id="vfLeer">LEER</button></div>`; }
+  if (h) cab.insertAdjacentHTML("afterend", h); if ($("vfConf")) $("vfConf").onclick = hojaFechasPend; if ($("vfLeer")) $("vfLeer").onclick = leerLote; }; }
+/* ---------- el lector se descarga una vez, con calma, y queda para usar sin señal ---------- */
+async function bajarOcr() {
+  if (!window.caches || !navigator.onLine || (navigator.connection && navigator.connection.saveData)) return;
+  try { const c = await caches.open("agroscan-ocr-1"); for (const a of OCR_ARCH) if (!(await c.match(OCR_BASE + a))) { const r = await fetch(OCR_BASE + a); if (r.ok) await c.put(OCR_BASE + a, r); } } catch (e) {}
+}
+setTimeout(() => { if (U) bajarOcr(); }, 8000); addEventListener("online", () => setTimeout(() => U && bajarOcr(), 8000));
 
 /* ---------- v51 · una sola ventana a la vez: dos ventanas guardaban encima y se perdían cajas ---------- */
 function ventanaOcupada() {

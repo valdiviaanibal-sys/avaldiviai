@@ -1,11 +1,13 @@
 /* AGROSCAN · funciona sin internet. v33: la página siempre se revisa con el servidor (sin quedar pegada a una versión vieja) */
-const CACHE = "agroscan-prueba-v51";
+const CACHE = "agroscan-prueba-v52";
 const ARCHIVOS = ["./", "./index.html", "./manifest.webmanifest", "./icons/icon-192.png", "./icons/icon-512.png", "./icons/maskable-512.png", "./icons/apple-touch-icon.png"];
 self.addEventListener("install", (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ARCHIVOS.map((u) => new Request(u, { cache: "reload" }))))); self.skipWaiting(); });
 self.addEventListener("activate", (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k.startsWith("agroscan-prueba-") && k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener("fetch", (e) => {
   const u = new URL(e.request.url);
   if (e.request.method !== "GET" || u.origin !== location.origin) return;
+  /* v52: lector de fechas: se guarda aparte y no se vuelve a bajar con cada versión */
+  if (u.pathname.includes("/ocr/")) return e.respondWith(caches.open("agroscan-ocr-1").then(async (k) => { const h = await k.match(u.origin + u.pathname); if (h) return h; const r = await fetch(e.request); if (r.ok) k.put(u.origin + u.pathname, r.clone()); return r; }));
   const pagina = e.request.mode === "navigate" || u.pathname.endsWith(".html") || u.pathname.endsWith("/") || u.pathname.endsWith("version.json");
   const req = pagina ? new Request(u.origin + u.pathname + u.search, { cache: "no-store", credentials: "same-origin" }) : e.request;
   if (u.searchParams.has("nueva")) return; /* descarga completa de una versión: directo al servidor */
