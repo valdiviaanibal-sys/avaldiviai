@@ -435,8 +435,8 @@ body{font-feature-settings:"tnum" 1,"cv11" 1;-webkit-font-smoothing:antialiased}
   /* radios */ --r-sm:10px;--r-md:14px;--r-lg:20px;--r-pill:999px;
   /* tipografía */ --f-ui:Inter,"SF Pro Text","Segoe UI",Roboto,"Helvetica Neue",system-ui,sans-serif;
   --t-micro:11px;--t-sm:13px;--t-base:15px;--t-lg:17px;--t-xl:22px;--t-num:clamp(26px,7.5vw,34px);
-  /* neutros */ --n0:#fff;--n50:#f6f8fb;--n100:#eef2f7;--n200:#dde5ef;--n400:#8393a9;--n600:#52627a;--n900:#0e1e35;
-  /* acento de marca de la app */ --ac:#0f8a78;--ac-d:#0d3b40;
+  /* neutros */ --n0:#fff;--n50:#f6f8fb;--n100:#eef2f7;--n200:#dde5ef;--n400:#5f7089;--n600:#52627a;--n900:#0e1e35;
+  /* acento de marca de la app */ --ac:#0b7d6b;--ac-d:#0d3b40;
   /* elevación */ --el0:0 0 0 1px rgba(14,30,53,.06);--el1:0 1px 2px rgba(14,30,53,.06),0 1px 0 rgba(14,30,53,.04);--el2:0 6px 20px rgba(14,30,53,.10);--el3:0 18px 50px rgba(14,30,53,.28);
   --r:var(--r-lg);--g:var(--s4);
 }
@@ -530,7 +530,7 @@ body{font-family:var(--f-ui);font-size:var(--t-base);color:var(--n900)}
 
 /* ================= CAPA CORPORATIVA v20 ================= */
 :root{--navy:#0d3b40;--navy2:#165a5f;--ink:#0f1e33;--sutil:#5a6880;--linea:#d6dde7;--bg:#eef1f5;
-  --ac:#0f8a78;--ac-d:#0d3b40;--ac-50:#e6f4f1;--ac-600:#0b6158;--n900:#0f1e33;--corp-1:#0d3b40;--corp-2:#155a5e;--corp-3:#082a2e;--azul:#14a38b}
+  --ac:#0b7d6b;--ac-d:#0d3b40;--ac-50:#e6f4f1;--ac-600:#0b6158;--n900:#0f1e33;--corp-1:#0d3b40;--corp-2:#155a5e;--corp-3:#082a2e;--azul:#0b7d6b}
 html{background:var(--corp-1)}
 body{background:var(--bg)}
 @media (min-width:1000px){body{background:#e6ecea}}
@@ -1108,6 +1108,18 @@ body.sp-on .tabs,body.sp-on .totales{visibility:hidden}
 
 .rp-nb{display:flex;align-items:center;gap:12px;width:100%;text-align:left;border:1px solid var(--linea);background:#f3faf6;border-radius:14px;padding:12px;margin-bottom:12px;min-height:56px}.rp-nb b,.rp-nb small{display:block}.rp-nb b{font-size:15px}.rp-nb small{font-size:12.5px;color:var(--sutil);margin-top:2px}
 .lg-btn:disabled{opacity:.6}@media(max-width:480px){.appbar .pill{gap:7px;padding:0 10px}.appbar .pill::after{content:attr(data-c);font-size:12px;font-weight:700}}
+/* v51 · celular: áreas de toque y contraste */
+html,body{overscroll-behavior-y:none}
+button,a,[role="button"]{touch-action:manipulation}
+button,[role="button"]{-webkit-user-select:none;user-select:none}
+.uchip,.appbar .pill,.ed,.fl,.app-pie button,.cl-chip,.cod .cp,.fotobar button,.seg button,.us-row button,.v-sin button,.v-chips button,#nvAct,#rsMin,#rsMax,#bNuevoProv,#fcBorrar,.pw-ojo{min-height:44px}
+.uchip{min-width:44px;justify-content:center}#nvX{min-width:44px;min-height:44px}
+.peso em,.banda .bt,.h-peso em,.fl.fb.on{background:var(--btx,var(--bc))}
+#otraVent{position:fixed;inset:0;z-index:9999;overflow:auto;color:#fff;background:linear-gradient(180deg,#0d3b40,#082a2e)}
+#otraVent .lg{max-width:420px;margin:0 auto;box-sizing:border-box;padding:calc(36px + env(safe-area-inset-top)) 22px 28px}
+#otraVent .lg-marca{display:flex}#otraVent h1{font-size:26px;line-height:1.15;margin:34px 0 8px}#otraVent p{color:#bfe0d9;font-size:16px;line-height:1.45;margin:0 0 22px}#otraVent .lg-btn{width:100%}
+.btn#bNuevoProv,button#bNuevoProv{min-height:44px!important}.us-row button{padding:0 9px}.us-row{gap:8px}.us-row div{flex-basis:90px!important}
+@media(max-width:400px){.appbar{gap:8px}.appbar .marca b{font-size:15px;letter-spacing:0}.appbar .pill{margin-left:0}}
 </style>
 </head>
 <body>
@@ -1570,8 +1582,10 @@ const $ = (id) => document.getElementById(id);
 const LS = "agroscan.prueba.v1";
 let datos = { guia: "", lecturas: [], duplicados: [] };
 try { datos = Object.assign(datos, JSON.parse(localStorage.getItem(LS) || "{}")); } catch (e) {}
-const guardarLocal = () => { try { localStorage.setItem(LS, JSON.stringify(datos)); window.__lleno = false; } catch (e) { window.__lleno = true; } };
-const guardar = () => { guardarLocal(); if (window.__cambio) window.__cambio(); };
+const guardarLocal = () => { if (window.__otraVent) return; try { localStorage.setItem(LS, JSON.stringify(datos)); window.__lleno = false; } catch (e) { window.__lleno = true; } };
+const guardar = () => { guardarLocal(); if (window.__lleno) setTimeout(avisarLleno, 0); if (window.__cambio) window.__cambio(); };
+/* v51: si el teléfono no pudo guardar, se dice siempre (nunca aparentar que quedó guardado) */
+function avisarLleno() { if (!window.__lleno) return; mostrar("aviso", "NO SE PUDO GUARDAR", "<p><b>El teléfono no tiene espacio.</b> El último cambio se perderá si cierra la app. Conéctese a internet para sincronizar, descargue un respaldo y libere espacio.</p>"); }
 
 /* ---------------------------------------------------------------- interpretación de códigos */
 const norm = (s) => (s || "").trim().replace(/^\][A-Za-z][0-9A-Za-z]/, "").replace(/\x1d/g, "");
@@ -1827,7 +1841,10 @@ function registrar(crudos, origen, op = {}) {
     return null;
   }
   const reg = { id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now()), t: ahoraISO(), guia: datos.guia, clave: r.clave, gramos: r.gramos, dec: r.dec, nPesos: r.nPesos, codigo: r.codigo, elaboracion: r.elaboracion, codigos: r.codigos, origen: rescatada ? "foto (barra con reflejo)" : origen, obs: op.forzar ? "Confirmada por el operador como caja distinta (mismo código)" : "" };
-  datos.lecturas.push(reg); guardar(); pintar();
+  datos.lecturas.push(reg); guardarLocal();
+  if (window.__lleno) { datos.lecturas.pop(); guardarLocal(); window.__lleno = true; if (typeof pintarNube === "function") pintarNube(); sonido("dup"); avisar([250, 100, 250]);
+    return mostrar("aviso", "NO SE GUARDÓ ESTA CAJA", "<p><b>El teléfono no tiene espacio.</b> Las cajas anteriores siguen guardadas. Libere espacio en el teléfono, o sincronice y vacíe la recepción anterior, y vuelva a leer esta caja.</p>"), null; }
+  guardar(); pintar();
   if (foto) fotoPut(reg.id, foto).then((ok) => { if (ok) { reg.foto = true; guardar(); pintarCajas(); } });
   hojaGuardada(reg, rescatada, origen === "cámara" ? 2300 : 0);
   sonido("ok"); avisar([120]);
@@ -1988,7 +2005,7 @@ const segHtml = () => `<div class="seg" role="tablist" aria-label="Agrupar por">
 function bandasHtml(L) {
   const bandas = BANDAS.map(() => ({ n: 0, g: 0 })); for (const x of L) { const b = banda(x.gramos); bandas[b].n++; bandas[b].g += x.gramos; }
   const maxN = Math.max(...bandas.map((b) => b.n));
-  return `<div class="card"><h2>Cajas por peso</h2>${bandas.map((b, i) => `<div class="banda" style="--bc:${BANDAS[i].c}"><span class="bt">${BANDAS[i].n}</span><div class="bb"><i style="width:${maxN ? (b.n / maxN) * 100 : 0}%"></i></div><span>${b.n} · ${kgf(b.g, 1)} kg</span></div>`).join("")}<p class="pie" style="text-align:left">Rangos: liviana &lt; 5 kg · media 5–10 · pesada 10–15 · muy pesada ≥ 15 kg.</p></div>`;
+  return `<div class="card"><h2>Cajas por peso</h2>${bandas.map((b, i) => `<div class="banda" style="--bc:${BANDAS[i].c};--btx:${BANDAS[i].tx}"><span class="bt">${BANDAS[i].n}</span><div class="bb"><i style="width:${maxN ? (b.n / maxN) * 100 : 0}%"></i></div><span>${b.n} · ${kgf(b.g, 1)} kg</span></div>`).join("")}<p class="pie" style="text-align:left">Rangos: liviana &lt; 5 kg · media 5–10 · pesada 10–15 · muy pesada ≥ 15 kg.</p></div>`;
 }
 function comparativaMarcas(prods, tot) {
   const gs = porMarcaGrupos(prods); if (!gs.length) return "";
@@ -2210,7 +2227,7 @@ function pintarProductos() {
       return `<div class="card pr-g" style="${pStyle({ marca: m })}"><div class="pr-gh"><span class="em">${emb(m)}</span><div><b>${esc(m.n)}</b><small>Serie ${s || "—"} · ${es.length} producto${es.length === 1 ? "" : "s"} · ${n} caja${n === 1 ? "" : "s"} · ${kgf(g)} kg</small></div></div>
         ${MARCAS[s] ? `<div class="pr-bt" style="margin:8px 0 10px"><button class="ed" data-ml="${s}">${ic("edit")}Logo</button><button class="ed" data-me="${s}">${ic("edit")}Editar marca</button></div>` : ""}
         ${MARCAS[s] ? `<div class="pr-bt ln-acc"><button class="ed" data-ln="${s}">${ic("box")}+ Nueva línea</button></div>` : ""}
-        ${gruposLinea(s, es).map(([ln, xs]) => `<div class="ln-g" style="--lc:${ln ? ln.c : "#8393a9"}"><div class="ln-h"><span class="ln-dot"></span><div><b>${ln ? esc(ln.n) : "Sin línea"}</b><small>${xs.length} producto${xs.length === 1 ? "" : "s"} · ${xs.reduce((a, e) => a + e.n, 0)} cajas · ${kgf(xs.reduce((a, e) => a + e.g, 0))} kg</small></div>${ln ? `<span class="pr-bt" style="margin:0"><button class="ed" data-lne="${ln.id}" aria-label="Editar línea">${ic("edit")}</button></span>` : ""}</div>${xs.sort((a, b) => a.p.nombre.localeCompare(b.p.nombre)).map(tarj).join("")}</div>`).join("")}</div>`; }).join("")
+        ${gruposLinea(s, es).map(([ln, xs]) => `<div class="ln-g" style="--lc:${ln ? ln.c : "#5f7089"}"><div class="ln-h"><span class="ln-dot"></span><div><b>${ln ? esc(ln.n) : "Sin línea"}</b><small>${xs.length} producto${xs.length === 1 ? "" : "s"} · ${xs.reduce((a, e) => a + e.n, 0)} cajas · ${kgf(xs.reduce((a, e) => a + e.g, 0))} kg</small></div>${ln ? `<span class="pr-bt" style="margin:0"><button class="ed" data-lne="${ln.id}" aria-label="Editar línea">${ic("edit")}</button></span>` : ""}</div>${xs.sort((a, b) => a.p.nombre.localeCompare(b.p.nombre)).map(tarj).join("")}</div>`).join("")}</div>`; }).join("")
       : `<div class="vacio"><b>${q ? "Sin resultados" : "Aún no hay productos"}</b>${q ? "Pruebe con otra búsqueda." : "Cree uno con «Nuevo producto» o escanee una caja y aparecerá solo."}</div>`}`;
   const c = $("productos");
   c.querySelectorAll("[data-ln]").forEach((b) => (b.onclick = () => pedirAdmin("Crear línea", () => hojaLinea(b.dataset.ln, ""))));
@@ -2928,7 +2945,7 @@ guardarDatosProducto = ((o) => (key) => { const f = o(key); return () => pedirAd
 /* cada lectura queda con el usuario que la hizo */
 { const _r = registrar; registrar = function (...a) { const nd = datos.duplicados.length, r = _r.apply(this, a);
   if (r && U) { r.por = U.nombre; r.porId = U.id; guardar(); pintarHero(); pintarUltima(); }
-  if (datos.duplicados.length > nd && U) { const ev = datos.duplicados[datos.duplicados.length - 1]; ev.por = U.nombre; guardar(); }
+  if (datos.duplicados.length > nd && U) { const ev = datos.duplicados[datos.duplicados.length - 1]; ev.por = U.nombre; ev.porId = U.id; guardar(); }
   return r; }; }
 
 /* --- corrección de peso (solo administrador, con motivo y registro inmutable) --- */
@@ -3027,7 +3044,7 @@ const EST = {
   critico: { n: "Crítica", c: "#d9480f", bg: "#fff0e6", tx: "#9a3412", o: 1 },
   aviso: { n: "Por vencer", c: "#c98a1b", bg: "#fdf3dc", tx: "#7a4a0b", o: 2 },
   ok: { n: "Vigente", c: "#23805a", bg: "#e3f3eb", tx: "#1b6447", o: 3 },
-  sin: { n: "Sin vida útil", c: "#8393a9", bg: "#eef1f5", tx: "#52627a", o: 4 },
+  sin: { n: "Sin vida útil", c: "#5f7089", bg: "#eef1f5", tx: "#52627a", o: 4 },
 };
 function vidaUtil(x) { const pp = prodDe(x.clave), k = pp.key, s = pp.serie; return VC.porProducto[k] ?? VC.porMarca[s] ?? null; }
 function vencInfo(x) {
@@ -3192,8 +3209,8 @@ proveedorHtml = function (prods, tot) {
   const by = new Map();
   for (const m of porMarcaGrupos(prods)) { const id = PROVS[provMap[m.k]] ? provMap[m.k] : "_sin"; if (!by.has(id)) by.set(id, []); by.get(id).push(m); }
   return [...by].sort((a, b) => (a[0] === "_sin") - (b[0] === "_sin")).map(([id, gs]) => {
-    const p = PROVS[id] || { n: "Sin proveedor asignado", c: "#8393a9" }, n = gs.reduce((a, m) => a + m.n, 0), g = gs.reduce((a, m) => a + m.g, 0);
-    return `<div class="card prov2" style="--pvc:${p.c}"><div class="pv-cab">${id === "_sin" ? `<span class="pv-av" style="background:#8393a9">?</span>` : provAv(p)}<div style="flex:1;min-width:0"><small>PROVEEDOR</small><b>${esc(p.n)}</b>${p.rut ? `<em>RUT ${esc(p.rut)}</em>` : ""}</div>
+    const p = PROVS[id] || { n: "Sin proveedor asignado", c: "#5f7089" }, n = gs.reduce((a, m) => a + m.n, 0), g = gs.reduce((a, m) => a + m.g, 0);
+    return `<div class="card prov2" style="--pvc:${p.c}"><div class="pv-cab">${id === "_sin" ? `<span class="pv-av" style="background:#5f7089">?</span>` : provAv(p)}<div style="flex:1;min-width:0"><small>PROVEEDOR</small><b>${esc(p.n)}</b>${p.rut ? `<em>RUT ${esc(p.rut)}</em>` : ""}</div>
       <button class="pv-ed" data-pve="${id}">${ic("edit")}<span>${id === "_sin" ? "Asignar" : "Editar"}</span></button></div>
       <div class="pv-tot"><div><small>CAJAS</small><b>${n}</b></div><div><small>PESO TOTAL</small><b>${kgf(g, 3)}<em> kg</em></b></div><div><small>DEL TOTAL</small><b>${tot ? Math.round((g / tot) * 100) : 0}%</b></div></div>
       <div class="pv-m2">${gs.map((m) => `<div style="--pc:${m.marca.c}"><span class="em">${emb(m.marca)}</span><span class="nm">${esc(m.marca.n)}</span><b>${m.n} ${m.n === 1 ? "caja" : "cajas"}<small>${kgf(m.g, 2)} kg</small></b></div>`).join("")}</div></div>`;
@@ -3257,7 +3274,7 @@ function hojaProveedor(id, err = "", v = null) {
 /* ================================================================ VERIFICACIÓN: marcar cada caja como CORRECTA (ticket de aprobado) o A REVISAR */
 const MOT_REV = ["Peso no coincide con la etiqueta", "Etiqueta dañada o ilegible", "Producto distinto al de la guía", "Caja dañada o en mal estado", "Temperatura / cadena de frío", "Fecha o vencimiento dudoso", "Otro"];
 const verDe = (x) => (x.ver && x.ver.e) || "pend";
-const VER = { ok: { n: "Aprobada", c: "#1b7a4e", bg: "#e3f4ea" }, rev: { n: "A revisar", c: "#b5530f", bg: "#fff1e3" }, pend: { n: "Sin verificar", c: "#8393a9", bg: "#eef1f5" } };
+const VER = { ok: { n: "Aprobada", c: "#1b7a4e", bg: "#e3f4ea" }, rev: { n: "A revisar", c: "#b5530f", bg: "#fff1e3" }, pend: { n: "Sin verificar", c: "#5f7089", bg: "#eef1f5" } };
 const TICK = `<svg class="i" viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"/></svg>`, ALRT = `<svg class="i" viewBox="0 0 24 24"><path d="M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0zM12 9v4M12 17h.01"/></svg>`;
 function sello(x, grande) {
   const v = x.ver; if (!v) return "";
@@ -3599,8 +3616,9 @@ $("btnCaptura").onclick = async () => {
 
 
 /* ================================================================ VERSIÓN, NOVEDADES Y DERECHOS */
-const APP = { v: "50", fecha: "2026-12-22", titular: "Aníbal Valdivia", sitio: "avaldiviai.cl" };
+const APP = { v: "51", fecha: "2026-12-23", titular: "Aníbal Valdivia", sitio: "avaldiviai.cl" };
 const NOVEDADES = [
+  ["51", "2026-12-23", ["Abre rápido aunque la señal sea muy lenta", "Si el teléfono está lleno, avisa que la caja no se guardó", "Protege las cajas si la app queda abierta en dos ventanas", "Cada caja sube a nombre de quien la leyó", "Botones más grandes y textos con mejor contraste"]],
   ["50", "2026-12-22", ["Cada persona entra con su propia cuenta y clave.", "Las cajas, fotos, factura y catálogo se respaldan solos en la nube y se ven en todos los teléfonos.", "Sin señal puede seguir escaneando: se sube al volver la conexión.", "Avisa si la misma etiqueta se leyó en dos teléfonos."]],
   ["42", "2026-12-21", ["Revisión completa de las 44 pantallas y hojas en teléfonos con letra grande (240 a 390 px): ningún texto vertical, cortado ni fuera de pantalla.", "Corregido: en «Alertas de vencimiento» el nombre de la marca salía en vertical.", "Botones sin palabras partidas; en pantallas angostas los grupos de botones pasan a una columna.", "Todos los botones secundarios con el mismo estilo (antes algunos se veían grises)."]],
   ["41", "2026-12-21", ["Resumen: cada sección se puede minimizar a una fila con su título y su total, y se recuerda. Botones «Contraer todo» y «Expandir todo».", "Cuadre con factura más claro en teléfonos con letra grande: la diferencia destacada arriba y sin números cortados.", "Factura sin líneas: ya no muestra todas las cajas como «fuera de la factura»."]],
@@ -3639,6 +3657,17 @@ const pieAcceso = () => { const p = $("login").querySelector(".lg-pie"); if (p &
 new MutationObserver(pieAcceso).observe($("login"), { childList: true, subtree: true }); pieAcceso();
 /* aviso de versión nueva (solo publicada en https: compara con version.json del sitio) */
 let avisoVer = "";
+/* v51: primero se baja completa la versión nueva y recién entonces reemplaza a la guardada; antes se borraba la guardada y sin señal la app no abría más */
+async function bajarVersionNueva() {
+  const ctl = new AbortController(), lim = setTimeout(() => ctl.abort(), 60000);
+  try {
+    const r = await fetch("./index.html?nueva=" + Date.now(), { cache: "no-store", signal: ctl.signal }); if (!r.ok) return false;
+    const t = await r.text(); if (t.length < 500000 || !/<\/html>\s*$/.test(t)) return false;
+    if (window.caches) for (const k of await caches.keys()) if (k.startsWith("agroscan-prueba-")) await (await caches.open(k)).put("./index.html", new Response(t, { headers: { "Content-Type": "text/html; charset=utf-8" } }));
+    const reg = navigator.serviceWorker && (await navigator.serviceWorker.getRegistration()); if (reg) reg.update().catch(() => {});
+    return true;
+  } catch (e) { return false; } finally { clearTimeout(lim); }
+}
 async function buscarVersion(manual) {
   if (!/^https?:$/.test(location.protocol)) { if (manual) mostrar("info", "SIN CONEXIÓN AL SITIO", "<p>Abra la app desde su dirección web para buscar actualizaciones.</p>"); return; }
   try {
@@ -3650,7 +3679,7 @@ async function buscarVersion(manual) {
 function pintarAvisoVer(r) {
   if ($("nuevaVer")) return;
   document.body.insertAdjacentHTML("beforeend", `<div class="nueva-ver" id="nuevaVer"><span>✨ <b>Versión ${esc(r.v)} disponible</b>${r.nota ? ` · ${esc(r.nota)}` : ""}</span><button id="nvAct">ACTUALIZAR</button><button id="nvX" aria-label="Cerrar">✕</button></div>`);
-  $("nvAct").onclick = async () => { try { if (window.caches) for (const k of await caches.keys()) await caches.delete(k); const reg = navigator.serviceWorker && (await navigator.serviceWorker.getRegistration()); if (reg) await reg.update(); } catch (e) {} location.reload(); };
+  $("nvAct").onclick = async () => { const b = $("nvAct"); b.disabled = true; b.textContent = "BAJANDO…"; if (await bajarVersionNueva()) return location.reload(); b.disabled = false; b.textContent = "REINTENTAR"; mostrar("aviso", "NO SE PUDO ACTUALIZAR", "<p>No hay buena señal. Puede seguir usando esta versión sin problema.</p>"); };
   $("nvX").onclick = () => $("nuevaVer").remove();
 }
 buscarVersion(false); setInterval(() => buscarVersion(false), 15 * 60000);
@@ -3774,7 +3803,7 @@ function hojaAsignarLinea(key) {
     if (!A.has(lk)) A.set(lk, { l, ps: new Map() }); const P = A.get(lk).ps, k = x.clave.slice(0, 11); if (!P.has(k)) P.set(k, { n: p.nombre, c: 0, g: 0 }); const e = P.get(k); e.c++; e.g += x.gramos; }
   const sum = (ps) => [...ps.values()].reduce((a, e) => [a[0] + e.c, a[1] + e.g], [0, 0]);
   const html = `<div class="card ln-res"><h2>Por línea de productos</h2>${[...arbol.values()].map(({ m, ls }) => `<div class="ln-rm" style="--pc:${m.c}"><div class="ln-rmh"><span class="em">${emb(m)}</span><b>${esc(m.n)}</b></div>
-    ${[...ls.values()].sort((a, b) => (a.l ? 0 : 1) - (b.l ? 0 : 1)).map(({ l, ps }) => { const [c, g] = sum(ps); return `<details class="ln-rl" style="--lc:${l ? l.c : "#8393a9"}" open><summary><span class="ln-dot"></span><b>${l ? esc(l.n) : "Sin línea"}</b><em>${c} ${c === 1 ? "caja" : "cajas"} · ${kgf(g, 1)} kg</em></summary>
+    ${[...ls.values()].sort((a, b) => (a.l ? 0 : 1) - (b.l ? 0 : 1)).map(({ l, ps }) => { const [c, g] = sum(ps); return `<details class="ln-rl" style="--lc:${l ? l.c : "#5f7089"}" open><summary><span class="ln-dot"></span><b>${l ? esc(l.n) : "Sin línea"}</b><em>${c} ${c === 1 ? "caja" : "cajas"} · ${kgf(g, 1)} kg</em></summary>
       ${[...ps.values()].sort((a, b) => b.g - a.g).map((e) => `<div class="ln-rp"><span>${esc(e.n)}</span><em>${e.c} · ${kgf(e.g, 2)} kg</em></div>`).join("")}</details>`; }).join("")}</div>`).join("")}</div>`;
   const ref = $("resumen").querySelector(".prov2"); if (ref) ref.insertAdjacentHTML("beforebegin", html); else $("resumen").insertAdjacentHTML("beforeend", html); }; }
 
@@ -3953,7 +3982,7 @@ function hojaLineasMasivo(serie, v = {}) {
   abrirHoja({ foco: false, color: m.c, icono: emb(m), titulo: "Asignar línea a varios", sub: `${todos.length} producto${todos.length === 1 ? "" : "s"} sin línea en total`,
     cuerpo: `${porM.size > 1 ? `<div class="campo" style="margin-top:0"><span>Marca</span><div class="pp-mk">${[...porM.entries()].map(([k, es]) => `<button type="button" class="pp-ch ${k === s ? "on" : ""}" data-lms="${k}" style="--pc:${MARCAS[k].c}"><span class="em">${emb(MARCAS[k])}</span><span><b>${esc(MARCAS[k].n)}</b><small>${es.length} sin línea</small></span></button>`).join("")}</div></div>` : ""}
       <div class="campo" ${porM.size > 1 ? "" : 'style="margin-top:0"'}><span>Línea (categoría)</span>
-        <div class="lm-ls">${ls.map((l) => `<button type="button" class="lm-l ${sel === l.id ? "on" : ""}" data-lml="${l.id}" style="--lc:${l.c}"><i class="ln-dot"></i>${esc(l.n)}</button>`).join("")}<button type="button" class="lm-l ${sel === "_nueva" ? "on" : ""}" data-lml="_nueva" style="--lc:#8393a9">+ Nueva línea</button></div>
+        <div class="lm-ls">${ls.map((l) => `<button type="button" class="lm-l ${sel === l.id ? "on" : ""}" data-lml="${l.id}" style="--lc:${l.c}"><i class="ln-dot"></i>${esc(l.n)}</button>`).join("")}<button type="button" class="lm-l ${sel === "_nueva" ? "on" : ""}" data-lml="_nueva" style="--lc:#5f7089">+ Nueva línea</button></div>
         ${sel === "_nueva" ? `<input type="text" id="lmNueva" maxlength="40" value="${esc(v.nueva || "")}" placeholder="Ej.: Jamones, Embutidos, Pollo entero" style="margin-top:10px">` : ""}</div>
       <div class="campo"><span class="lm-cab">Productos de ${esc(m.n)} sin línea <button type="button" class="lg-lnk lm-todos" id="lmTodos">${marc.size === xs.length ? "Quitar todos" : "Marcar todos"}</button></span>
         <div class="lm-lista">${xs.map((e) => `<label class="lm-it"><input type="checkbox" data-lmk="${e.key}" ${marc.has(e.key) ? "checked" : ""}><span><b>${esc(e.p.nombre)}</b><small>${e.p.cod}${e.n ? ` · ${e.n} caja${e.n === 1 ? "" : "s"}` : ""}</small></span></label>`).join("")}</div>
@@ -4038,7 +4067,7 @@ function hojaClasificar(key, v = {}) {
       <label class="campo" style="margin-top:0"><span>Nombre del producto</span><input type="text" id="clN" maxlength="60" value="${esc(v.n ?? (p.nombrado ? p.nombre : ""))}" placeholder="Ej.: Jamón de pavo 1 kg"></label>
       <div class="campo"><span>Marca</span>${marcas.length ? `<div class="pp-mk">${marcas.map(([k, m]) => `<button type="button" class="pp-ch ${k === s ? "on" : ""}" data-cls="${k}" style="--pc:${m.c}"><span class="em">${emb(m)}</span><span><b>${esc(m.n)}</b><small>${esc(provNom(k + "0".repeat(39)) || "Serie " + k)}</small></span></button>`).join("")}</div>` : `<div class="h-aviso">Aún no hay marcas.</div>`}
         <div class="pr-bt" style="margin-top:8px"><button type="button" class="ed" id="clNuevaM">${ic("info")}+ Crear marca nueva${natural ? ` (serie ${natural})` : ""}</button></div></div>
-      ${s ? `<div class="campo"><span>Línea (categoría)</span><div class="lm-ls">${ls.map((l) => `<button type="button" class="lm-l ${lin === l.id ? "on" : ""}" data-cll="${l.id}" style="--lc:${l.c}"><i class="ln-dot"></i>${esc(l.n)}</button>`).join("")}<button type="button" class="lm-l ${lin === "_nueva" ? "on" : ""}" data-cll="_nueva" style="--lc:#8393a9">+ Nueva línea</button><button type="button" class="lm-l ${!lin ? "on" : ""}" data-cll="" style="--lc:#c5cfdc">Sin línea</button></div>
+      ${s ? `<div class="campo"><span>Línea (categoría)</span><div class="lm-ls">${ls.map((l) => `<button type="button" class="lm-l ${lin === l.id ? "on" : ""}" data-cll="${l.id}" style="--lc:${l.c}"><i class="ln-dot"></i>${esc(l.n)}</button>`).join("")}<button type="button" class="lm-l ${lin === "_nueva" ? "on" : ""}" data-cll="_nueva" style="--lc:#5f7089">+ Nueva línea</button><button type="button" class="lm-l ${!lin ? "on" : ""}" data-cll="" style="--lc:#c5cfdc">Sin línea</button></div>
         ${lin === "_nueva" ? `<input type="text" id="clLnN" maxlength="40" value="${esc(v.lineaNueva || "")}" placeholder="Ej.: Jamones" style="margin-top:10px">` : ""}</div>` : ""}
       ${s && natural && s !== natural ? `<p class="nota">El código empieza con ${natural}, pero quedará en <b>${esc(MARCAS[s].n)}</b> solo para este producto.</p>` : ""}${esSint(key) ? `<p class="nota">${key.startsWith("PX") ? "Esta caja no trae código de producto: la clasificación vale <b>solo para esta caja</b>." : `Vale para <b>todas las cajas</b> con ${esc(etiqSint(key))}.`}</p>` : ""}`,
     botones: [{ t: cola.length ? "GUARDAR Y SIGUIENTE" : "GUARDAR", cls: "verde", fn: () => guardarClasif(key, leer(), cola) }, ...(cola.length ? [{ t: "SALTAR", fn: () => hojaClasificar(cola[0], { cola: cola.slice(1) }) }] : []), { t: "CANCELAR" }] });
@@ -4115,8 +4144,8 @@ const adminsActivos = () => usuarios.filter((u) => u.activo && u.rol === "admin"
 /* --- actualizar sin pasar por la caché --- */
 async function actualizarAhora() {
   const est = $("lgVerEst"); if (est) est.textContent = "Buscando la última versión…";
-  try { if (navigator.serviceWorker) for (const r of await navigator.serviceWorker.getRegistrations()) await r.unregister(); if (window.caches) for (const k of await caches.keys()) await caches.delete(k); } catch (e) {}
-  location.replace(location.pathname + "?v=" + Date.now());
+  if (await bajarVersionNueva()) return location.reload();
+  const m = est || $("lgMsg"); if (m) m.textContent = "No hay buena señal para actualizar. Puede seguir usando esta versión.";
 }
 
 /* --- pantalla de ingreso: versión, actualizar y «olvidé mi PIN» --- */
@@ -4562,7 +4591,7 @@ const LSN = "agroscan.nube.v1", LSNP = "agroscan.nube.cfgpend.v1";
 const N0 = () => ({ ses: null, perfil: null, cur: null, c: {}, g: {}, f: {}, ult: null });
 let N = N0(); try { N = Object.assign(N, JSON.parse(localStorage.getItem(LSN) || "{}")); } catch (e) {}
 let admTok = null, nOcup = null, nErr = "", nMalas = {}, nT = 0, nRefr = null, nSinEspacio = false;
-const gN = () => { try { localStorage.setItem(LSN, JSON.stringify(N)); nSinEspacio = false; } catch (e) { nSinEspacio = true; } };
+const gN = () => { if (window.__otraVent) return; try { localStorage.setItem(LSN, JSON.stringify(N)); nSinEspacio = false; } catch (e) { nSinEspacio = true; } };
 const nHash = (o) => { const t = typeof o === "string" ? o : JSON.stringify(o); return t == null ? "" : huella8(t) + t.length.toString(36); };
 const ID_OK = /^[A-Za-z0-9_-]{1,64}$/;
 
@@ -4630,7 +4659,11 @@ function facturaValida(f) {
 /* ---------- cajas ---------- */
 const ponerEn = (x, d) => { for (const k of Object.keys(x)) if (!(k in d)) delete x[k]; return Object.assign(x, d); };
 const cajaSucia = (x) => !N.c[x.id] || N.c[x.id][1] !== nHash(x);
-const cajasPend = () => datos.lecturas.filter((x) => cajaSucia(x) && !nMalas[x.id]);
+/* v51: lo que leyó otra persona no se sube con esta cuenta (el servidor lo dejaría a nombre equivocado). Un administrador sí puede: el servidor conserva el autor. */
+const deOtra = (x) => { const yo = N.ses && N.ses.uid; return !!(yo && x.porId && x.porId !== yo && /^[0-9a-f]{8}-/.test(x.porId) && !esAdmin()); };
+const cajasAjenas = () => datos.lecturas.filter((x) => !N.c[x.id] && deOtra(x));
+const cajasPend = () => datos.lecturas.filter((x) => cajaSucia(x) && !nMalas[x.id] && (N.c[x.id] || !deOtra(x)));
+const nombresAj = () => [...new Set(cajasAjenas().map((x) => x.por || "otra cuenta"))].join(", ");
 /* une los cambios de dos teléfonos: L = este, R = servidor */
 function unirCaja(L, R) {
   const o = { ...R, ...L, por: R.por ?? L.por, porId: R.porId ?? L.porId }, cR = R.correcciones || [], ya = new Set(cR.map((c) => c.t + c.a)), nuevas = (L.correcciones || []).filter((c) => !ya.has(c.t + c.a));
@@ -4719,7 +4752,7 @@ function aplicarCfg() { /* se aplica justo antes de recargar */
   cfgPend = {}; localStorage.removeItem(LSNP); gN(); location.reload();
 }
 const cfgListo = () => Object.keys(cfgPend).length && !hojaAbierta() && !stream && !$("visor").classList.contains("ocupado") && document.visibilityState === "visible" && !/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement || {}).tagName || "");
-setInterval(() => { if (U && !nOcup && cfgListo()) aplicarCfg(); }, 4000);
+setInterval(() => { if (U && !nOcup && !window.__otraVent && cfgListo()) aplicarCfg(); }, 4000);
 async function subirConfig(ver) {
   const adm = esAdmin() ? undefined : tokAdm(), puede = esAdmin() || !!adm; let cambio = false;
   for (const n of [...CFG_NUBE.map(cfgN), "factura"]) {
@@ -4741,7 +4774,7 @@ async function subirConfig(ver) {
 
 /* ---------- registro de cambios (solo se agrega) ---------- */
 const nuevoId = () => (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2));
-const evPend = () => [...datos.auditoria.filter((a) => !a.s), ...datos.duplicados.filter((a) => !a.s)];
+const evPend = () => [...datos.auditoria.filter((a) => !a.s && !deOtra(a)), ...datos.duplicados.filter((a) => !a.s && !deOtra(a))];
 async function subirEventos() {
   for (let v = 0; v < 40; v++) {
     const L = evPend().slice(0, 100); if (!L.length) return; L.forEach((a) => { if (!a.i) a.i = nuevoId(); }); guardarLocal();
@@ -4775,7 +4808,7 @@ async function bajarPerfiles() {
   if (U && (U.rol !== yo.rol || U.nombre !== yo.nombre)) { U = usuarios.find((u) => u.id === yo.id); document.body.classList.toggle("es-admin", esAdmin()); pintarSesion(); }
 }
 function sincronizar() {
-  if (!N.ses || !U) return Promise.resolve(false); if (!navigator.onLine) { pintarNube(); return Promise.resolve(false); }
+  if (!N.ses || !U || window.__otraVent) return Promise.resolve(false); if (!navigator.onLine) { pintarNube(); return Promise.resolve(false); }
   if (nOcup) return nOcup.then(() => (nPend() ? sincronizar2() : true)); return sincronizar2();
 }
 function sincronizar2() {
@@ -4797,22 +4830,22 @@ document.addEventListener("visibilitychange", () => { sincronizar(); });
 /* ---------- indicador ---------- */
 function pintarNube() {
   nSinEspacio = nSinEspacio || !!window.__lleno; if (window.__lleno === false) nSinEspacio = false;
-  const n = cajasPend().length, f = fotosPend().length, malas = Object.keys(nMalas).length, on = navigator.onLine, p = $("pillRed"), s = p.querySelector("span"), al = !n && !f && !malas && !nErr && !!N.ult;
-  window.__nubeOk = al; p.classList.toggle("off", !on || !!nErr || !!malas || nSinEspacio);
-  s.textContent = nSinEspacio ? "TELÉFONO LLENO" : !on ? (n ? `SIN SEÑAL · ${n} POR SUBIR` : "SIN SEÑAL · OK") : nErr || malas ? "REVISAR NUBE" : n ? `SUBIENDO ${n}` : f ? `${f} FOTO${f === 1 ? "" : "S"} POR SUBIR` : N.ult ? "EN LA NUBE" : "CONECTANDO";
-  p.dataset.c = nSinEspacio || nErr || malas ? "!" : n + f ? `↑${n + f}` : on ? "Nube" : "Sin señal"; p.setAttribute("aria-label", "Respaldo en la nube: " + s.textContent);
+  const n = cajasPend().length, f = fotosPend().length, malas = Object.keys(nMalas).length, aj = cajasAjenas().length, on = navigator.onLine, p = $("pillRed"), s = p.querySelector("span"), al = !n && !f && !malas && !aj && !nErr && !!N.ult;
+  window.__nubeOk = al; p.classList.toggle("off", !on || !!nErr || !!malas || !!aj || nSinEspacio);
+  s.textContent = nSinEspacio ? "TELÉFONO LLENO" : !on ? (n ? `SIN SEÑAL · ${n} POR SUBIR` : "SIN SEÑAL · OK") : nErr || malas || aj ? "REVISAR NUBE" : n ? `SUBIENDO ${n}` : f ? `${f} FOTO${f === 1 ? "" : "S"} POR SUBIR` : N.ult ? "EN LA NUBE" : "CONECTANDO";
+  p.dataset.c = nSinEspacio || nErr || malas || aj ? "!" : n + f ? `↑${n + f}` : on ? "Nube" : "Sin señal"; p.setAttribute("aria-label", "Respaldo en la nube: " + s.textContent);
   const c = $("rpNube"); if (c) c.innerHTML = nubeLinea();
 }
-const nubeLinea = () => { const n = cajasPend().length, f = fotosPend().length; return `<b>${n || f ? "Hay datos por subir" : N.ult ? "Todo está en la nube" : "Aún sin respaldo en la nube"}</b><small>${N.ult ? "Última vez: " + hace(N.ult) : ""}${n ? ` · ${n} caja${n === 1 ? "" : "s"}` : ""}${f ? ` · ${f} foto${f === 1 ? "" : "s"}` : ""}</small>`; };
+const nubeLinea = () => { const n = cajasPend().length + cajasAjenas().length, f = fotosPend().length; return `<b>${n || f ? "Hay datos por subir" : N.ult ? "Todo está en la nube" : "Aún sin respaldo en la nube"}</b><small>${N.ult ? "Última vez: " + hace(N.ult) : ""}${n ? ` · ${n} caja${n === 1 ? "" : "s"}` : ""}${f ? ` · ${f} foto${f === 1 ? "" : "s"}` : ""}</small>`; };
 { const p = $("pillRed"); p.setAttribute("role", "button"); p.tabIndex = 0; p.style.cursor = "pointer"; p.onclick = () => U && hojaNube(); p.onkeydown = (e) => { if (e.key === "Enter") p.click(); }; }
 red = pintarNube; addEventListener("online", () => { pintarNube(); sincronizar(); }); addEventListener("offline", pintarNube);
 function hojaNube() {
   const n = cajasPend().length, f = fotosPend().length, malas = Object.keys(nMalas).length;
   abrirHoja({ foco: false, color: "var(--ac)", icono: ICS, titulo: "Respaldo en la nube", sub: navigator.onLine ? (nOcup ? "Sincronizando…" : N.ult ? "Última vez: " + hace(N.ult) : "Aún no sincroniza") : "Sin internet: se guarda en el teléfono",
-    cuerpo: `${nErr ? `<div class="h-aviso rj">${esc(nErr)}</div>` : ""}${nSinEspacio ? `<div class="h-aviso rj">El teléfono no tiene espacio para guardar. Sincronice y vacíe la recepción anterior.</div>` : ""}${malas ? `<div class="h-aviso rj">${malas} caja${malas === 1 ? "" : "s"} no se pudo subir. Siguen guardadas en este teléfono; descargue un respaldo y avise.</div>` : ""}
+    cuerpo: `${nErr ? `<div class="h-aviso rj">${esc(nErr)}</div>` : ""}${nSinEspacio ? `<div class="h-aviso rj">El teléfono no tiene espacio para guardar. Sincronice y vacíe la recepción anterior.</div>` : ""}${cajasAjenas().length ? `<div class="h-aviso rj">${cajasAjenas().length} caja${cajasAjenas().length === 1 ? "" : "s"} de <b>${esc(nombresAj())}</b> sin subir. Siguen guardadas aquí: subirán cuando entre esa persona o un administrador.</div>` : ""}${malas ? `<div class="h-aviso rj">${malas} caja${malas === 1 ? "" : "s"} no se pudo subir. Siguen guardadas en este teléfono; descargue un respaldo y avise.</div>` : ""}
       <dl class="h-grid" style="margin:0"><dt>Cajas en este teléfono</dt><dd>${datos.lecturas.length}</dd><dt>Cajas por subir</dt><dd>${n}</dd><dt>Fotos por subir</dt><dd>${f}</dd><dt>Su cuenta</dt><dd>${esc(U.nombre)} · ${rolTx(U.rol).toLowerCase()}</dd></dl>
       <p class="nota">Las cajas suben solas. Sin señal puede seguir escaneando: se suben al volver la conexión.</p>`,
-    botones: [{ t: "SINCRONIZAR AHORA", cls: "verde", fn: async () => { nMalas = {}; mostrar("info", "SINCRONIZANDO…", "<p>Espere un momento.</p>"); const ok = await sincronizar(); hojaNube(); if (ok && !nErr) mostrarAvisoHoja("✓ Todo quedó en la nube.", true); else if (!navigator.onLine) mostrarAvisoHoja("No hay internet en este momento."); } }, { t: "CERRAR" }] });
+    botones: [{ t: "SINCRONIZAR AHORA", cls: "verde", fn: async () => { nMalas = {}; mostrar("info", "SINCRONIZANDO…", "<p>Espere un momento.</p>"); const ok = await sincronizar(); hojaNube(); if (ok && !nErr && !cajasAjenas().length) mostrarAvisoHoja("✓ Todo quedó en la nube.", true); else if (!navigator.onLine) mostrarAvisoHoja("No hay internet en este momento."); } }, { t: "CERRAR" }] });
 }
 
 /* ---------- ingreso ---------- */
@@ -4904,12 +4937,23 @@ $("sbAud").onclick = () => { sbAbrir(false); if (esAdmin()) hojaRegistro(); };
 async function nubeArchivar() {
   const no = (t) => (mostrar("aviso", "NO SE VACIÓ", `<p>${t}</p>`), false);
   if (!navigator.onLine) return no("Para vaciar necesita internet: primero hay que confirmar que todo está en la nube.");
-  await sincronizar(); if (nErr || cajasPend().length || fotosPend().length) return no("Aún hay datos sin subir a la nube. Sincronice y pruebe otra vez.");
+  await sincronizar(); if (nErr || cajasPend().length || cajasAjenas().length || fotosPend().length) return no("Aún hay datos sin subir a la nube. Sincronice y pruebe otra vez.");
   const ids = datos.lecturas.map((x) => x.id);
   try { for (let i = 0; i < ids.length; i += 500) await nRpc("archivar_cajas", { p_ids: ids.slice(i, i + 500) }, esAdmin() ? undefined : tokAdm()); } catch (e) { return no(esc(e.message)); }
   ids.forEach((id) => { delete N.c[id]; delete N.f[id]; }); gN(); return true;
 }
 { const _pr = pintarResp; pintarResp = function () { _pr(); const h = $("rpCard").querySelector(".rp-h"); if (h) h.insertAdjacentHTML("beforebegin", `<button type="button" class="rp-nb" id="rpNbB"><span class="rp-ic">${ICS}</span><span id="rpNube">${nubeLinea()}</span></button>`); if ($("rpNbB")) $("rpNbB").onclick = () => U && hojaNube(); }; pintarResp(); }
+
+/* ---------- v51 · una sola ventana a la vez: dos ventanas guardaban encima y se perdían cajas ---------- */
+function ventanaOcupada() {
+  if (window.__otraVent) return; window.__otraVent = true; clearTimeout(nT); try { cerrarVivo(); } catch (e) {}
+  document.body.insertAdjacentHTML("beforeend", `<div id="otraVent" role="alertdialog" aria-labelledby="ovT"><div class="lg">${marcaLg()}<h1 id="ovT">AGROSCAN está abierto en otra ventana</h1><p class="lg-sub">Para no perder cajas, se usa en una sola ventana a la vez. Lo que ya escaneó está guardado.</p><button class="lg-btn" id="ovUsar">USAR AQUÍ</button></div></div>`);
+  $("ovUsar").onclick = () => navigator.locks.request("agroscan-prueba", { steal: true }, () => location.reload()).catch(() => {});
+}
+if (navigator.locks) { /* al recargar, la ventana anterior puede tardar un instante en soltar el turno */
+  const esp = new AbortController(), t = setTimeout(() => esp.abort(), 1200);
+  navigator.locks.request("agroscan-prueba", { signal: esp.signal }, () => { clearTimeout(t); return new Promise(() => {}); }).catch(() => ventanaOcupada()); }
+if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
 
 /* ---------- arranque ---------- */
 if (N.ses && N.perfil) { let u = usuarios.find((x) => x.id === N.perfil.id); if (!u) { u = { ...N.perfil, activo: true, recHash: "nube", hash: "nube", sal: "00" }; usuarios.push(u); } entrar(u); sincronizar(); }
