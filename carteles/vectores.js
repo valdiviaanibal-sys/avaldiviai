@@ -3,8 +3,7 @@
    Generado por vectores.py. Reglas: [categoría, ilustración, palabras]. Gana la primera que calza. */
 const Vectores = (() => {
   const partes = p => { const o = []; let n = 0, b = ''; for (const c of p) { if (c === '(') n++; if (c === ')') n--; if (c === '|' && !n) { o.push(b); b = ''; } else b += c; } o.push(b); return o; };   // palabras cortas: completas
-  const REGLAS = [["Abarrotes", "lemon", "jugo de limon|sucedaneo de limon|limon (sucedaneo|exprimido)"],
-    ["Mascotas", "dog", "perro|dog chow|pedigree|master dog|cachorro"],
+  const REGLAS = [["Mascotas", "dog", "perro|dog chow|pedigree|master dog|cachorro"],
     ["Mascotas", "cat", "cat chow|whiskas|gatito|alimento.*gato|arena.*gato|comida.*gato|gato (adulto|cachorro)"],
     ["Mascotas", "paw-prints", "mascota|alimento animal"],
     ["Bebé", "baby-bottle", "panal|bebe|mamadera|formula infantil|nestum|colado|toallitas? humeda"],
@@ -32,6 +31,7 @@ const Vectores = (() => {
     ["Vinos y licores", "cocktail-glass", "coctel|sour|jarabe de goma|granadina"],
     ["Bebidas", "high-voltage", "energetica|red bull|monster|score|isotonic|gatorade|powerade"],
     ["Bebidas", "droplet", "agua (mineral|purif|con gas|sin gas)|cachantun|vital|benedictino|aqua"],
+    ["Abarrotes", "lemon", "jugo de limon|sucedaneo de limon|limon (sucedaneo|exprimido)"],
     ["Bebidas", "beverage-box", "jugo|nectar|watts|andina del valle|zuko|livean|refresco|caja jugo"],
     ["Bebidas", "cup-with-straw", "bebida|coca|pepsi|fanta|sprite|bilz|pap|kem|canada dry|crush|ginger|gaseosa|limon soda"],
     ["Lácteos", "cheese-wedge", "queso|quesillo|gauda|mantecoso|parmesano|mozzarella|ricotta"],
@@ -147,7 +147,7 @@ const Vectores = (() => {
     return dib.get(n);
   }
   async function cargar(ruta = '') { const r = await fetch(ruta + 'vec/iconos.json'); if (!r.ok) throw new Error('No cargaron las ilustraciones'); datos = await r.json(); }
-  return { de, imagen, cargar, nombres: () => Object.keys(datos), CATEGORIAS: ['Abarrotes', 'Desayuno', 'Lácteos', 'Panadería', 'Carnes', 'Pescados', 'Congelados', 'Frutas y verduras', 'Dulces y snacks', 'Bebidas', 'Vinos y licores', 'Limpieza', 'Higiene', 'Bebé', 'Mascotas', 'Hogar', 'Librería y regalos', 'Otros'], iconoDe: c => (REGLAS.find(r => r[0] === c) || [0, 'shopping-cart'])[1],
+  return { de, imagen, cargar, nombres: () => Object.keys(datos), CATEGORIAS: ['Abarrotes', 'Desayuno', 'Lácteos', 'Panadería', 'Carnes', 'Pescados', 'Congelados', 'Frutas y verduras', 'Dulces y snacks', 'Bebidas', 'Vinos y licores', 'Limpieza', 'Higiene', 'Bebé', 'Mascotas', 'Hogar', 'Librería y regalos', 'Otros'], iconoDe: c => c === 'Abarrotes' ? 'canned-food' : (REGLAS.find(r => r[0] === c) || [0, 'shopping-cart'])[1],
     grupos: () => { const g = {}; REGLAS.forEach(r => (g[r[0]] ||= new Set()).add(r[1])); const u = new Set(REGLAS.map(r => r[1])); g['Más dibujos'] = new Set(Object.keys(datos).filter(n => !u.has(n))); return g; } };
 })();
 if (typeof module !== 'undefined') module.exports = Vectores;
