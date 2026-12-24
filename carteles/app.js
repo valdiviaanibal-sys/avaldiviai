@@ -97,6 +97,16 @@ function pintarLista() {
 }
 E.version = 0;
 
+// ------------------------------------------------------------------ secciones que se minimizan
+{
+  let g = {}; try { g = JSON.parse(localStorage.cartelesPliegues || '{}'); } catch { }
+  document.querySelectorAll('.op[data-k]').forEach(o => {
+    const d = document.createElement('details'), s = document.createElement('summary'), c = document.createElement('div'), t = o.querySelector(':scope>h3'); d.className = 'pl'; d.dataset.k = o.dataset.k; d.open = !!o.dataset.a; c.className = 'cuerpo';
+    s.append(t); s.insertAdjacentHTML('beforeend', '<svg class="i ch"><path d="m6 9 6 6 6-6"/></svg>'); c.append(...o.childNodes); d.append(s, c); o.append(d); o.classList.add('plegada');
+  });
+  document.querySelectorAll('details.pl').forEach(d => { const k = d.dataset.k; if (k in g) d.open = g[k]; d.querySelector('summary').addEventListener('click', () => setTimeout(() => { g[k] = d.open; try { localStorage.cartelesPliegues = JSON.stringify(g); } catch { } })); });
+}
+
 // ------------------------------------------------------------------ autoría
 { const a = new Date().getFullYear(); document.querySelectorAll('.vista').forEach(v => { const f = document.createElement('footer'); f.className = 'pie'; f.innerHTML = `© 2026${a > 2026 ? '-' + a : ''} Anibal Valdivia.<br>Todos los derechos reservados.`; v.append(f); }); }
 
@@ -127,11 +137,11 @@ $('temas').innerHTML = Object.entries(Motor.TEMAS).map(([k, t]) => `<button data
 const TXT = ['producto', 'formato', 'precio', 'normal', 'codigo', 'desde', 'hasta', 'stock', 'sello', 'medida', 'qr'];
 let cuadro = 0;
 function refrescar() { cancelAnimationFrame(cuadro); cuadro = requestAnimationFrame(() => { const p = actual(); if (!p) return; const g = $('grande'), f = Motor.FORMATOS[E.formato] ? E.formato : 'media', z = Motor.lienzo(f), alto = Math.min(innerHeight * .42, 460), w = Math.min($('vEditar').clientWidth - 32, alto * z.W / z.H); g.style.width = w + 'px'; pintar(g, p, f, w * Math.min(2, devicePixelRatio || 1)); revision(p); pintarLista(); }); }
-function revision(p) { const v = revisar(p), um = Motor.ppum(p); $('avisos').replaceChildren(...[...v, ...(um.texto ? ['Precio por medida calculado: ' + um.texto.toLowerCase()] : []), ...(v.length ? [] : ['Listo para imprimir'])].map(t => { const l = document.createElement('li'); l.textContent = t; return l; })); }
+function revision(p) { botonProducto(p); $('resCamp').textContent = Motor.TEMAS[p.estilo]?.nombre || ''; const v = revisar(p), um = Motor.ppum(p); $('avisos').replaceChildren(...[...v, ...(um.texto ? ['Precio por medida calculado: ' + um.texto.toLowerCase()] : []), ...(v.length ? [] : ['Listo para imprimir'])].map(t => { const l = document.createElement('li'); l.textContent = t; return l; })); }
 function llenar() {
   const p = actual(); if (!p) return ir('Lista');
   for (const c of TXT) if (document.activeElement !== $('f-' + c)) $('f-' + c).value = p[c] ?? ''; $('f-zoom').value = p.zoom || 100; $('f-sello').placeholder = Motor.TEMAS[p.estilo]?.sello || '';
-  $('f-sinqr').value = p.sinqr || ''; $('f-web').value = p.web || ''; controles(p); refrescar();
+  $('elegirProd').hidden = !E.cat.length; $('f-sinqr').value = p.sinqr || ''; $('f-web').value = p.web || ''; controles(p); refrescar();
 }
 function controles(p) {
   document.querySelectorAll('#temas button').forEach(b => b.setAttribute('aria-pressed', b.dataset.t === p.estilo));
@@ -154,6 +164,50 @@ $('ficha').addEventListener('input', e => { const p = actual(), c = e.target.id?
 $('f-precio').onblur = $('f-normal').onblur = e => { const v = e.target.value.trim(); if (/^\d[\d.]*$/.test(v)) { e.target.value = '$ ' + (+v.replace(/\./g, '')).toLocaleString('es-CL', { useGrouping: 'always' }); e.target.dispatchEvent(new Event('input', { bubbles: true })); } };
 const cambiar = fn => { const p = actual(); if (!p) return; fn(p); guardar(p); E.actual = p.id; llenar(); };
 { const b = $('temasTodos'), n = Object.keys(Motor.TEMAS).length, t = s => { $('temas').classList.toggle('abierto', s); b.setAttribute('aria-expanded', s); b.textContent = s ? 'Ver menos' : `Ver las ${n}`; }; t(false); b.onclick = () => t(b.getAttribute('aria-expanded') !== 'true'); }
+/* Vista previa que se puede minimizar para tener más espacio. */
+{ const b = $('previaMin'), t = s => { $('grande').hidden = !s; b.setAttribute('aria-expanded', s); b.querySelector('span').textContent = s ? 'Minimizar vista previa' : 'Mostrar vista previa'; try { localStorage.cartelesPrevia = s ? '' : 'no'; } catch { } }; let ini = true; try { ini = localStorage.cartelesPrevia !== 'no'; } catch { } t(ini); b.onclick = () => t($('grande').hidden); }
+
+// ------------------------------------------------------------------ elegir un producto y completar el cartel
+const datosDe = p => [[p.precio || 'Sin precio', 'b'], [p.formato, 'span'], [p.codigo && 'Cód. ' + p.codigo, 'span']].filter(x => x[0]).map(([t, e]) => { const n = document.createElement(e); n.textContent = t; return n; });
+function filaProducto(p, fn, foto = true) {
+  const b = document.createElement('button'), t = document.createElement('span'), n = document.createElement('span'), s = document.createElement('small'); b.type = 'button'; n.className = 'nom'; n.textContent = p.producto; s.append(...datosDe(p)); t.append(n, s);
+  if (foto) { const im = new Image(); im.className = 'mini'; im.alt = ''; (p.foto ? verFoto(p.foto) : Promise.resolve(null)).then(v => v || Vectores.imagen(Vectores.de(p).icono)).then(v => im.src = v.src).catch(() => { }); b.append(im); } b.append(t); b.onclick = () => fn(p); return b;
+}
+const buscarProductos = (texto, cat, foto) => { const q = sinT(texto).split(/\s+/).filter(Boolean); return E.cat.filter(p => (!cat || catDe(p) === cat) && (!foto || (foto === '1') === !!(p.foto && !p.foto.v)) && (!q.length || (t => q.every(x => t.includes(x)))(sinT(`${p.codigo} ${p.barra || ''} ${p.producto} ${p.formato}`)))).sort((a, b) => a.producto.localeCompare(b.producto, 'es') || String(a.codigo).localeCompare(String(b.codigo))); };
+let elegirFin = null;
+/* Abre el buscador. Devuelve el producto, 'mano' o null si se cerró. */
+function elegirProducto(titulo, { mano = false, texto = '' } = {}) {
+  const d = $('elegir'); let tope = 40; if (!E.cats) contar(); $('elTit').textContent = titulo; $('elBus').value = texto; $('elFoto').value = ''; $('elMano').hidden = !mano;
+  $('elCat').replaceChildren(new Option('Categorías', ''), ...[...E.cats].sort((a, b) => a[0].localeCompare(b[0], 'es')).map(([c, n]) => new Option(`${c} (${n})`, c)));
+  return new Promise(ok => {
+    elegirFin = v => { elegirFin = null; if (d.open) d.close(); ok(v); };
+    const ver = () => { const l = buscarProductos($('elBus').value, $('elCat').value, $('elFoto').value); $('elN').textContent = l.length ? `${l.length.toLocaleString('es-CL')} ${l.length === 1 ? 'producto' : 'productos'}` : 'Ningún producto coincide. Prueba con menos letras o cambia la categoría.'; $('elLista').replaceChildren(...l.slice(0, tope).map(p => { const b = filaProducto(p, x => elegirFin?.(x)); b.className = 'elige'; return b; })); $('elMas').hidden = l.length <= tope; };
+    const otra = () => { tope = 40; ver(); d.querySelector('.elCuerpo').scrollTop = 0; }; $('elBus').oninput = otra; $('elCat').onchange = otra; $('elFoto').onchange = otra; $('elMas').onclick = () => { tope += 80; ver(); };
+    ver(); d.showModal(); d.querySelector('.elCuerpo').scrollTop = 0; if (matchMedia('(pointer:coarse)').matches) $('elTit').focus?.(); else $('elBus').focus();
+  });
+}
+$('elNo').onclick = () => elegirFin?.(null); $('elMano').onclick = () => elegirFin?.('mano'); $('elegir').addEventListener('close', () => elegirFin?.(null));
+/* Completa todo lo que sabe el catálogo. La vigencia se copia del último cartel vigente. */
+function completar(x) {
+  document.activeElement?.blur?.(); $('sug').hidden = true;
+  cambiar(q => {
+    q.producto = x.producto; q.formato = x.formato || ''; q.precio = x.precio || ''; q.normal = Motor.ahorro(x) ? x.normal : ''; q.codigo = x.codigo || '';
+    const f = x.foto || (x.codigo && E.items.find(o => o !== q && !o.demo && o.codigo === x.codigo && o.foto)?.foto); if (f) q.foto = f; else delete q.foto; delete q.foto2;
+    q.desde = q.desde || hoy(); if (!q.hasta) { const u = E.items.filter(o => o !== q && !o.demo && o.hasta >= hoy()).sort((a, b) => (b.orden || 0) - (a.orden || 0))[0]; if (u) q.hasta = u.hasta; }
+  });
+}
+async function elegirParaCartel() { const r = await elegirProducto('Elegir producto', { mano: true }); if (r === 'mano') { $('f-producto').focus(); return; } if (r) { completar(r); avisar('Cartel completado'); } }
+$('elegirProd').onclick = elegirParaCartel;
+{
+  const c = $('f-producto'), s = $('sug'), ver = () => { const t = c.value.trim(), l = t.length > 1 ? buscarProductos(t).slice(0, 5) : []; s.hidden = !l.length || l.length === 1 && l[0].producto === t && l[0].codigo === $('f-codigo').value; s.replaceChildren(...l.map(p => filaProducto(p, x => { completar(x); avisar('Cartel completado'); }, false))); };
+  c.addEventListener('input', ver); c.addEventListener('blur', () => setTimeout(() => { if (document.activeElement !== c) s.hidden = true; }, 250));
+}
+/* Desde el cartel se corrige el nombre en el catálogo o se agrega un producto que no estaba. El precio de oferta no toca el de la lista. */
+function botonProducto(p) {
+  const b = $('aProd'), v = p.producto && E.cat.find(q => clave(q) === clave(p)), dif = v && p.codigo && (v.producto !== p.producto.trim() || p.formato && v.formato !== p.formato.trim()), nuevo = !v && p.producto && p.precio && E.cat.length;
+  b.hidden = p.demo || !puede('productos') || !(dif || nuevo); b.textContent = dif ? 'Corregir este nombre en mis productos' : 'Agregar a mis productos';
+  b.onclick = async () => { b.disabled = true; try { await registrar([limpioP(dif ? { ...v, producto: p.producto.trim(), formato: p.formato?.trim() || v.formato, foto: v.foto || p.foto } : { ...p, producto: p.producto.trim() })]); avisar(dif ? 'Nombre corregido en tus productos' : 'Agregado a tus productos'); } finally { b.disabled = false; botonProducto(p); } };
+}
 $('temas').onclick = e => { const b = e.target.closest('button'); if (b) cambiar(p => p.estilo = b.dataset.t); };
 $('unidades').onclick = e => { const b = e.target.closest('button'); if (b) cambiar(p => p.unidades = b.dataset.u); };
 $('duplicar').onclick = () => { const p = actual(), n = { ...structuredClone(limpio(p)), id: nuevoId(), orden: Date.now() }; E.items = E.items.filter(q => !q.demo); E.items.push(n); guardar(n); editar(n.id); avisar('Cartel duplicado'); };
@@ -180,8 +234,12 @@ function sumar(lista) {
   lista.forEach((d, i) => { const v = limpio(d), ya = v.codigo && E.items.find(p => p.codigo === v.codigo && p.estilo === (v.estilo || 'OFERTA')); if (ya) { Object.assign(ya, v); guardar(ya); act++; } else { const p = { estilo: 'OFERTA', ...v, id: nuevoId(), orden: Date.now() + i }; const f = !p.foto && v.codigo && E.items.find(q => q.codigo === v.codigo && q.foto); if (f) p.foto = f.foto; E.items.push(p); guardar(p); nuevos++; } });
   ir('Lista'); avisar([nuevos && `${nuevos} ${nuevos === 1 ? 'cartel nuevo' : 'carteles nuevos'}`, act && `${act} actualizados`].filter(Boolean).join(', '));
 }
-$('pegar-b').onclick = () => { ir('Agregar'); $('opPegar').scrollIntoView(); $('pegado').focus(); };
-$('nuevo').onclick = () => { E.items = E.items.filter(p => !p.demo); const p = { id: nuevoId(), estilo: 'OFERTA', orden: Date.now(), desde: hoy() }; E.items.push(p); guardar(p); editar(p.id); $('f-producto').focus(); };
+let herrTocada = false;
+function herramienta(id, abrir) { document.querySelectorAll('#herr button').forEach(b => { const si = b.dataset.h === id && (abrir ?? $(id).hidden); $(b.dataset.h).hidden = !si; b.setAttribute('aria-expanded', si); }); }
+$('herr').onclick = e => { const b = e.target.closest('button'); if (b) { herrTocada = true; herramienta(b.dataset.h); } };
+document.querySelectorAll('[data-cierra]').forEach(b => b.onclick = () => { herrTocada = true; herramienta(b.dataset.cierra, false); });
+$('pegar-b').onclick = () => { herrTocada = true; ir('Agregar'); herramienta('opPegar', true); $('vAgregar').scrollTop = 0; $('pegado').focus(); };
+$('nuevo').onclick = async () => { E.items = E.items.filter(p => !p.demo); const p = { id: nuevoId(), estilo: 'OFERTA', orden: Date.now(), desde: hoy() }; E.items.push(p); guardar(p); editar(p.id); if (E.cat.length) await elegirParaCartel(); else $('f-producto').focus(); };
 function leerLinea(l) {
   let s = l.replace(/^[\s\-•*·\d]*[.)]\s+|^[\s\-•*·]+/, '').trim(); if (!s) return null;
   const pr = [...s.matchAll(/(?:(desde)\s+)?(?:(\d{1,2})\s*[xX×]\s*)?\$\s*(\d[\d.]*)(\s*c\/?u)?|(?:(\d{1,2})\s*(?:[xX×]|por)\s*)(\d{1,3}(?:\.\d{3})+|\d{3,6})(?=\s*$)|(\d{1,3}(?:\.\d{3})+|\d{3,6})(?=\s*$)/gi)].pop(); if (!pr) return { producto: s };
@@ -287,6 +345,7 @@ function convertir() {
 const categoriaLimpia = c => { c = c.slice(0, 60); return c && c === c.toUpperCase() ? c[0] + c.slice(1).toLowerCase() : c; };
 const esNeto = i => i !== undefined && /NETO|SIN_IVA|S\/?_?IVA|\+_?IVA/.test(plano(X.t[X.fila][i]));
 function mostrarMapa() {
+  herramienta('opExcel', true);
   const cab = X.t[X.fila], cols = Math.max(...X.t.slice(X.fila, X.fila + 30).map(r => r.length)), op = [...Array(cols).keys()].map(i => { const ej = X.t.slice(X.fila + 1, X.fila + 40).map(r => r[i]).find(v => v !== '' && v !== undefined); return [i, String(cab[i] || 'Columna ' + (i + 1)).slice(0, 28), ej instanceof Date ? 'fecha' : String(ej ?? 'vacía').slice(0, 22)]; });
   $('mapaCampos').replaceChildren(...Object.entries(NOMBRES).map(([k, n]) => { const l = document.createElement('label'), sp = document.createElement('span'), s = document.createElement('select'); l.className = 'campo' + (k === 'producto' ? ' todo' : ''); sp.textContent = n; s.id = 'm-' + k; s.append(new Option(k === 'producto' || k === 'precio' ? 'Elige la columna' : 'No tiene', ''), ...op.map(([i, a, b]) => new Option(`${a} (${b})`, i))); s.value = X.m[k] ?? ''; s.onchange = () => { if (s.value === '') delete X.m[k]; else X.m[k] = +s.value; if (k === 'precio') $('iva').checked = esNeto(X.m.precio); vistaMapa(); }; l.append(sp, s); return l; }));
   $('iva').checked = esNeto(X.m.precio); $('mapa').hidden = false; $('catalogo').hidden = true; $('lblFaltan').hidden = !E.cat.length; $('faltan').checked = false; vistaMapa(); $('mapa').scrollIntoView({ block: 'start' });
@@ -353,9 +412,9 @@ const sinT = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase
 E.catFiltro = '';
 function filtrados() { const q = sinT($('catBuscar').value).split(/\s+/).filter(Boolean), f = E.catFiltro; return E.cat.filter(p => (!f || (f === '*sin' ? !p.foto || p.foto.v : catDe(p) === f)) && (!q.length || (t => q.every(x => t.includes(x)))(sinT(`${p.codigo} ${p.barra || ''} ${p.producto} ${p.formato}`)))); }
 function verCatalogo() {
-  const hay = E.cat.length > 0; if (!E.cats) contar(); $('catalogo').hidden = !hay || !$('mapa').hidden; $('catTit').textContent = hay ? `Tu catálogo: ${E.cat.length.toLocaleString('es-CL', { useGrouping: 'always' })} productos` : 'Cargar tu Excel'; $('catBtn').textContent = hay ? 'Actualizar con otro Excel' : 'Elegir archivo de Excel'; $('lblExcel').classList.toggle('pri', !hay);
-  $('catTxt').textContent = hay ? `${E.conFoto} con foto propia; el resto sale con una ilustración. Marca productos para hacer carteles o un catálogo.` : puede('productos') ? 'Sirve tu propia lista de precios, en cualquier orden de columnas. Queda guardada como catálogo y de ahí eliges qué carteles crear.' : 'Todavía no hay productos cargados. Pídele a un administrador que suba la lista.';
-  const nombres = new Set(E.cat.map(p => p.producto)).size, mal = E.cat.length >= 30 && nombres < E.cat.length * .6 && $('mapa').hidden; $('catOjo').hidden = !mal; $('catOjo').textContent = `Tienes ${E.cat.length} productos y solo ${nombres} nombres distintos: el Excel se leyó con la familia en vez del nombre. ` + (puede('productos') ? 'Vuelve a cargar el mismo archivo y revisa la columna del nombre. Se corrigen por código, sin duplicarse.' : 'Avísale a un administrador.');
+  const hay = E.cat.length > 0; if (!E.cats) contar(); $('catalogo').hidden = !hay || !$('mapa').hidden; $('catTit').textContent = hay ? `Tu catálogo: ${E.cat.length.toLocaleString('es-CL', { useGrouping: 'always' })} productos` : 'Productos'; if (!hay && !herrTocada && puede('productos') && $('opExcel').hidden) herramienta('opExcel', true); if (hay && !herrTocada && $('mapa').hidden && !$('opExcel').hidden) herramienta('opExcel', false); $('catBtn').textContent = hay ? 'Actualizar con otro Excel' : 'Elegir archivo de Excel'; $('lblExcel').classList.toggle('pri', !hay);
+  $('catTxt').textContent = hay ? `${E.conFoto} con foto propia; el resto sale con una ilustración.` : puede('productos') ? 'Sirve tu propia lista de precios, en cualquier orden de columnas. Queda guardada como catálogo y de ahí eliges qué carteles crear.' : 'Todavía no hay productos cargados. Pídele a un administrador que suba la lista.';
+  const nombres = new Set(E.cat.map(p => p.producto)).size, mal = E.cat.length >= 30 && nombres < E.cat.length * .6 && $('mapa').hidden; let vistoOjo = ''; try { vistoOjo = localStorage.cartelesOjo || ''; } catch { } const marcaOjo = E.cat.length + '-' + nombres; $('catOjo').hidden = !mal || vistoOjo === marcaOjo; $('catOjoT').textContent = `${E.cat.length} productos y solo ${nombres} nombres distintos: el Excel se leyó con la familia. ` + (puede('productos') ? 'Cárgalo de nuevo y revisa la columna del nombre.' : 'Avísale a un administrador.'); $('ojoVer').onclick = () => { herrTocada = true; herramienta('opExcel', true); $('vAgregar').scrollTop = 0; }; $('ojoNo').onclick = () => { try { localStorage.cartelesOjo = marcaOjo; } catch { } $('catOjo').hidden = true; };
   if (!hay) return; const r = filtrados(), con = new Set(E.items.filter(p => !p.demo).map(clave)), pf = puede('productos');
   const ch = [['', 'Todos', E.cat.length], ['*sin', 'Sin foto', E.cat.length - E.conFoto], ...[...E.cats].sort((a, b) => b[1] - a[1]).map(([c, n]) => [c, c, n])]; $('chips').replaceChildren(...ch.map(([v, t, n]) => { const b = document.createElement('button'); b.textContent = `${t} ${n}`; b.setAttribute('aria-pressed', v === E.catFiltro); b.onclick = () => { E.catFiltro = v; verCatalogo(); }; return b; }));
   $('catLista').replaceChildren(...r.slice(0, 40).map(p => {
@@ -365,22 +424,27 @@ function verCatalogo() {
   $('marcarTodo').textContent = `Marcar ${r.length === E.cat.length ? 'todos' : 'estos ' + r.length}`; $('marcarTodo').onclick = () => { r.forEach(p => marcados.add(clave(p))); verCatalogo(); };
   $('catPie').textContent = !r.length ? 'Ningún producto coincide con la búsqueda.' : r.length > 40 ? `Mostrando 40 de ${r.length}. Escribe el nombre o el código para encontrar el resto.` : ''; pieCatalogo();
 }
-function pieCatalogo() { $('catCrear').hidden = !marcados.size; $('catOk').textContent = `Crear ${marcados.size} ${marcados.size === 1 ? 'cartel' : 'carteles'}`; $('catACat').textContent = `Hacer catálogo con ${marcados.size}`; }
+$('catMas').onclick = () => { const s = $('catOpc').hidden; $('catOpc').hidden = !s; $('catMas').setAttribute('aria-expanded', s); $('catMas').querySelector('span').textContent = s ? 'Minimizar' : 'Opciones'; };
+$('catTema').onchange = $('catHasta').onchange = () => pieCatalogo();
+function pieCatalogo() { $('catRes').textContent = `Campaña ${Motor.TEMAS[$('catTema').value]?.nombre || 'Oferta'}, ${$('catHasta').value ? 'hasta el ' + $('catHasta').value.split('-').reverse().join('-') : 'sin fecha de término'}`; $('catCrear').hidden = !marcados.size; $('catOk').textContent = `Crear ${marcados.size} ${marcados.size === 1 ? 'cartel' : 'carteles'}`; $('catACat').textContent = `Catálogo con ${marcados.size}`; }
 $('catLimpiar').onclick = () => { marcados.clear(); verCatalogo(); };
 $('catACat').onclick = () => { C.modo = 'marcados'; ir('Catalogos'); };
-async function fotoProducto(p, archivo) {
-  try { const img = await deBlob(archivo); let f; try { const r = await Recorte.quitar(img, t => avisar(t)); f = await guardarImagen(chico(r.canvas), { m: r.metodo }); } catch { f = await guardarImagen(chico(Recorte.preparar(img, 1000)), { recortada: false }); }
-    const v = E.cat.find(q => clave(q) === clave(p)); if (!v) return false; const n = { ...v, foto: f }; await registrar([n]); E.items.filter(q => !q.demo && clave(q) === clave(p) && (!q.foto || q.foto.v)).forEach(q => { q.foto = f; if (puede('carteles')) guardar(q); }); return true; } catch { return false; }
+async function prepararFoto(archivo, m = () => { }) { const img = await deBlob(archivo); try { const r = await Recorte.quitar(img, m); return await guardarImagen(chico(r.canvas), { m: r.metodo }); } catch { return guardarImagen(chico(Recorte.preparar(img, 1000)), { recortada: false }); } }
+/* pares: [producto, foto]. Actualiza el catálogo de una vez y los carteles que usaban la foto anterior o una ilustración. */
+async function asignarFotos(pares) {
+  const ya = new Map(E.cat.map(p => [clave(p), p])), n = [], van = new Map(); for (const [p, f] of pares) { const v = ya.get(clave(p)); if (v) { n.push({ ...v, foto: f }); van.set(clave(p), [f, v.foto?.k]); } }
+  if (!n.length) return 0; await registrar(n); E.items.forEach(q => { const x = !q.demo && van.get(clave(q)); if (x && (!q.foto || q.foto.v || x[1] && q.foto.k === x[1])) { q.foto = x[0]; if (puede('carteles')) guardar(q); } }); return n.length;
 }
+async function fotoProducto(p, archivo) { try { return await asignarFotos([[p, await prepararFoto(archivo, t => avisar(t))]]) > 0; } catch { return false; } }
 const chico = c => { const k = Math.min(1, 1000 / Math.max(c.width, c.height)); if (k === 1) return c; const d = document.createElement('canvas'); d.width = c.width * k; d.height = c.height * k; const x = d.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(c, 0, 0, d.width, d.height); return d; };
 /* Sesión de fotos: un producto tras otro, solo tocar y disparar. */
-$('sesion-b').onclick = () => { const l = filtrados().filter(p => !p.foto || p.foto.v), s = $('sesion'); if (!l.length) return avisar('Todos estos productos ya tienen foto'); let i = 0, hechas = 0; s.hidden = false;
+$('sesion-b').onclick = () => { herrTocada = true; herramienta('opFotos', false); const l = filtrados().filter(p => !p.foto || p.foto.v), s = $('sesion'); if (!l.length) return avisar('Todos estos productos ya tienen foto'); let i = 0, hechas = 0; s.hidden = false;
   const ver = async () => { if (i >= l.length) { s.hidden = true; avisar(`Sesión terminada: ${hechas} fotos`); return verCatalogo(); } const p = l[i]; s.innerHTML = '<h3></h3><p class="sua"></p><img alt=""><div class="barra"><i></i></div><label class="boton pri" style="width:100%">Sacar foto<input type="file" accept="image/*" capture="environment"></label><div class="fila" style="width:100%"><button class="crece">Saltar</button><button class="crece">Terminar</button></div>'; s.querySelector('h3').textContent = p.producto; s.querySelector('p').textContent = [p.formato, p.codigo && 'cód. ' + p.codigo, `${i + 1} de ${l.length}`].filter(Boolean).join(' · '); s.querySelector('.barra i').style.width = 100 * i / l.length + '%'; s.querySelector('img').src = (await Vectores.imagen(Vectores.de(p).icono)).src;
     s.querySelector('input').onchange = e => { const f = e.target.files[0]; if (!f) return; i++; fotoProducto(p, f).then(ok => { ok ? hechas++ : avisar('No se pudo guardar la foto de ' + p.producto); }); ver(); }; const [a, b] = s.querySelectorAll('button'); a.onclick = () => { i++; ver(); }; b.onclick = () => { i = l.length; ver(); }; }; ver(); s.scrollIntoView({ block: 'center' }); };
 $('catTema').innerHTML = Object.entries(Motor.TEMAS).map(([k, t]) => `<option value="${k}">${t.nombre}</option>`).join('');
 $('catBuscar').oninput = verCatalogo;
 $('catOk').onclick = () => { const l = E.cat.filter(p => marcados.has(clave(p))).map(({ barra, categoria, ...p }) => ({ ...p, normal: Motor.ahorro(p) ? p.normal : '', desde: hoy(), ...($('catHasta').value ? { hasta: $('catHasta').value } : {}), estilo: $('catTema').value })); marcados.clear(); $('catBuscar').value = ''; sumar(l); verCatalogo(); };
-$('irExcel').onclick = () => { ir('Agregar'); $('vAgregar').scrollTop = 0; };
+$('irExcel').onclick = () => { ir('Agregar'); herramienta('opExcel', true); $('vAgregar').scrollTop = 0; };
 async function entregar(filename, data) {
   if (!window.claude && /\.jpg$/.test(filename) && matchMedia('(pointer:coarse)').matches) {    // en el teléfono abre WhatsApp y las demás apps
     const f = new File([data], filename, { type: 'image/jpeg' });
@@ -390,11 +454,71 @@ async function entregar(filename, data) {
   try { await E.bajar.save({ filename, data }); return true; } catch (e) { if (e.code !== 'declined') avisar(e.code === 'host_unavailable' ? 'Esta versión de la app no guarda archivos. Abre la página en Chrome.' : 'No se pudo guardar el archivo'); return false; }
 }
 $('plantilla').onclick = async () => { try { await cargarXLSX(); const c = Object.keys(COL), propios = E.items.filter(p => !p.demo), h = XLSX.utils.aoa_to_sheet([c, ...(propios.length ? propios : DEMO.slice(0, 1)).map(p => c.map(k => String(p[COL[k]] ?? '')))]); h['!cols'] = c.map(k => ({ wch: k === 'PRODUCTO' ? 36 : 15 })); const w = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(w, h, 'Productos'); await entregar('productos.xlsx', new Blob([XLSX.write(w, { type: 'array', bookType: 'xlsx' })])); } catch (e) { avisar(e.message); } };
-$('lote').onchange = async e => {
-  const fs = [...e.target.files], sin = []; e.target.value = ''; let ok = 0;
-  for (const [i, f] of fs.entries()) { $('loteMsg').textContent = `Foto ${i + 1} de ${fs.length}`; const m = /^(.*?)(_2)?\.[^.]+$/.exec(f.name), cod = (m?.[1] || '').trim().toLowerCase(), ps = E.items.filter(p => !p.demo && p.codigo?.toLowerCase() === cod), pc = !m[2] && E.cat.find(p => p.codigo.toLowerCase() === cod || p.barra && p.barra === cod); if (pc) { if (await fotoProducto(pc, f)) ok++; continue; } if (!ps.length) { sin.push(f.name); continue; } const c = m[2] ? 'foto2' : 'foto'; if (await ponerFoto(ps[0], c, f, true)) { ok++; ps.slice(1).forEach(p => { p[c] = ps[0][c]; guardar(p); }); } }
-  $('loteMsg').textContent = `${ok} fotos asignadas.` + (sin.length ? ` Sin producto con ese código: ${sin.slice(0, 6).join(', ')}${sin.length > 6 ? ` y ${sin.length - 6} más` : ''}` : ''); pintarLista();
-};
+
+// ------------------------------------------------------------------ muchas fotos: carpeta, selección o ZIP
+const FOTO = /\.(jpe?g|png|webp|avif|heic|heif|bmp|gif)$/i, RUIDO = /^(img|image|imagen|foto|fotos|photo|dsc|dcim|whatsapp|screenshot|captura|copia|copy|at|am|pm|de|del|la|el|los|las|con|y|en|un)$/;
+const palabras = s => sinT(String(s)).replace(/(\d)\s+(g|gr|grs|kg|ml|l|lt|cc|un)\b/g, '$1$2').split(/[^a-z0-9]+/).filter(x => x && !RUIDO.test(x));
+function indiceFotos() {
+  const cod = new Map(), pal = new Map(), todos = [...E.cat], enCat = new Set(E.cat.map(clave)); E.items.forEach(p => { if (!p.demo && p.codigo && !enCat.has(clave(p))) { enCat.add(clave(p)); todos.push(p); } });
+  todos.forEach(p => { [p.codigo, p.barra].forEach(c => { if (c) cod.set(sinT(String(c)).trim(), p); }); const w = new Set(palabras(p.producto + ' ' + (p.formato || ''))); w.forEach(x => { if (!pal.has(x)) pal.set(x, []); pal.get(x).push([p, w.size]); }); });
+  return { cod, pal };
+}
+/* Primero el código exacto, después un código dentro del nombre y al final el parecido del nombre. Con dudas no se asigna sola. */
+function reconocer(texto, ix) {
+  const t = sinT(texto).trim(); if (!t) return null; if (ix.cod.has(t)) return { p: ix.cod.get(t), como: 'codigo' };
+  const s = /^(.+?)[_\- ]2$/.exec(t); if (s && ix.cod.has(s[1])) return { p: ix.cod.get(s[1]), como: 'codigo', seg: true };
+  for (const x of t.split(/[^a-z0-9]+/)) if (x.length >= 4 && ix.cod.has(x)) return { p: ix.cod.get(x), como: 'codigo' };
+  const q = [...new Set(palabras(t))]; if (!q.some(x => /[a-z]{3}/.test(x))) return null; const pt = new Map(); q.forEach(x => (ix.pal.get(x) || []).forEach(([p, n]) => { const a = pt.get(p) || [0, n]; a[0]++; pt.set(p, a); }));
+  const l = [...pt].map(([p, [m, n]]) => [p, 2 * m / (q.length + n)]).sort((a, b) => b[1] - a[1]); if (!l.length || l[0][1] < .45) return null;
+  return { p: l[0][0], como: l[0][1] >= .66 && (!l[1] || l[0][1] - l[1][1] > .08) ? 'nombre' : 'duda' };
+}
+let L = [], loteVer = 'si', loteTope = 30, parar = false, corriendo = false;
+const tieneFoto = p => !!(p.foto && !p.foto.v);
+async function abrirLote(archivos) {
+  const m = $('loteMsg'); L.forEach(x => x.url && URL.revokeObjectURL(x.url)); if (!archivos.length) { m.textContent = 'No encontré fotos ahí. Sirven JPG, PNG y WEBP.'; return; }
+  m.textContent = `Reconociendo ${archivos.length} fotos`; await new Promise(r => setTimeout(r, 30)); const ix = indiceFotos(), vistos = new Set();
+  L = archivos.map(a => { const d = a.ruta.split('/'), nom = d.pop().replace(/\.[^.]+$/, ''), r = reconocer(nom, ix) || reconocer(d.pop() || '', ix) || {}, x = { ...a, nom, p: r.p || null, como: r.como || '', seg: !!r.seg }; if (x.p && x.como !== 'duda' && !x.seg) { const k = clave(x.p); if (vistos.has(k)) x.como = 'repetida'; else vistos.add(k); } x.usar = x.como === 'codigo' || x.como === 'nombre'; return x; });
+  m.textContent = ''; loteVer = L.some(x => x.usar) ? 'si' : 'no'; loteTope = 30; $('loteElegir').hidden = true; verLote();
+}
+function verLote() {
+  const r = $('loteRev'); r.hidden = !L.length; $('loteElegir').hidden = !!L.length; if (!L.length) { r.replaceChildren(); return; }
+  const si = L.filter(x => x.usar), no = L.filter(x => !x.usar), choque = si.filter(x => !x.seg && tieneFoto(x.p)).length, l = loteVer === 'si' ? si : no, rem = r.querySelector('#loteRem')?.checked ?? true;
+  r.innerHTML = '<div class="seg"><button data-s="si"></button><button data-s="no"></button></div><p class="sua" style="margin:10px 0 0"></p><div class="filas"></div><button class="mas" style="width:100%;margin-top:10px">Mostrar más</button><label class="linea" style="border:0"><input type="checkbox" id="loteRem"><span></span></label><div class="fila"><button class="pri crece" id="loteOk"></button><button id="loteNo">Cancelar</button></div>';
+  const [a, b] = r.querySelectorAll('.seg button'); a.textContent = `Listas ${si.length}`; b.textContent = `Por revisar ${no.length}`; for (const x of [a, b]) { x.setAttribute('aria-pressed', x.dataset.s === loteVer); x.onclick = () => { loteVer = x.dataset.s; loteTope = 30; verLote(); }; }
+  r.querySelector('p').textContent = loteVer === 'si' ? (si.length ? 'Revisa que cada foto corresponda al producto.' : 'Ninguna foto se reconoció sola. Asígnalas en Por revisar.') : (no.length ? 'Elige el producto de cada foto. Las que dejes aquí no se guardan.' : 'No queda ninguna por revisar.'); if (no.filter(x => /^\d{9,}$/.test(x.nom) && !x.p).length > L.length / 2) r.querySelector('p').textContent += ' Estas fotos traen números de la Galería y no el código. Si las eliges desde Archivos, la carpeta o un ZIP, se reconocen solas.';
+  r.querySelector('.filas').replaceChildren(...l.slice(0, loteTope).map(x => {
+    const d = document.createElement('div'), im = new Image(), t = document.createElement('span'), n = document.createElement('span'), s = document.createElement('small'), c = document.createElement('span'); d.className = 'fot'; im.alt = ''; c.style.cssText = 'display:grid;gap:6px'; (x.url ? Promise.resolve(x.url) : x.leer().then(v => x.url = URL.createObjectURL(v))).then(u => im.src = u).catch(() => { });
+    n.className = 'nom'; n.textContent = x.p ? (x.como === 'duda' ? '¿' + x.p.producto + '?' : x.p.producto) : 'Sin producto'; s.textContent = [x.p?.codigo && 'Cód. ' + x.p.codigo, x.como === 'repetida' && 'ya hay otra foto para este producto', x.seg && 'segunda foto', x.nom].filter(Boolean).join(' · '); t.append(n, s);
+    const bt = (tx, fn, cl) => { const q = document.createElement('button'); q.textContent = tx; if (cl) q.className = cl; q.onclick = fn; c.append(q); }, usar = p => { L.forEach(o => { if (o !== x && o.usar && !o.seg && clave(o.p) === clave(p)) { o.usar = false; o.como = 'repetida'; } }); x.p = p; x.usar = true; x.como = 'mano'; x.seg = false; verLote(); };
+    if (!x.usar && x.p) bt('Usar', () => usar(x.p), 'pri'); bt(x.p ? 'Cambiar' : 'Elegir', async () => { const p = await elegirProducto('¿De qué producto es la foto?'); if (p && p !== 'mano') usar(p); }); if (x.usar) bt('Quitar', () => { x.usar = false; x.como = x.como === 'mano' ? 'duda' : x.como; verLote(); });
+    d.append(im, t, c); return d;
+  }));
+  const mas = r.querySelector('.mas'); mas.hidden = l.length <= loteTope; mas.onclick = () => { loteTope += 60; verLote(); }; const lr = $('loteRem'); lr.checked = rem; lr.parentNode.hidden = !choque; lr.nextSibling.textContent = `Reemplazar la foto de ${choque} ${choque === 1 ? 'producto que ya tiene' : 'productos que ya tienen'}`;
+  const van = () => si.filter(x => x.seg || lr.checked || !tieneFoto(x.p)), ok = $('loteOk'), tx = () => { const n = van().length; ok.disabled = !n; ok.textContent = n ? `Guardar ${n} ${n === 1 ? 'foto' : 'fotos'}` : 'Nada para guardar'; }; lr.onchange = tx; tx(); ok.onclick = () => guardarLote(van()); $('loteNo').onclick = () => { L.forEach(x => x.url && URL.revokeObjectURL(x.url)); L = []; verLote(); };
+}
+async function guardarLote(l) {
+  const r = $('loteRev'), m = $('loteMsg'); r.innerHTML = '<div class="avance"><i></i></div><p class="sua" style="margin:10px 0" role="status"></p><button style="width:100%">Detener</button>'; const b = r.querySelector('i'), t = r.querySelector('p'), malas = [], solas = []; let ok = 0, tanda = [], luz; parar = false; corriendo = true; r.querySelector('button').onclick = () => { parar = true; t.textContent = 'Deteniendo'; };
+  const volcar = async () => { if (!tanda.length) return; const x = tanda; tanda = []; try { ok += await asignarFotos(x); } catch { malas.push(...x.map(y => y[0].producto)); } }; try { luz = await navigator.wakeLock?.request('screen'); } catch { }
+  for (const [i, x] of l.entries()) {
+    if (parar) break; b.style.width = 100 * i / l.length + '%'; t.textContent = `Foto ${i + 1} de ${l.length}. Puedes seguir usando la app, pero no la cierres.`;
+    try {
+      const f = await x.leer(), enCat = E.cat.some(p => clave(p) === clave(x.p));
+      if (x.seg || !enCat) { const ps = E.items.filter(p => !p.demo && clave(p) === clave(x.p)), c = x.seg ? 'foto2' : 'foto'; if (!ps.length) { solas.push(x.nom); continue; } if (!await ponerFoto(ps[0], c, f, true)) throw 0; ps.slice(1).forEach(p => { p[c] = ps[0][c]; guardar(p); }); ok++; }
+      else { tanda.push([x.p, await prepararFoto(f)]); if (tanda.length >= 10) await volcar(); }
+    } catch { malas.push(x.nom); }
+    await new Promise(q => setTimeout(q, 0));
+  }
+  await volcar(); try { await luz?.release(); } catch { } corriendo = false; L.forEach(x => x.url && URL.revokeObjectURL(x.url)); L = []; verLote(); contar(); verCatalogo(); pintarLista();
+  m.textContent = `${ok} ${ok === 1 ? 'foto guardada' : 'fotos guardadas'}.` + (parar ? ' Lo detuviste antes de terminar.' : '') + (solas.length ? ` ${solas.length === 1 ? 'Una segunda foto no se usó porque ese producto aún no tiene' : solas.length + ' segundas fotos no se usaron porque esos productos aún no tienen'} cartel.` : '') + (malas.length ? ` No se pudieron abrir: ${malas.slice(0, 5).join(', ')}${malas.length > 5 ? ` y ${malas.length - 5} más` : ''}.` : ''); avisar(m.textContent);
+}
+addEventListener('beforeunload', e => { if (corriendo) e.preventDefault(); });
+$('lote').onchange = $('loteCarpeta').onchange = e => { const zip = [...e.target.files].find(f => /\.zip$/i.test(f.name)); if (zip && e.target.files.length === 1) { e.target.value = ''; return abrirZip(zip); } const fs = [...e.target.files].filter(f => FOTO.test(f.name) || f.type.startsWith('image/')).map(f => ({ ruta: f.webkitRelativePath || f.name, leer: async () => f })); e.target.value = ''; abrirLote(fs); };
+$('loteZip').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) abrirZip(f); };
+async function abrirZip(f) {
+  const m = $('loteMsg'); m.textContent = 'Abriendo el ZIP';
+  try { await Exportar.guion('lib/jszip.min.js'); const z = await JSZip.loadAsync(f); abrirLote(Object.values(z.files).filter(x => !x.dir && FOTO.test(x.name) && !/(^|\/)(__MACOSX|\._)/.test(x.name)).map(x => ({ ruta: x.name, leer: async () => new Blob([await x.async('arraybuffer')], { type: 'image/' + x.name.split('.').pop().toLowerCase().replace('jpg', 'jpeg') }) }))); }
+  catch { m.textContent = 'No se pudo abrir ese ZIP. Revisa que no tenga clave.'; }
+}
 async function usarLogo(img) { E.logo = img; $('marca').src = img.src; E.version++; pintarLista(); }
 $('logoNuevo').onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; try { const r = await Recorte.quitar(await deBlob(f)), b = await aBlob(r.canvas); await fotoLocal('logo', b); await usarLogo(await deBlob(b)); if (E.assets && E.db) { const a = await E.assets.upload(b); E.ajustes = { ...E.ajustes, logo: a.id }; await E.db.doc('ajustes/general').set(E.ajustes); } avisar('Logo actualizado en todos los carteles'); } catch { avisar('No se pudo usar ese logo. Prueba con un PNG.'); } };
 
@@ -534,7 +658,7 @@ async function nube() {
   const cat = await fotoLocal('catalogo'); if (cat?.l) { E.cat = cat.l; E.catV = cat.v; E.catDesde = cat.desde || ''; E.catLocal = !!cat.pend; E.catPend = new Set(cat.pendientes || (N && !cat.desde ? cat.l.map(clave) : [])); E.catFuera = new Set(cat.fuera || []); }
   try { await Vectores.cargar(); contar(); for (const n of new Set(Object.values(Motor.TEMAS).flatMap(t => t.v || []))) E.vec[n] = await Vectores.imagen(n); } catch { }
   nube();
-  try { [E.fuentes, E.logo] = await Promise.all([Motor.fuentes(), deUrl('img/logo.png?v=2.2.0')]); const b = await fotoLocal('logo'); if (b) { E.logo = await deBlob(b); $('marca').src = E.logo.src; } } catch (e) { estado('Faltó cargar parte de la app. Vuelve a abrirla.'); }
+  try { [E.fuentes, E.logo] = await Promise.all([Motor.fuentes(), deUrl('img/logo.png?v=2.3.0')]); const b = await fotoLocal('logo'); if (b) { E.logo = await deBlob(b); $('marca').src = E.logo.src; } } catch (e) { estado('Faltó cargar parte de la app. Vuelve a abrirla.'); }
   const h = location.hash.slice(1); $('cuenta-b').hidden = false; if (E.perfil) { const c = $('cuenta-t'); c.textContent = E.perfil.nombre.trim().split(/\s+/).slice(0, 2).map(x => x[0].toUpperCase()).join(''); c.hidden = false; $('cuenta-b').querySelector('svg').style.display = 'none'; $('cuenta-b').setAttribute('aria-label', `Cuenta de ${E.perfil.nombre} y administración`); } ir(h === 'imprimir' ? 'Imprimir' : h === 'agregar' ? 'Agregar' : 'Lista'); window.APP = E;
 })();
 }
