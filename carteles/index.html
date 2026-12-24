@@ -21,14 +21,16 @@ button:active,.boton:active{transform:scale(.98)}button:disabled{opacity:.5;curs
 svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
 .sua{color:var(--sua);font-size:15px}.fila{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.crece{flex:1}.fila .crece{flex:1 1 150px}header .crece{flex:1}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.sinpermiso,.sinnube{display:none!important}
 .app{height:100dvh;display:grid;grid-template-rows:auto 1fr auto}
+#buscar{margin-bottom:16px}
 </style></head><body><div class="app">
 
 <style>
 header{background:var(--marca);color:#fff;padding:calc(10px + env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) 10px max(16px,env(safe-area-inset-left,0px));display:flex;align-items:center;gap:12px}
-header img{height:48px;background:#fff;border-radius:9px;padding:4px 6px}header h1{font:800 20px/1.1 Barlow,sans-serif}header .est{font-size:14px;color:#C9D8F7}
+header img{height:48px;background:#fff;border-radius:9px;padding:4px 6px}header h1{font:800 20px/1.1 Barlow,sans-serif}header button{background:rgba(255,255,255,.14);color:#fff;padding:8px 12px}header .est{font-size:14px;color:#C9D8F7}
 </style>
-<header><img src="img/logo.png" alt="" id="marca"><div class="crece"><h1>Cartelería</h1><div class="est" id="est" role="status">Abriendo</div></div><button class="pri" id="instalar" hidden>Instalar</button></header>
+<header><img src="img/logo.png" alt="" id="marca"><div class="crece"><h1>Cartelería</h1><div class="est" id="est" role="status">Abriendo</div></div><button class="pri" id="instalar" style="background:var(--acc);color:var(--acc-t)" hidden>Instalar</button><button id="cuenta-b" aria-label="Cuenta y administración"><svg class="i"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.5 3.500-7 8-7s8 2.500 8 7"/></svg><span id="cuenta-t">Cuenta</span></button></header>
 
 <style>
 main{overflow:hidden;display:grid;grid-template-columns:minmax(0,1fr)}
@@ -46,6 +48,7 @@ main{overflow:hidden;display:grid;grid-template-columns:minmax(0,1fr)}
 <section class="vista" id="vLista" aria-label="Carteles">
   <div class="tope"><h2 id="cuenta">Carteles</h2></div>
   <div id="demo" hidden>Estos son ejemplos para que veas las campañas. Se van solos cuando agregues tu primer producto. <button class="pri" id="irExcel" style="margin-top:10px;width:100%">Cargar mi Excel</button></div>
+  <div class="fila" data-p="carteles" style="margin-bottom:14px"><button class="pri crece" id="nuevo"><svg class="i"><path d="M12 5v14M5 12h14"/></svg>Cartel nuevo</button><button id="pegar-b">Pegar lista</button></div>
   <input id="buscar" type="search" placeholder="Buscar producto o código" aria-label="Buscar producto o código" hidden>
   <div id="lista"></div>
 </section>
@@ -64,14 +67,14 @@ details{border-top:1px solid var(--lin);padding:14px 0}summary{font-weight:700;c
 </style>
 <section class="vista" id="vEditar" aria-label="Editar cartel" hidden>
   <div class="previa"><canvas id="grande" role="img" aria-label="Vista previa del cartel"></canvas></div>
-  <div class="temas" id="temas" role="group" aria-label="Campaña"></div>
+  <div class="temas" id="temas" role="group" aria-label="Campaña" data-p="carteles"></div><p class="sua" id="soloVer" hidden>Puedes ver y descargar este cartel. Para cambiarlo, pide permiso a un administrador.</p>
   <div class="form" id="ficha">
     <label class="campo todo"><span>Producto</span><input id="f-producto" autocomplete="off" enterkeyhint="next"></label>
     <label class="campo"><span>Formato</span><input id="f-formato" placeholder="200 g, 6 x 350 ml" autocomplete="off"></label>
     <label class="campo"><span>Precio</span><input id="f-precio" placeholder="$ 990 o 2 X $ 850" autocomplete="off"></label>
     <label class="campo"><span>Precio normal</span><input id="f-normal" placeholder="Opcional" inputmode="numeric" autocomplete="off"></label>
     <label class="campo"><span>Código</span><input id="f-codigo" autocomplete="off"></label>
-    <div class="todo campo"><span>Foto del producto</span><div class="fotos" id="fotos"></div><div class="sua" id="fotoMsg" role="status"></div></div>
+    <div class="todo campo"><span>Foto del producto</span><div class="fotos" id="fotos"></div><div id="dibujos" hidden><select id="dibCat" aria-label="Tipo de ilustración"></select><div id="dibLista"></div></div><div class="sua" id="fotoMsg" role="status"></div></div>
     <div class="todo campo"><span>Productos en el podio</span><div class="seg" id="unidades" role="group" aria-label="Productos en el podio"></div></div>
     <label class="campo todo"><span>Tamaño del producto</span><input id="f-zoom" type="range" min="60" max="125" step="5"></label>
     <label class="campo"><span>Oferta desde</span><input id="f-desde" type="date"></label>
@@ -79,37 +82,65 @@ details{border-top:1px solid var(--lin);padding:14px 0}summary{font-weight:700;c
     <label class="campo"><span>Stock en oferta</span><input id="f-stock" inputmode="numeric" placeholder="Unidades" autocomplete="off"></label>
     <label class="campo"><span>Texto del sello</span><input id="f-sello" maxlength="26" autocomplete="off"></label>
     <label class="campo"><span>Precio por medida</span><select id="f-medida"><option value="">Automático</option><option>100 g</option><option>10 g</option><option>100 ml</option><option>10 ml</option><option>100 unidades</option><option value="no">No mostrar</option></select></label>
-    <label class="campo"><span>Enlace del QR</span><input id="f-qr" type="url" inputmode="url" placeholder="https://" autocomplete="off"></label>
+    <label class="campo"><span>QR arriba</span><select id="f-sinqr"><option value="">Mostrar</option><option value="1">Sin QR</option></select></label>
+    <label class="campo" data-nube><span>En la página de ofertas</span><select id="f-web"><option value="">Mostrar</option><option value="no">No mostrar</option></select></label>
+    <label class="campo"><span>Otro enlace para el QR</span><input id="f-qr" type="url" inputmode="url" placeholder="https://" autocomplete="off"></label>
     <div class="todo"><h3 style="margin-bottom:8px">Revisión</h3><ul class="avisos" id="avisos"></ul></div>
-    <div class="todo fila"><button id="bajarUno" class="pri crece"><svg class="i"><path d="M12 4v11m-5-5 5 5 5-5M5 20h14"/></svg>Imagen para WhatsApp</button><button id="duplicar">Duplicar</button><button id="borrar" class="rojo">Eliminar</button></div>
   </div>
+  <div class="fila" style="margin-top:16px"><button id="bajarUno" class="pri crece"><svg class="i"><path d="M12 4v11m-5-5 5 5 5-5M5 20h14"/></svg>Imagen para WhatsApp</button><button id="duplicar" data-p="carteles">Duplicar</button><button id="borrar" class="rojo" data-p="carteles">Eliminar</button></div>
 </section>
 
-<style>table{border-collapse:collapse;font-size:14px;width:100%}th,td{text-align:left;padding:7px 10px 7px 0;border-bottom:1px solid var(--lin);vertical-align:top}.scroll{overflow-x:auto}#mapa{background:var(--sup);border-radius:10px;padding:14px;display:grid;gap:10px}#mapa .boton,#mapaNo{background:var(--bg)}#catCrear{position:sticky;bottom:-28px;background:var(--bg);padding:10px 0;border-top:1px solid var(--lin)}.linea input[type=checkbox]{width:24px;height:24px;accent-color:var(--foco);flex:none}.linea small{display:block;color:var(--sua);font-size:14px}
+<style>.chips{display:flex;gap:6px;overflow-x:auto;padding:4px 2px 8px;overscroll-behavior:contain}.chips button{flex:none;padding:6px 12px;font-size:15px;border:2px solid transparent}.chips [aria-pressed=true]{border-color:var(--foco)}.mini{width:46px;height:46px;border-radius:8px;object-fit:contain;background:#fff;flex:none;padding:3px}.cam{width:46px;padding:0;flex:none}#dibLista{display:grid;grid-template-columns:repeat(auto-fill,minmax(58px,1fr));gap:6px;margin-top:8px;max-height:260px;overflow-y:auto}#dibLista button{padding:6px}#dibLista img{width:40px;height:40px}#sesion{background:var(--sup);border-radius:12px;padding:16px;text-align:center;justify-items:center}#sesion img{width:150px;height:150px;object-fit:contain;background:#fff;border-radius:12px;padding:8px}#sesion .barra{width:100%;height:8px;border-radius:4px;background:var(--lin);overflow:hidden}#sesion .barra i{display:block;height:100%;background:var(--bien)}
+table{border-collapse:collapse;font-size:14px;width:100%}th,td{text-align:left;padding:7px 10px 7px 0;border-bottom:1px solid var(--lin);vertical-align:top}.scroll{overflow-x:auto}#mapa{background:var(--sup);border-radius:10px;padding:14px;display:grid;gap:10px}#mapa .boton,#mapaNo{background:var(--bg)}#catCrear{position:sticky;bottom:-28px;background:var(--bg);padding:10px 0;border-top:1px solid var(--lin)}.linea input[type=checkbox]{width:24px;height:24px;accent-color:var(--foco);flex:none}.linea small{display:block;color:var(--sua);font-size:14px}
 .op{border-top:1px solid var(--lin);padding:18px 0;display:grid;gap:10px}.op:first-of-type{border:0}#vAgregar h2,#vImprimir h2{margin-bottom:6px}</style>
 <section class="vista" id="vAgregar" aria-label="Agregar productos" hidden>
-  <h2>Agregar productos</h2>
+  <h2>Productos</h2>
   <div class="op" id="opExcel"><h3 id="catTit">Cargar tu Excel</h3><p class="sua" id="catTxt">Sirve tu propia lista de precios, en cualquier orden de columnas. Queda guardada como catálogo y de ahí eliges qué carteles crear.</p>
-    <div class="fila"><label class="boton pri crece" id="lblExcel"><svg class="i"><path d="M12 20V9m-5 5 5-5 5 5M5 4h14"/></svg><span id="catBtn">Elegir archivo de Excel</span><input type="file" id="excel" accept=".xlsx,.xls,.xlsm,.csv,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv"></label></div>
+    <div class="fila" data-p="productos"><label class="boton pri crece" id="lblExcel"><svg class="i"><path d="M12 20V9m-5 5 5-5 5 5M5 4h14"/></svg><span id="catBtn">Elegir archivo de Excel</span><input type="file" id="excel" accept=".xlsx,.xls,.xlsm,.csv,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv"></label></div>
     <div class="sua" id="xlMsg" role="status"></div>
     <div id="mapa" hidden><h3>Revisa las columnas</h3><div class="form" id="mapaCampos"></div>
       <label class="linea" style="border:0"><input type="checkbox" id="iva"><span>El precio es neto, sumar 19 % de IVA</span></label>
+      <label class="linea" style="border:0" id="lblFaltan"><input type="checkbox" id="faltan"><span>Es la lista completa: quitar del catálogo lo que no venga</span></label>
       <div class="scroll"><table id="mapaVista"></table></div><p class="sua" id="mapaMsg"></p>
       <div class="fila"><button class="pri crece" id="mapaOk"></button><button id="mapaNo">Cancelar</button></div></div>
-    <div id="catalogo" hidden><input id="catBuscar" type="search" placeholder="Buscar en tu catálogo" aria-label="Buscar en tu catálogo"><div id="catLista"></div><p class="sua" id="catPie"></p>
-      <div id="catCrear" hidden><label class="campo"><span>Campaña</span><select id="catTema"></select></label><button class="pri" id="catOk" style="width:100%;margin-top:10px"></button></div></div>
+    <div id="catalogo" hidden><input id="catBuscar" type="search" placeholder="Buscar en tu catálogo" aria-label="Buscar en tu catálogo"><div class="chips" id="chips" role="group" aria-label="Categorías"></div><div class="fila"><button id="marcarTodo" class="crece"></button><button id="sesion-b" data-p="productos">Sesión de fotos</button></div><div id="catLista"></div><p class="sua" id="catPie"></p>
+      <div id="catCrear" hidden><div data-p="carteles"><label class="campo"><span>Campaña</span><select id="catTema"></select></label><button class="pri" id="catOk" style="width:100%;margin-top:10px"></button></div><div class="fila" style="margin-top:8px"><button id="catACat" class="crece" data-p="catalogos">Hacer catálogo</button><button id="catLimpiar">Desmarcar</button></div></div></div>
   </div>
-  <div class="op"><button id="nuevo"><svg class="i"><path d="M12 5v14M5 12h14"/></svg>Cartel nuevo</button></div>
-  <div class="op"><h3>Pegar una lista</h3><p class="sua">Un producto por línea, tal como llega por WhatsApp. Ejemplo: Salsa San Remo 200 g 2 x $850</p>
+  <div class="op" id="sesion" hidden></div>
+  <div class="op" data-p="carteles" id="opPegar"><h3>Pegar una lista</h3><p class="sua">Un producto por línea, tal como llega por WhatsApp. Ejemplo: Salsa San Remo 200 g 2 x $850</p>
     <textarea id="pegado" aria-label="Lista de productos"></textarea>
     <div class="fila"><button id="leer" class="crece">Crear carteles</button><button id="leerIA" class="crece" hidden>Ordenar con Claude</button><label class="boton crece" id="lblFotoLista" hidden>Leer foto de una lista<input type="file" id="fotoLista" accept="image/*"></label></div><div class="sua" id="iaMsg" role="status"></div></div>
-  <div class="op"><h3>Muchas fotos a la vez</h3><p class="sua">Nombra cada foto con el código del producto, por ejemplo 10452.jpg. La app la asigna y le quita el fondo.</p>
+  <div class="op" data-p="productos"><h3>Muchas fotos a la vez</h3><p class="sua">Nombra cada foto con el código del producto, por ejemplo 10452.jpg. La app la asigna y le quita el fondo. Lo que no tenga foto sale con una ilustración.</p>
     <label class="boton">Elegir fotos<input type="file" id="lote" accept="image/*" multiple></label><div class="sua" id="loteMsg" role="status"></div></div>
-  <div class="op"><h3>Logo</h3><p class="sua">El logo actual salió de una foto del cartel. Sube el PNG original para que se imprima perfecto.</p><label class="boton">Cambiar logo<input type="file" id="logoNuevo" accept="image/png,image/webp,image/jpeg"></label></div>
+  <div class="op" data-p="productos"><h3>Planilla lista para llenar</h3><p class="sua">Si prefieres partir de cero, trae todas las columnas: campaña, precio normal, vigencia, stock y QR.</p><button id="plantilla">Descargar planilla</button></div>
+  <p class="sua">Versión 2.0.0. Ilustraciones: Fluent Emoji de Microsoft, licencia MIT.</p>
+</section>
+
+<style>.disenos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.disenos button{flex-direction:column;gap:2px;border:2px solid transparent}.disenos small{font-weight:500;color:var(--sua);font-size:14px}.disenos [aria-pressed=true]{border-color:var(--foco)}.colores{display:flex;gap:8px;flex-wrap:wrap}.colores button{width:52px;height:46px;padding:0;border:3px solid transparent}.colores i{width:100%;height:100%;border-radius:7px;display:block}.colores [aria-pressed=true]{outline:3px solid var(--foco);outline-offset:1px}.marcas{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:0 12px}.marcas .linea{border:0;padding:0}#catPag{display:block;margin:8px auto;max-width:100%;max-height:62dvh;box-shadow:0 3px 16px rgba(0,20,60,.28);background:#fff}</style>
+<section class="vista" id="vCatalogos" aria-label="Catálogos" hidden>
+  <h2>Catálogos</h2>
+  <div class="op"><div id="guardados"></div><p class="sua" id="sinCatPermiso" hidden>Puedes ver y descargar los catálogos guardados. Para crear uno, pide permiso a un administrador.</p></div>
+  <div class="op" id="armar" data-p="catalogos">
+    <div class="form" style="margin-top:0"><label class="campo todo"><span>Título</span><input id="c-titulo" maxlength="60" placeholder="Catálogo de productos" autocomplete="off"></label>
+      <label class="campo"><span>Bajada de la portada</span><input id="c-sub" maxlength="50" placeholder="Precios para almacenes" autocomplete="off"></label><label class="campo"><span>Vigencia de precios</span><input id="c-validez" maxlength="70" placeholder="Válido hasta el 31-12-2026" autocomplete="off"></label></div>
+    <h3>Qué productos</h3><div class="seg" id="c-modo" role="group" aria-label="Qué productos"></div><div class="marcas" id="c-cats"></div>
+    <h3>Diseño</h3><div class="disenos" id="c-dis" role="group" aria-label="Diseño"></div><h3>Color</h3><div class="colores" id="c-color" role="group" aria-label="Color"></div>
+    <div class="marcas" id="c-op"></div></div>
+  <div class="op" id="verCat"><h3 id="catCuenta"></h3><canvas id="catPag" role="img" aria-label="Página del catálogo"></canvas><div class="fila" style="justify-content:center"><button id="catAnt" aria-label="Página anterior">Anterior</button><b id="catNum"></b><button id="catSig" aria-label="Página siguiente">Siguiente</button></div>
+    <div class="fila"><button class="pri crece" id="catPdf">Descargar PDF</button><button id="catGuardar" class="crece" data-p="catalogos">Guardar catálogo</button></div><p class="sua" id="catMsg" role="status"></p></div>
+</section>
+
+<style>.persona{border:1px solid var(--lin);border-radius:12px;padding:14px;display:grid;gap:8px}.persona.off{opacity:.65}#personal{display:grid;gap:12px}.reg{display:grid;gap:0;padding:0;margin:0;list-style:none}.reg li{padding:8px 0;border-bottom:1px solid var(--lin);font-size:15px}.reg small{display:block;color:var(--sua);font-size:14px}</style>
+<section class="vista" id="vPanel" aria-label="Cuenta y administración" hidden>
+  <h2 id="panTit">Cuenta</h2>
+  <div class="op" data-nube id="miCuenta"><p id="quien"></p><div class="fila"><button id="miClave" class="crece">Cambiar mi clave</button><button id="salir" class="crece rojo">Cerrar sesión</button></div><form id="fClave" class="form" hidden><label class="campo todo"><span>Clave nueva, mínimo 8 caracteres</span><input id="claveNueva" type="password" autocomplete="new-password" minlength="8"></label><button class="pri todo">Guardar clave</button></form></div>
+  <div class="op" data-p="admin" data-nube><h3>Personal autorizado</h3><p class="sua">Todos pueden ver, imprimir y compartir. Marca lo que además puede hacer cada persona.</p><div id="personal"></div>
+    <details><summary>Agregar persona</summary><form id="fPersona" class="form" autocomplete="off"><label class="campo"><span>Nombre</span><input id="pNombre" maxlength="60" required></label><label class="campo"><span>Usuario</span><input id="pUsuario" maxlength="24" autocapitalize="none" autocomplete="off" required></label><label class="campo todo"><span>Clave inicial, mínimo 8 caracteres</span><input id="pClave" type="password" autocomplete="new-password" minlength="8" required></label><div class="todo marcas" id="pPermisos"></div><button class="pri todo">Crear acceso</button><p class="sua todo" id="pMsg" role="status"></p></form></details></div>
+  <div class="op" data-p="admin"><h3>QR de los carteles</h3><label class="campo"><span>Al escanear se abre</span><select id="a-modo"><option value="web">La oferta en la web</option><option value="wa">WhatsApp del negocio</option><option value="link">Otro enlace</option></select></label><label class="campo" id="a-lbl"><span id="a-t">Enlace</span><input id="a-valor" autocomplete="off"></label><button id="a-ok">Guardar QR</button><p class="sua" id="a-msg" role="status"></p></div>
+  <div class="op" data-p="admin"><h3>Logo</h3><p class="sua">El logo actual salió de una foto del cartel. Sube el PNG original para que se imprima perfecto.</p><label class="boton">Cambiar logo<input type="file" id="logoNuevo" accept="image/png,image/webp,image/jpeg"></label></div>
   <div class="op"><h3>Respaldo</h3><p class="sua">Guarda carteles, fotos y catálogo en un archivo, para no perderlos o pasarlos a otro equipo.</p>
     <div class="fila"><button id="respaldar" class="crece">Guardar respaldo</button><label class="boton crece">Restaurar<input type="file" id="restaurar" accept=".json,application/json"></label></div><div class="sua" id="resMsg" role="status"></div></div>
-  <div class="op"><h3>Planilla lista para llenar</h3><p class="sua">Si prefieres partir de cero, trae todas las columnas: campaña, precio normal, vigencia, stock y QR.</p><button id="plantilla">Descargar planilla</button></div>
-  <p class="sua">Versión 1.0.0. Los datos quedan en este equipo; guarda un respaldo de vez en cuando.</p>
+  <div class="op" data-p="admin" data-nube><h3>Actividad</h3><ul class="reg" id="registro"></ul></div>
 </section>
 
 <style>
@@ -128,11 +159,11 @@ details{border-top:1px solid var(--lin);padding:14px 0}summary{font-weight:700;c
 </main>
 
 <style>
-nav{display:grid;grid-template-columns:repeat(3,1fr);background:var(--marca);padding:6px max(8px,env(safe-area-inset-right,0px)) calc(6px + env(safe-area-inset-bottom,0px)) max(8px,env(safe-area-inset-left,0px));gap:6px}
+nav{display:grid;grid-template-columns:repeat(4,1fr);background:var(--marca);padding:6px max(8px,env(safe-area-inset-right,0px)) calc(6px + env(safe-area-inset-bottom,0px)) max(8px,env(safe-area-inset-left,0px));gap:6px}
 nav button{background:none;color:#fff;flex-direction:column;gap:2px;font-size:14px;padding:6px;min-height:54px}nav [aria-current]{background:var(--acc);color:var(--acc-t)}nav :focus-visible{outline-color:#fff}
 #tostada{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-weight:600;display:flex;gap:12px;align-items:center;max-width:calc(100vw - 32px);z-index:9;width:max-content}#tostada button{background:none;color:inherit;text-decoration:underline;min-height:44px;padding:4px}
 </style>
-<nav aria-label="Secciones"><button data-v="Lista"><svg class="i"><rect x="3" y="4" width="18" height="7" rx="1"/><rect x="3" y="14" width="18" height="7" rx="1"/></svg>Carteles</button><button data-v="Agregar"><svg class="i"><path d="M12 5v14M5 12h14"/></svg>Agregar</button><button data-v="Imprimir"><svg class="i"><path d="M7 9V3h10v6M7 18H4v-8h16v8h-3M7 14h10v7H7z"/></svg>Imprimir</button></nav>
+<nav aria-label="Secciones"><button data-v="Lista"><svg class="i"><rect x="3" y="4" width="18" height="7" rx="1"/><rect x="3" y="14" width="18" height="7" rx="1"/></svg>Carteles</button><button data-v="Agregar"><svg class="i"><path d="M3 8l9-5 9 5v8l-9 5-9-5zM3 8l9 5 9-5M12 13v8"/></svg>Productos</button><button data-v="Catalogos"><svg class="i"><path d="M12 6C10 4.500 7 4 3 4.500v14c4-.5 7 0 9 1.500 2-1.500 5-2 9-1.500v-14C17 4 14 4.500 12 6zM12 6v14"/></svg>Catálogos</button><button data-v="Imprimir"><svg class="i"><path d="M7 9V3h10v6M7 18H4v-8h16v8h-3M7 14h10v7H7z"/></svg>Imprimir</button></nav>
 </div><div id="tostada" role="status" hidden></div>
-<script src="qrcode.js"></script><script src="motor.js"></script><script src="recorte.js"></script><script src="exportar.js"></script><script src="app.js"></script><script src="dominio.js"></script>
+<script src="qrcode.js"></script><script src="motor.js"></script><script src="vectores.js"></script><script src="catalogo.js"></script><script src="recorte.js"></script><script src="exportar.js"></script><script src="lib/supabase.js"></script><script src="nube.js"></script><script src="app.js"></script><script src="dominio.js"></script>
 </body></html>

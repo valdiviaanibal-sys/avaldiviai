@@ -3,7 +3,7 @@ const Exportar = (() => {
   const guion = src => new Promise((ok, no) => { if (document.querySelector(`script[src="${src}"]`)?.dataset.ok) return ok(); const s = document.createElement('script'); s.src = src; s.onload = () => { s.dataset.ok = 1; ok(); }; s.onerror = () => no(new Error('No hay conexión para preparar el archivo')); document.head.append(s); });
   const blob = (c, t, q) => new Promise((ok, no) => c.toBlob(b => b ? ok(b) : no(new Error('El teléfono no tiene memoria suficiente; prueba con calidad normal')), t, q));
 
-  async function pdf(lista, { formato, dpi = 300, ppum, logo, fotos, fuentes, avance = () => {} }) {
+  async function pdf(lista, { formato, dpi = 300, ppum, logo, fotos, vec, fuentes, avance = () => {} }) {
     await guion('lib/pdf-lib.min.js'); await guion('lib/fontkit.umd.min.js');
     const L = PDFLib, F = Motor.FORMATOS[formato], Z = Motor.lienzo(formato), [PW, PH] = F.hoja, doc = await L.PDFDocument.create();
     doc.registerFontkit(fontkit); doc.setTitle('Carteles Distribuidora Dibi Bianco'); doc.setCreator('Cartelería Dibi Bianco');
@@ -18,7 +18,7 @@ const Exportar = (() => {
       avance(n + 1, lista.length); await new Promise(r => setTimeout(r, 0));
       let h = hechos.get(p);
       if (!h) {
-        const o = { W: Z.W, H: Z.H, s, logo, fotos: await fotos(p), ppum, textos: [] }; Motor.dibujar(x, p, o);
+        const o = { W: Z.W, H: Z.H, s, logo, fotos: await fotos(p), ppum, vec, textos: [] }; Motor.dibujar(x, p, o);
         h = { img: await doc.embedJpg(await (await blob(c, 'image/jpeg', .93)).arrayBuffer()), textos: o.textos, trazos: o.trazos || [] }; hechos.set(p, h);
       }
       const X = (k % F.col) * cw, Y = PH - (Math.floor(k / F.col) + 1) * ch, y = v => Y + ch - v * e;
@@ -37,9 +37,27 @@ const Exportar = (() => {
     }
     return new Blob([await doc.save()], { type: 'application/pdf' });
   }
-  async function imagen(p, { formato, ppum, logo, fotos }) {
+  async function imagen(p, { formato, ppum, logo, fotos, vec }) {
     const Z = Motor.lienzo(formato), px = Motor.FORMATOS[formato].px || Z.real.map(v => v * 2.5), c = document.createElement('canvas'); c.width = Math.round(px[0]); c.height = Math.round(px[1]);
-    Motor.dibujar(c.getContext('2d'), p, { W: Z.W, H: Z.H, s: c.width / Z.W, logo, fotos: await fotos(p), ppum }); return blob(c, 'image/jpeg', .94);
+    Motor.dibujar(c.getContext('2d'), p, { W: Z.W, H: Z.H, s: c.width / Z.W, logo, fotos: await fotos(p), ppum, vec }); return blob(c, 'image/jpeg', .94);
   }
   return { pdf, imagen, guion };
 })();
+/* Catálogo a PDF, en partes de 150 páginas para no agotar la memoria del teléfono. */
+Exportar.catalogo = async (pags, cfg, { recursos, fuentes, avance, dpi = 150 }) => {
+  await Exportar.guion('lib/pdf-lib.min.js'); await Exportar.guion('lib/fontkit.umd.min.js');
+  const L = PDFLib, partes = [], c = document.createElement('canvas'), s = dpi / 72, col = h => L.rgb(...[1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255)); c.width = Math.round(612 * s); c.height = Math.round(792 * s); const x = c.getContext('2d');
+  for (let a = 0; a < pags.length; a += 150) {
+    const doc = await L.PDFDocument.create(), fu = {}; doc.registerFontkit(fontkit); doc.setTitle(cfg.titulo || 'Catálogo de productos');
+    for (const [n, b] of Object.entries(fuentes)) fu[n] = await doc.embedFont(b, { subset: true, features: { liga: false } });
+    for (const [i, pag] of pags.slice(a, a + 150).entries()) {
+      avance(a + i + 1, pags.length); await new Promise(r => setTimeout(r, 0)); const o = { ...await recursos(pag), s, textos: [] }; Catalogo.dibujar(x, pag, cfg, o);
+      const b = await new Promise((ok, no) => c.toBlob(b => b ? ok(b) : no(new Error('Falta memoria; prueba con menos productos')), 'image/jpeg', .86)), h = doc.addPage([612, 792]); h.drawImage(await doc.embedJpg(await b.arrayBuffer()), { x: 0, y: 0, width: 612, height: 792 });
+      const g = {}; (o.trazos || []).forEach(r => (g[r[4]] ||= []).push(r));
+      for (const [k, rs] of Object.entries(g)) { const q = col(k); h.pushOperators(L.pushGraphicsState(), L.setFillingRgbColor(q.red, q.green, q.blue), ...rs.flatMap(r => [L.moveTo(r[0], 792 - r[1]), L.lineTo(r[0] + r[2], 792 - r[1]), L.lineTo(r[0] + r[2], 792 - r[1] - r[3]), L.lineTo(r[0], 792 - r[1] - r[3]), L.closePath()]), L.fill(), L.popGraphicsState()); }
+      for (const t of o.textos) h.drawText(t.s, { x: t.x, y: 792 - t.y, size: t.t, font: fu[t.f], color: col(t.color) });
+    }
+    partes.push(new Blob([await doc.save()], { type: 'application/pdf' }));
+  }
+  return partes;
+};

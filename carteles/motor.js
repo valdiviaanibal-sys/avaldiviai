@@ -163,7 +163,37 @@ const Motor = (() => {
       precio: { cara: ['#FFFFFF', '#FFF0C2', '#FFD166'], borde: '#4A000E', canto: '#2C0008' }, barra: ['#FFD166', '#6B0014'], pie: ['#4A000E', '#FFFFFF'],
       cant: ['#FFD166', '#6B0014'], ahorro: ['#FFFFFF', '#A3001E'], normal: '#FFFFFF', giro: -1, oscuro: 1 }
   };
+  /* Campañas con escena ilustrada. f: fondo (centro, medio, borde); a: acento; o: tono oscuro; v: vectores; s: forma del sello. */
+  const claro = (nombre, sello, f, a, o, v, s, rayo) => ({ nombre, sello, f, v, forma: s, rayo, muestra: [f[1], a], texto: o, pildora: [a, '#FFFFFF'], precio: { cara: [a, a, o], borde: '#FFFFFF', canto: o }, barra: [o, '#FFFFFF'], pie: [o, '#FFFFFF'], cant: [o, '#FFFFFF'], ahorro: [o, '#FFFFFF'], normal: o, giro: -2, podio: ['#FFFFFF', '#F1F1F1', '#BDBDBD', a], a, o });
+  const fuerte = (nombre, sello, f, a, o, v, s, rayo) => ({ nombre, sello, f, v, forma: s, rayo, muestra: [f[1], a], texto: '#FFFFFF', pildora: [a, o], precio: { cara: ['#FFFFFF', '#FFFDF0', a], borde: o, canto: o }, barra: [a, o], pie: [o, '#FFFFFF'], cant: [a, o], ahorro: ['#FFFFFF', o], normal: '#FFFFFF', giro: -1, oscuro: 1, podio: ['#FFFFFF', a, o, '#FFFFFF'], a, o });
+  Object.assign(TEMAS, {
+    ASADO: fuerte('Asado', 'PARA EL ASADO', ['#FF8A3D', '#C2320F', '#4A0E05'], '#FFC93C', '#3A0A03', ['fire', 'cut-of-meat', 'meat-on-bone', 'hot-pepper', 'beer-mug', 'fire'], 'chapa', 'rgba(255,200,80,.35)'),
+    DIECIOCHO: fuerte('Fiestas Patrias', 'FIESTAS PATRIAS', ['#3F7BE8', '#0B3FA8', '#06245F'], '#FFFFFF', '#B3121D', ['kite', 'wine-glass', 'meat-on-bone', 'guitar', 'confetti-ball', 'kite'], 'cinta', 'rgba(255,255,255,.28)'),
+    NAVIDAD: fuerte('Navidad', 'OFERTA NAVIDEÑA', ['#2FA35B', '#0B6B36', '#04331A'], '#FFD84D', '#9C0F1E', ['christmas-tree', 'wrapped-gift', 'star', 'snowflake', 'evergreen-tree', 'wrapped-gift'], 'cinta', 'rgba(255,255,255,.22)'),
+    ESCOLAR: claro('Vuelta a clases', 'VUELTA A CLASES', ['#E3F6FF', '#8FD6FF', '#4DB4F0'], '#E4460B', '#0B2F66', ['pencil', 'backpack', 'books', 'crayon', 'triangular-ruler', 'graduation-cap'], 'globo', 'rgba(255,255,255,.7)'),
+    MAMA: claro('Con cariño', 'PARA MAMÁ', ['#FFF0F5', '#FFC2D6', '#FF94B8'], '#D01257', '#6E0A33', ['bouquet', 'red-heart', 'tulip', 'rose', 'heart-with-ribbon', 'red-heart'], 'globo', 'rgba(255,255,255,.65)'),
+    HALLOWEEN: fuerte('Halloween', 'NOCHE DE DULCES', ['#8A3FD1', '#43157A', '#1A0633'], '#FF9A1F', '#1C0636', ['jack-o-lantern', 'ghost', 'candy', 'bat', 'lollipop', 'black-cat'], 'chapa', 'rgba(255,154,31,.25)'),
+    FRIO: claro('Bajo cero', 'BAJO CERO', ['#F4FCFF', '#A9E3FA', '#4FB9E6'], '#0067B8', '#062F5C', ['snowflake', 'ice', 'soft-ice-cream', 'snowman', 'penguin', 'snowflake'], 'chapa', 'rgba(255,255,255,.75)'),
+    LIMPIEZA: fuerte('Hogar limpio', 'HOGAR LIMPIO', ['#4FE0D6', '#0FA3A8', '#045A66'], '#FFF07A', '#033E47', ['bubbles', 'soap', 'sponge', 'broom', 'sparkles', 'bubbles'], 'globo', 'rgba(255,255,255,.35)'),
+    DESAYUNO: claro('Desayuno', 'RICO DESAYUNO', ['#FFF8E6', '#FFD98A', '#FFB74A'], '#C2410C', '#4A1D06', ['croissant', 'hot-beverage', 'bread', 'glass-of-milk', 'egg', 'pancakes'], 'cinta', 'rgba(255,255,255,.6)'),
+    NUEVO: fuerte('Nuevo', '¡LLEGÓ LO NUEVO!', ['#FF6AD5', '#C01AA0', '#4F0A5E'], '#FFE83D', '#3B0647', ['sparkles', 'party-popper', 'glowing-star', 'rocket', 'star', 'confetti-ball'], 'globo', 'rgba(255,255,255,.3)'),
+    MASCOTAS: claro('Mascotas', 'PARA TU MASCOTA', ['#FFF9EC', '#CDE9A6', '#93C95A'], '#D9480F', '#23410C', ['paw-prints', 'dog', 'bone', 'cat', 'paw-prints', 'bone'], 'globo', 'rgba(255,255,255,.6)'),
+    FUTBOL: fuerte('Día de fútbol', 'DÍA DE FÚTBOL', ['#6BD35A', '#1D8A36', '#0A4419'], '#FFF05A', '#06300F', ['soccer-ball', 'beer-mug', 'popcorn', 'trophy', 'pizza', 'soccer-ball'], 'chapa', 'rgba(255,255,255,.18)')
+  });
 
+  /* Escena: luz, rayos, trama de imprenta y vectores alrededor del producto. */
+  function escena(c, W, H, g, T, vec) {
+    c.fillStyle = radial(c, g.px, g.py, 10, Math.max(W, H) * .92, ...T.f); c.fillRect(0, 0, W, H);
+    rayos(c, g.px, g.py, 16, [T.rayo, 'rgba(255,255,255,0)'], 1100, .12);
+    trama(c, W, H, W, H, Math.min(W, H) * .85, T.oscuro ? 'rgba(0,0,0,.16)' : 'rgba(255,255,255,.5)');
+    const v = T.v.map(n => vec && vec[n]).filter(Boolean); if (!v.length) return;
+    const pon = (i, x, y, t, giro, al = 1) => { c.save(); c.globalAlpha = al; c.translate(x, y); c.rotate(giro); if (al === 1) sombra(c, 'rgba(0,0,0,.28)', 7, 2, 4); c.drawImage(v[i % v.length], -t / 2, -t / 2, t, t); c.restore(); };
+    const R = azar(7), vertical = H > W;
+    if (!vertical) { for (const [i, x, y, t, a] of [[0, W - 22, H * .50, 58, .3], [1, W - 12, H * .80, 64, .34], [2, W * .47, H * .47, 40, .34], [3, W * .985, H * .16, 56, .42]]) pon(i, x, y, t, R() - .5, a); }
+    else for (const [i, x, y, t] of [[0, W * .97, H * .44, 70], [1, W * .03, H * .60, 64], [2, W * .96, H * .86, 66], [3, W * .04, H * .90, 60]]) pon(i, x, y, t, R() - .5, .36);
+    const n = 6, rx = g.pw * .47, ry = g.ph * .5;           // corona de vectores detrás del producto
+    for (let i = 0; i < n; i++) { const a = Math.PI * (1.02 + .96 * i / (n - 1)), t = 38 + (i % 2) * 10; pon(i, g.px + Math.cos(a) * rx, g.base - 24 + Math.sin(a) * ry * 1.42, t, (i - 2.5) * .16); }
+  }
   const FONDOS = {
     OFERTA(c, W, H, g) {
       c.fillStyle = radial(c, g.px, g.py, 10, Math.max(W, H) * .95, '#FFF79A', '#FFE600', '#FFD000'); c.fillRect(0, 0, W, H);
@@ -268,7 +298,7 @@ const Motor = (() => {
     const a = r * .20, h = 17;
     const col = { OFERTA: ['#FF3B52', '#D90429', '#7A0015', '#FFFFFF'], MAYORISTA: ['#1C63D6', '#003C94', '#001438', '#FDC500'],
       FUTURO: ['#2C2C2C', '#1B1B1B', '#050505', '#CCFF00'], LIQUIDACION: ['#3A3A3A', '#1B1B1B', '#000000', '#FFFFFF'],
-      FRESCO: ['#E9B872', '#C98F45', '#7C4F1D', '#FFE9C4'], FIESTAS: ['#FFE39A', '#FFD166', '#A86E00', '#FFFFFF'] }[tema];
+      FRESCO: ['#E9B872', '#C98F45', '#7C4F1D', '#FFE9C4'], FIESTAS: ['#FFE39A', '#FFD166', '#A86E00', '#FFFFFF'] }[tema] || TEMAS[tema].podio;
     c.save();
     c.fillStyle = 'rgba(0,0,0,.28)'; sombra(c, 'rgba(0,0,0,.45)', 12, 0, 5);
     c.beginPath(); c.ellipse(x, y + h, r, a, 0, 0, TAU); c.fill(); sinSombra(c);
@@ -284,12 +314,12 @@ const Motor = (() => {
     const { px, pw, ph, base } = g;
     if (!fotos || !fotos.length) { faltaFoto(c, p, g); return; }
     const pr = leerPrecio(p.precio);
-    const n = fotos.length > 1 ? 2 : p.unidades ? +p.unidades : pr.cant >= 3 ? 3 : 2;
+    const n = fotos.length > 1 ? 2 : p.unidades ? +p.unidades : pr.cant >= 3 ? 3 : fotos[0].vector && pr.cant < 2 ? 1 : 2;
     const lista = n === 1 ? [fotos[0]] : n === 2 ? [fotos[1] || fotos[0], fotos[0]] : [fotos[0], fotos[0], fotos[0]];
     const A = lista.map(f => f.width / f.height), a = Math.max(...A);
     const zoom = (p.zoom || 100) / 100;
     // ancho total del grupo para una altura h
-    const f = n === 1 ? 1 : n === 2 ? 1.80 : 2.15;
+    const f = n === 1 ? 1.12 : n === 2 ? 1.80 : 2.15;
     let h = Math.min(ph - 14, (pw - 10) / (a * f)) * zoom, r = Math.min(pw * .5, a * f * h * .56 + 10);
     podio(c, tema, px, base, Math.max(r, 64));
     const pinta = (img, x, esc, giro, oscuro) => {
@@ -298,6 +328,7 @@ const Motor = (() => {
       c.fillStyle = 'rgba(0,0,0,.35)'; c.beginPath(); c.ellipse(0, 0, ww * .5, 6, 0, 0, TAU); sombra(c, 'rgba(0,0,0,.6)', 7); c.fill();
       sombra(c, 'rgba(0,0,0,.42)', 11, 4, 5);
       c.imageSmoothingQuality = 'high';
+      if (img.vector) { c.translate(0, hh * .06); }
       if (!img.recortada) { c.fillStyle = '#fff'; redondo(c, -ww / 2 - 5, -hh - 5, ww + 10, hh + 10, 7); c.fill(); sinSombra(c); }
       c.drawImage(img, -ww / 2, -hh, ww, hh); sinSombra(c);
       c.restore();
@@ -400,6 +431,22 @@ const Motor = (() => {
       l.forEach((s, i) => { const t = Math.min(hh * .84 / q, a * (l.length > 1 ? 1.3 : 1.5) / ancho(c, s, F.precio, 1)); fuente(c, F.precio, t); c.fillStyle = i ? '#FFD166' : '#FFFFFF'; c.fillText(s, 0, (i - (l.length - 1) / 2) * hh + q * t / 2); });
     }
   };
+
+  function selloEscena(c, w, h, texto, T) {
+    const a = w * .46, b = h * .38, f = T.forma, fo = T.oscuro ? T.a : T.a, ti = T.oscuro ? T.o : '#FFFFFF', F1 = f === 'globo' ? F.cursiva : F.precio;
+    c.rotate(f === 'cinta' ? 0 : -.045); sombra(c, 'rgba(0,0,0,.42)', 10, 2, 6);
+    if (f === 'cinta') {
+      for (const s of [-1, 1]) { c.fillStyle = T.o; poli(c, [[s * (a - 18), -b + 15], [s * (a + 12), -b + 15], [s * (a + 1), 14], [s * (a + 12), b + 14], [s * (a - 18), b + 14]]); c.fill(); }
+      sinSombra(c); sombra(c, 'rgba(0,0,0,.35)', 7, 0, 4); c.fillStyle = fo; redondo(c, -a + 8, -b, 2 * a - 16, 2 * b, 3); c.fill();
+    } else if (f === 'globo') {
+      c.fillStyle = fo; redondo(c, -a, -b, 2 * a, 2 * b, b * .62); c.fill(); sinSombra(c); poli(c, [[-a * .38, b - 2], [-a * .1, b - 2], [-a * .42, b + 15]]); c.fill();
+    } else {
+      c.fillStyle = fo; const n = 30; c.beginPath(); for (let i = 0; i <= n * 2; i++) { const t = i / (n * 2) * TAU, r = i % 2 ? 1 : .93; c.lineTo(a * 1.02 * r * Math.sign(Math.cos(t)) * Math.pow(Math.abs(Math.cos(t)), .62), b * 1.14 * r * Math.sign(Math.sin(t)) * Math.pow(Math.abs(Math.sin(t)), .62)); } c.closePath(); c.fill();
+    }
+    sinSombra(c); c.strokeStyle = ti; c.globalAlpha = .55; c.lineWidth = 1.3; const m = f === 'chapa' ? 13 : 5; redondo(c, -a + (f === 'cinta' ? 13 : m), -b + m, 2 * a - 2 * (f === 'cinta' ? 13 : m), 2 * b - 2 * m, f === 'globo' ? b * .5 : 6); c.stroke(); c.globalAlpha = 1;
+    const l = ajustar(c, texto, F1, 2 * a - 52, 2 * b - 24, 200, 2, .98).l, q = alto(c, F1), hh = (2 * b - 20) / l.length; c.textAlign = 'center'; c.fillStyle = ti;
+    l.forEach((s, i) => { const t = Math.min(hh * .82 / q, 44, (2 * a - 46) / ancho(c, s, F1, 1)); fuente(c, F1, t); c.fillText(s, 0, (i - (l.length - 1) / 2) * hh + q * t / 2); });
+  }
 
   // ---------------------------------------------------------------- logo
   const calcos = new WeakMap();
@@ -513,7 +560,7 @@ const Motor = (() => {
     if (!vertical) {
       const L = W * .435;
       sello = [M - 2, 12, L - M + 4, 96]; g = { px: M + (L - M) / 2, pw: L - M, base: H - pie - 36, ph: H - pie - 36 - 112 };
-      const X = L + 14, A = W - M - X, q = p.qr ? 62 : 0;
+      const X = L + 14, A = W - M - X, q = p.qr ? 54 : 0;
       logo = [X, 10, A - (q ? q + 10 : 0), 92]; col = { x: X, w: A, nombre: [108, 60], pildora: 174, precio: [203, H - pie - 9 - 203], qr: [W - M - q, 14, q] };
     } else {
       const corto = H / W < 1.45, alt = Math.min(H * .165, 100), bajo = corto ? H * .345 : 176, y0 = H - pie - bajo;
@@ -521,18 +568,18 @@ const Motor = (() => {
       if (corto) {
         const m = W * .56, a = y0 - 14 - (alt + 22);
         g = { px: M + (m - M) / 2, pw: m - M, base: y0 - 38, ph: y0 - 38 - alt - 22 };
-        col = { x: M, w: W - 2 * M, nx: m + 8, nw: W - M - m - 8, nombre: [alt + 26, a - 36], pildora: y0 - 44, precio: [y0, bajo - 9], qr: [W - M - 54, alt + 20, p.qr ? 54 : 0] };
+        col = { x: M, w: W - 2 * M, nx: m + 8, nw: W - M - m - 8, nombre: [alt + 26, a - 36], pildora: y0 - 44, precio: [y0, bajo - 9], qr: [W - M - 54, alt + 20, p.qr ? 50 : 0] };
         if (p.qr) col.nombre = [alt + 78, a - 98];
       } else {
         g = { px: W / 2, pw: W - 2 * M, base: y0 - 132, ph: y0 - 132 - alt - 34 };
-        col = { x: M, w: W - 2 * M, nombre: [y0 - 94, 56], pildora: y0 - 32, precio: [y0, bajo - 9], qr: [W - M - 62, alt + 26, 62] };
+        col = { x: M, w: W - 2 * M, nombre: [y0 - 94, 56], pildora: y0 - 32, precio: [y0, bajo - 9], qr: [W - M - 52, alt + 26, 52] };
       }
     }
     g.py = g.base - g.ph * .5;
-    FONDOS[tema](c, W, H, g);
+    FONDOS[tema] ? FONDOS[tema](c, W, H, g) : escena(c, W, H, g, T, o.vec);
     productos(c, tema, o.fotos, p, g);
     c.save(); c.translate(sello[0] + sello[2] / 2, sello[1] + sello[3] / 2);
-    c.textBaseline = 'alphabetic'; SELLOS[tema](c, sello[2], sello[3], (p.sello || T.sello).toUpperCase().trim() || T.sello); c.restore();
+    c.textBaseline = 'alphabetic'; const st = (p.sello || T.sello).toUpperCase().trim() || T.sello; SELLOS[tema] ? SELLOS[tema](c, sello[2], sello[3], st) : selloEscena(c, sello[2], sello[3], st, T); c.restore();
     logotipo(c, tema, o.logo, ...logo, o);
     const chico = col.nx || !vertical;
     insigniaAhorro(c, tema, p, chico ? g.px + g.pw / 2 - 24 : W - M - 40, chico ? g.base - g.ph + 24 : g.base - 20, chico ? 32 : 40);
@@ -580,6 +627,6 @@ const Motor = (() => {
     }));
     return bin;
   }
-  return { dibujar, TEMAS, FORMATOS, lienzo, fuentes, leerPrecio, leerFormato, ppum, ahorro, vigencia, pesos };
+  return { dibujar, TEMAS, FORMATOS, lienzo, fuentes, leerPrecio, leerFormato, ppum, ahorro, vigencia, pesos, util: { ajustar, ancho, alto, plano, redondo, lineal, radial, sombra, sinSombra, trama, rayos, estrella, F, escala: v => S = v } };
 })();
 if (typeof module !== 'undefined') module.exports = Motor;
