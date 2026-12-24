@@ -7,7 +7,7 @@ const Exportar = (() => {
   async function pdf(lista, { formato, dpi = 300, ppum, logo, fotos, vec, fuentes, avance = () => {} }) {
     await guion('lib/pdf-lib.min.js'); await guion('lib/fontkit.umd.min.js');
     const L = PDFLib, F = Motor.FORMATOS[formato], Z = Motor.lienzo(formato), [PW, PH] = F.hoja, doc = await L.PDFDocument.create();
-    doc.registerFontkit(fontkit); doc.setTitle('Carteles Distribuidora Dibi Bianco'); doc.setCreator('Cartelería Dibi Bianco');
+    doc.registerFontkit(fontkit); doc.setTitle('Carteles Distribuidora Bianco'); doc.setCreator('Cartelería Distribuidora Bianco');
     doc.catalog.getOrCreateViewerPreferences().setPrintScaling(L.PrintScaling.None);
     const fu = {}; for (const [n, b] of Object.entries(fuentes)) fu[n] = await doc.embedFont(b, { subset: true, features: { liga: false } });
     const color = h => L.rgb(...[1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255));

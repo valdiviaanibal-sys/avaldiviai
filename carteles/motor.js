@@ -460,7 +460,7 @@ const Motor = (() => {
     const o = { img: a, m: m / w }; calcos.set(logo, o); return o;
   }
   function logotipo(c, tema, logo, x, y, w, h, o) {
-    if (!logo) { const r = ajustar(c, 'DISTRIBUIDORA DIBI BIANCO', F.nombre, w, h, 22, 2); r.l.forEach((s, i) => plano(c, o, s, x + w / 2, y + h / 2 + (i - (r.l.length - 1) / 2) * r.t * 1.1 + r.t * .35, F.nombre, r.t, TEMAS[tema].texto, 'center')); return; }
+    if (!logo) { const r = ajustar(c, 'DISTRIBUIDORA BIANCO', F.nombre, w, h, 22, 2); r.l.forEach((s, i) => plano(c, o, s, x + w / 2, y + h / 2 + (i - (r.l.length - 1) / 2) * r.t * 1.1 + r.t * .35, F.nombre, r.t, TEMAS[tema].texto, 'center')); return; }
     const borde = .043, e = Math.min(w / (logo.width * (1 + 2 * borde)), h / (logo.height + 2 * borde * logo.width)), lw = logo.width * e, lh = logo.height * e, lx = x + (w - lw) / 2, ly = y + (h - lh) / 2;
     const k = calco(logo), m = k.m * lw;
     sombra(c, 'rgba(0,0,0,.35)', 7, 0, 3); c.drawImage(k.img, lx - m, ly - m, lw + 2 * m, lh + 2 * m); sinSombra(c);

@@ -72,7 +72,7 @@ const Catalogo = (() => {
         if (z.titulo) { const im = o.iconos && o.iconos[z.titulo]; if (im) c.drawImage(im, M, z.y + 3, 25, 25); plano(c, o, z.titulo + (z.sigue ? ' (continuación)' : ''), M + 32, z.y + 21.5, F.nombre, 16, K.t); c.fillStyle = K.a; c.fillRect(M, z.y + EN - 3, W - 2 * M, 2); }
         else z.fila.forEach((p, i) => tarjeta(c, p, o.fotos.get(p), M + i * (w + (cfg.dis === 'lista' ? 20 : 0)), z.y, w, d.h, cfg, o, K));
       }
-      plano(c, o, `Página ${pag.n} de ${pag.de}`, W - M, 779, F.chica, 9, '#4A5870', 'right'); plano(c, o, cfg.pie || 'Distribuidora Dibi Bianco', M, 779, F.chica, 9, '#4A5870');
+      plano(c, o, `Página ${pag.n} de ${pag.de}`, W - M, 779, F.chica, 9, '#4A5870', 'right'); plano(c, o, cfg.pie || 'Distribuidora Bianco', M, 779, F.chica, 9, '#4A5870');
     }
     if (!o.textos) (o.trazos || []).forEach(r => { c.fillStyle = r[4]; c.fillRect(r[0], r[1], r[2] + .04, r[3] + .04); }); c.restore();
   }
