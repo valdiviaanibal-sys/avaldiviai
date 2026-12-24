@@ -1,3 +1,4 @@
+/*! © 2026 Anibal Valdivia. Todos los derechos reservados. */
 /* Motor gráfico de los carteles. Todas las medidas van en puntos (72 = 1 pulgada).
    Motor.dibujar(ctx, cartel, opciones) pinta un cartel completo en un canvas. */
 const Motor = (() => {

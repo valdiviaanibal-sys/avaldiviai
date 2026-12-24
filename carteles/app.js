@@ -1,3 +1,4 @@
+/*! © 2026 Anibal Valdivia. Todos los derechos reservados. */
 {
 const $ = id => document.getElementById(id), hoy = () => { const d = new Date(); return new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10); };
 const nuevoId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
@@ -96,11 +97,15 @@ function pintarLista() {
 }
 E.version = 0;
 
+// ------------------------------------------------------------------ autoría
+{ const a = new Date().getFullYear(); document.querySelectorAll('.vista').forEach(v => { const f = document.createElement('footer'); f.className = 'pie'; f.innerHTML = `© 2026${a > 2026 ? '-' + a : ''} Anibal Valdivia.<br>Todos los derechos reservados.`; v.append(f); }); }
+
 // ------------------------------------------------------------------ navegación
 const ancha = matchMedia('(min-width:940px)');
 function ir(v) {
   E.vista = v; const lado = v === 'Lista' && ancha.matches ? (E.actual && E.items.some(p => p.id === E.actual) ? 'Editar' : E.items[0] ? (E.actual = E.items[0].id, 'Editar') : 'Agregar') : v; E.vista = lado;
   for (const n of ['Lista', 'Editar', 'Agregar', 'Catalogos', 'Imprimir', 'Panel']) $('v' + n).hidden = n !== lado;
+  limpiarVacios(); lado === 'Panel' ? $('cuenta-b').setAttribute('aria-current', 'page') : $('cuenta-b').removeAttribute('aria-current');
   document.querySelectorAll('nav button').forEach(b => { const s = b.dataset.v === lado || (lado === 'Editar' && b.dataset.v === 'Lista'); s ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'); });
   if (lado === 'Editar') llenar(); if (lado === 'Imprimir') imprimir(); if (lado === 'Agregar') verCatalogo(); if (lado === 'Catalogos') verCatalogos(); if (lado === 'Panel') verPanel(); permisos(); pintarLista();
 }
@@ -110,6 +115,9 @@ function permisos() {
   document.querySelectorAll('[data-p]').forEach(e => e.classList.toggle('sinpermiso', !puede(e.dataset.p))); document.querySelectorAll('[data-nube]').forEach(e => e.classList.toggle('sinnube', !N));
   $('ficha').inert = !puede('carteles'); $('ficha').hidden = !puede('carteles'); $('soloVer').hidden = puede('carteles'); $('sinCatPermiso').hidden = puede('catalogos');
 }
+/* Un cartel que quedó sin ningún dato no se guarda ni se publica. */
+const vacio = p => !p.demo && !p.foto && !['producto', 'precio', 'formato', 'codigo', 'normal', 'stock', 'hasta'].some(c => p[c]);
+function limpiarVacios() { if (!puede('carteles')) return; const v = E.items.filter(p => vacio(p) && !(E.vista === 'Editar' && p.id === E.actual)); if (!v.length) return; v.forEach(p => { clearTimeout(cola.get(p.id)); E.sel.delete(p.id); E.borrados.push(p.id); quitarNube(p.id); }); E.items = E.items.filter(p => !v.includes(p)); guardarLocal(); }
 const editar = id => { E.actual = id; ir('Editar'); $('vEditar').scrollTop = 0; };
 const actual = () => E.items.find(p => p.id === E.actual);
 let relojT; function avisar(t, accion, fn) { const c = $('tostada'); c.textContent = t; if (accion) { const b = document.createElement('button'); b.textContent = accion; b.onclick = () => { c.hidden = true; fn(); }; c.append(b); } c.hidden = false; clearTimeout(relojT); relojT = setTimeout(() => c.hidden = true, accion ? 7000 : 3500); }
@@ -243,9 +251,24 @@ $('excel').onchange = async e => {
     if (!mejor || mejor.t.length < 2) throw new Error('El archivo no trae filas con productos');
     Object.assign(X, mejor); msg.textContent = '';
     if (X.m.estilo !== undefined && X.m.producto !== undefined && X.m.precio !== undefined) { const { lista, dudas } = convertir(); if (!lista.length) throw new Error('La planilla no trae productos'); sumar(lista.map(o => ({ ...o, estilo: Motor.TEMAS[plano(o.estilo)] ? plano(o.estilo) : 'OFERTA' }))); if (dudas.length) avisar('Revisa el precio en: ' + dudas.slice(0, 3).join(', ') + (dudas.length > 3 ? ` y ${dudas.length - 3} más` : '')); return; }
-    mostrarMapa();
+    afinar(); mostrarMapa();
   } catch (x) { msg.textContent = /password|encrypt/i.test(x.message) ? 'El archivo tiene clave. Guárdalo sin clave y vuelve a subirlo.' : x.message?.startsWith('El ') ? x.message : x.message?.startsWith('La ') ? x.message : 'No se pudo leer el archivo. Guárdalo como .xlsx e inténtalo de nuevo.'; }
 };
+/* El título de una columna engaña: se revisa también lo que trae adentro. */
+const numero = v => typeof v === 'number' ? v : +String(v ?? '').replace(/[^\d,]/g, '').replace(',', '.') || 0;
+function perfilCol(i) { const v = X.t.slice(X.fila + 1).map(r => r[i]).filter(x => typeof x === 'string' && /[a-záéíóúñ]{3}/i.test(x)).map(x => x.trim().toLowerCase()); return { n: v.length, unicos: new Set(v).size, largo: v.reduce((a, x) => a + x.length, 0) / (v.length || 1) }; }
+const repetido = c => c.n >= 12 && c.unicos < c.n * .6;
+function afinar() {
+  X.aviso = ''; const m = X.m, tit = i => String(X.t[X.fila][i] || 'Columna ' + (i + 1)).trim(), cols = Math.max(...X.t.slice(X.fila, X.fila + 30).map(r => r.length));
+  if (m.producto !== undefined) {
+    const a = perfilCol(m.producto);
+    if (repetido(a)) {
+      const ocupa = new Set(['barra', 'codigo', 'precio', 'normal', 'qr', 'desde', 'hasta', 'stock'].map(k => m[k])), op = [...Array(cols).keys()].filter(i => i !== m.producto && !ocupa.has(i)).map(i => ({ i, ...perfilCol(i) })).filter(c => c.n >= a.n * .6 && c.unicos > a.unicos * 1.4).sort((x, y) => y.unicos * Math.sqrt(y.largo) - x.unicos * Math.sqrt(x.largo))[0];
+      if (op) { const fam = m.producto; for (const k of ['formato', 'categoria']) if (m[k] === op.i) delete m[k]; m.producto = op.i; if (m.categoria === undefined) m.categoria = fam; X.aviso = `La columna "${tit(fam)}" repite nombres, parece la familia. Usé "${tit(op.i)}" como nombre del producto.`; }
+    }
+  }
+  if (m.normal !== undefined && m.precio !== undefined) { const f = X.t.slice(X.fila + 1).filter(r => numero(r[m.normal]) > 0 && numero(r[m.precio]) > 0); if (f.length && f.filter(r => numero(r[m.normal]) < numero(r[m.precio])).length > f.length / 2) { X.aviso += `${X.aviso ? ' ' : ''}"${tit(m.normal)}" es menor que el precio de venta, parece tu costo o valor neto. No se guarda.`; delete m.normal; } }
+}
 function convertir() {
   const { t, fila, m } = X, iva = $('iva').checked, lista = [], dudas = [], sinPrecio = [], tx = (r, k) => m[k] === undefined ? '' : r[m[k]] instanceof Date ? '' : String(r[m[k]] ?? '').replace(/\s+/g, ' ').trim();
   for (const r of t.slice(fila + 1)) {
@@ -253,6 +276,7 @@ function convertir() {
     const pr = precioDe(m.precio === undefined ? '' : r[m.precio], iva), ba = tx(r, 'barra').replace(/\D/g, ''), cod = tx(r, 'codigo') || ba; if (!pr.t && !pr.duda && (!cod || /^(sub)?total/i.test(nombre))) continue;   // títulos de categoría y totales
     let fo = tx(r, 'formato'); if (/^\d+([.,]\d+)?$/.test(fo)) fo = ''; if (!fo) [nombre, fo] = separar(nombre);
     const o = { codigo: cod.slice(0, 60), barra: ba.slice(0, 20), categoria: categoriaLimpia(tx(r, 'categoria')), producto: nombre.slice(0, 200), formato: fo.slice(0, 80), precio: pr.t || '', normal: precioDe(m.normal === undefined ? '' : r[m.normal], iva).t || '' };
+    if (o.normal && !Motor.ahorro(o)) o.normal = '';     // un valor menor que el precio no es un precio normal
     if (pr.duda) dudas.push(nombre); else if (!pr.t) sinPrecio.push(nombre);
     if (m.estilo !== undefined) Object.assign(o, { estilo: tx(r, 'estilo'), qr: tx(r, 'qr'), stock: tx(r, 'stock').replace(/\D/g, ''), sello: tx(r, 'sello'), desde: m.desde === undefined ? '' : fechaDe(r[m.desde]), hasta: m.hasta === undefined ? '' : fechaDe(r[m.hasta]) });
     lista.push(o);
@@ -271,6 +295,7 @@ function vistaMapa() {
   const fila = (cs, t) => { const tr = document.createElement('tr'); cs.forEach(c => { const d = document.createElement(t); d.textContent = c; tr.append(d); }); tb.append(tr); };
   if (ok) { fila(['Producto', 'Formato', 'Precio'], 'th'); r.lista.slice(0, 5).forEach(o => fila([o.producto, o.formato || '-', o.precio || 'sin precio'], 'td')); }
   $('mapaMsg').textContent = !ok ? 'Elige qué columna trae el nombre y cuál trae el precio.' : [r.dudas.length && `${r.dudas.length} con precio dudoso, quedarán sin precio (${r.dudas.slice(0, 2).join(', ')})`, r.sinPrecio.length && `${r.sinPrecio.length} sin precio`].filter(Boolean).join('. ');
+  const pc = X.m.producto === undefined ? null : perfilCol(X.m.producto), av = [X.aviso, pc && repetido(pc) && `Hay ${r.lista.length} productos y solo ${pc.unicos} nombres distintos. Elige arriba la columna que trae el nombre completo.`].filter(Boolean); $('mapaOjo').hidden = !av.length; $('mapaOjo').textContent = av.join(' ');
   $('mapaOk').disabled = !ok; $('mapaOk').textContent = ok ? `Guardar ${r.lista.length} ${r.lista.length === 1 ? 'producto' : 'productos'}` : 'Faltan columnas';
 }
 $('iva').onchange = vistaMapa;
@@ -329,11 +354,12 @@ function filtrados() { const q = sinT($('catBuscar').value).split(/\s+/).filter(
 function verCatalogo() {
   const hay = E.cat.length > 0; if (!E.cats) contar(); $('catalogo').hidden = !hay || !$('mapa').hidden; $('catTit').textContent = hay ? `Tu catálogo: ${E.cat.length.toLocaleString('es-CL', { useGrouping: 'always' })} productos` : 'Cargar tu Excel'; $('catBtn').textContent = hay ? 'Actualizar con otro Excel' : 'Elegir archivo de Excel'; $('lblExcel').classList.toggle('pri', !hay);
   $('catTxt').textContent = hay ? `${E.conFoto} con foto propia; el resto sale con una ilustración. Marca productos para hacer carteles o un catálogo.` : puede('productos') ? 'Sirve tu propia lista de precios, en cualquier orden de columnas. Queda guardada como catálogo y de ahí eliges qué carteles crear.' : 'Todavía no hay productos cargados. Pídele a un administrador que suba la lista.';
+  const nombres = new Set(E.cat.map(p => p.producto)).size, mal = E.cat.length >= 30 && nombres < E.cat.length * .6 && $('mapa').hidden; $('catOjo').hidden = !mal; $('catOjo').textContent = `Tienes ${E.cat.length} productos y solo ${nombres} nombres distintos: el Excel se leyó con la familia en vez del nombre. ` + (puede('productos') ? 'Vuelve a cargar el mismo archivo y revisa la columna del nombre. Se corrigen por código, sin duplicarse.' : 'Avísale a un administrador.');
   if (!hay) return; const r = filtrados(), con = new Set(E.items.filter(p => !p.demo).map(clave)), pf = puede('productos');
   const ch = [['', 'Todos', E.cat.length], ['*sin', 'Sin foto', E.cat.length - E.conFoto], ...[...E.cats].sort((a, b) => b[1] - a[1]).map(([c, n]) => [c, c, n])]; $('chips').replaceChildren(...ch.map(([v, t, n]) => { const b = document.createElement('button'); b.textContent = `${t} ${n}`; b.setAttribute('aria-pressed', v === E.catFiltro); b.onclick = () => { E.catFiltro = v; verCatalogo(); }; return b; }));
   $('catLista').replaceChildren(...r.slice(0, 40).map(p => {
     const f = document.createElement('div'), d = document.createElement('label'), i = document.createElement('input'), im = new Image(), t = document.createElement('span'), s = document.createElement('small'); f.className = 'linea'; d.style.flex = 1; i.type = 'checkbox'; i.checked = marcados.has(clave(p)); i.onchange = () => { i.checked ? marcados.add(clave(p)) : marcados.delete(clave(p)); pieCatalogo(); }; im.className = 'mini'; im.alt = ''; (p.foto ? verFoto(p.foto) : Promise.resolve(null)).then(v => v || Vectores.imagen(Vectores.de(p).icono)).then(v => im.src = v.src).catch(() => { });
-    t.textContent = p.producto; s.textContent = [p.formato, p.precio || 'sin precio', p.codigo && 'cód. ' + p.codigo, con.has(clave(p)) && 'ya tiene cartel'].filter(Boolean).join(' · '); t.append(s); d.append(i, im, t); f.append(d);
+    const nm = document.createElement('span'); nm.className = 'nom'; nm.textContent = p.producto; s.className = 'dato'; [[p.precio || 'Sin precio', 'b'], [p.formato, 'span'], [p.codigo && 'Cód. ' + p.codigo, 'span'], [con.has(clave(p)) && 'Con cartel', 'span']].forEach(([x, e]) => { if (x) { const n = document.createElement(e); n.textContent = x; s.append(n); } }); t.append(nm, s); d.append(i, im, t); f.append(d);
     if (pf) { const l = document.createElement('label'), a = document.createElement('input'); l.className = 'boton cam'; l.innerHTML = '<svg class="i"><path d="M4 7h3l2-3h6l2 3h3v12H4z"/><circle cx="12" cy="13" r="4"/></svg>'; a.type = 'file'; a.accept = 'image/*'; a.setAttribute('aria-label', 'Foto de ' + p.producto); a.onchange = async () => { if (a.files[0]) { avisar('Preparando la foto'); await fotoProducto(p, a.files[0]) ? avisar('Foto guardada') : avisar('Esa foto no se pudo abrir'); verCatalogo(); } }; l.append(a); f.append(l); } return f; }));
   $('marcarTodo').textContent = `Marcar ${r.length === E.cat.length ? 'todos' : 'estos ' + r.length}`; $('marcarTodo').onclick = () => { r.forEach(p => marcados.add(clave(p))); verCatalogo(); };
   $('catPie').textContent = !r.length ? 'Ningún producto coincide con la búsqueda.' : r.length > 40 ? `Mostrando 40 de ${r.length}. Escribe el nombre o el código para encontrar el resto.` : ''; pieCatalogo();
@@ -352,7 +378,7 @@ $('sesion-b').onclick = () => { const l = filtrados().filter(p => !p.foto || p.f
     s.querySelector('input').onchange = e => { const f = e.target.files[0]; if (!f) return; i++; fotoProducto(p, f).then(ok => { ok ? hechas++ : avisar('No se pudo guardar la foto de ' + p.producto); }); ver(); }; const [a, b] = s.querySelectorAll('button'); a.onclick = () => { i++; ver(); }; b.onclick = () => { i = l.length; ver(); }; }; ver(); s.scrollIntoView({ block: 'center' }); };
 $('catTema').innerHTML = Object.entries(Motor.TEMAS).map(([k, t]) => `<option value="${k}">${t.nombre}</option>`).join('');
 $('catBuscar').oninput = verCatalogo;
-$('catOk').onclick = () => { const l = E.cat.filter(p => marcados.has(clave(p))).map(({ barra, categoria, ...p }) => ({ ...p, desde: hoy(), estilo: $('catTema').value })); marcados.clear(); $('catBuscar').value = ''; sumar(l); verCatalogo(); };
+$('catOk').onclick = () => { const l = E.cat.filter(p => marcados.has(clave(p))).map(({ barra, categoria, ...p }) => ({ ...p, normal: Motor.ahorro(p) ? p.normal : '', desde: hoy(), ...($('catHasta').value ? { hasta: $('catHasta').value } : {}), estilo: $('catTema').value })); marcados.clear(); $('catBuscar').value = ''; sumar(l); verCatalogo(); };
 $('irExcel').onclick = () => { ir('Agregar'); $('vAgregar').scrollTop = 0; };
 async function entregar(filename, data) {
   if (!window.claude && /\.jpg$/.test(filename) && matchMedia('(pointer:coarse)').matches) {    // en el teléfono abre WhatsApp y las demás apps
@@ -508,6 +534,6 @@ async function nube() {
   try { await Vectores.cargar(); contar(); for (const n of new Set(Object.values(Motor.TEMAS).flatMap(t => t.v || []))) E.vec[n] = await Vectores.imagen(n); } catch { }
   nube();
   try { [E.fuentes, E.logo] = await Promise.all([Motor.fuentes(), deUrl('img/logo.png')]); const b = await fotoLocal('logo'); if (b) { E.logo = await deBlob(b); $('marca').src = E.logo.src; } } catch (e) { estado('Faltó cargar parte de la app. Vuelve a abrirla.'); }
-  const h = location.hash.slice(1); $('cuenta-b').hidden = false; if (E.perfil) $('cuenta-t').textContent = E.perfil.nombre.split(' ')[0]; ir(h === 'imprimir' ? 'Imprimir' : h === 'agregar' ? 'Agregar' : 'Lista'); window.APP = E;
+  const h = location.hash.slice(1); $('cuenta-b').hidden = false; if (E.perfil) { const c = $('cuenta-t'); c.textContent = E.perfil.nombre.trim().split(/\s+/).slice(0, 2).map(x => x[0].toUpperCase()).join(''); c.hidden = false; $('cuenta-b').querySelector('svg').style.display = 'none'; $('cuenta-b').setAttribute('aria-label', `Cuenta de ${E.perfil.nombre} y administración`); } ir(h === 'imprimir' ? 'Imprimir' : h === 'agregar' ? 'Agregar' : 'Lista'); window.APP = E;
 })();
 }

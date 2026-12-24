@@ -1,3 +1,4 @@
+/*! © 2026 Anibal Valdivia. Todos los derechos reservados. */
 /* Solo en avaldiviai.cl: instalación y modo sin internet. */
 {
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => { });

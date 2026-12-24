@@ -1,3 +1,4 @@
+/*! © 2026 Anibal Valdivia. Todos los derechos reservados. */
 /* Arma el PDF: fondo e ilustración a 300 dpi, textos y QR como vectores. */
 const Exportar = (() => {
   const guion = src => new Promise((ok, no) => { if (document.querySelector(`script[src="${src}"]`)?.dataset.ok) return ok(); const s = document.createElement('script'); s.src = src; s.onload = () => { s.dataset.ok = 1; ok(); }; s.onerror = () => no(new Error('No hay conexión para preparar el archivo')); document.head.append(s); });

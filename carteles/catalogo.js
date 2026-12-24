@@ -1,3 +1,4 @@
+/*! © 2026 Anibal Valdivia. Todos los derechos reservados. */
 /* Catálogo de productos en Carta: portada, secciones por categoría, precios y QR arriba. */
 const Catalogo = (() => {
   const { ajustar, ancho, alto, plano, redondo, lineal, radial, sombra, sinSombra, trama, rayos, F, escala } = Motor.util, W = 612, H = 792, M = 26, TOPE = 74, FIN = 756;

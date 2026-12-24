@@ -1,3 +1,4 @@
+/*! © 2026 Anibal Valdivia. Todos los derechos reservados. */
 /* Quita el fondo de una foto de producto, dentro del mismo teléfono.
    1) Fondo parejo (foto de catálogo): lo borra desde los bordes.
    2) Fondo real (repisa, mesa): usa el modelo U²-Net-p (Apache 2.0). */
