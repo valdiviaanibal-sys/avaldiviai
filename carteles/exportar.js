@@ -4,13 +4,15 @@ const Exportar = (() => {
   const guion = src => new Promise((ok, no) => { if (document.querySelector(`script[src="${src}"]`)?.dataset.ok) return ok(); const s = document.createElement('script'); s.src = src; s.onload = () => { s.dataset.ok = 1; ok(); }; s.onerror = () => no(new Error('No hay conexión para preparar el archivo')); document.head.append(s); });
   const blob = (c, t, q) => new Promise((ok, no) => c.toBlob(b => b ? ok(b) : no(new Error('El teléfono no tiene memoria suficiente; prueba con calidad normal')), t, q));
 
-  async function pdf(lista, { formato, dpi = 300, ppum, logo, fotos, vec, fuentes, avance = () => {} }) {
+  async function pdf(lista, { formato, dpi, ppum, logo, fotos, vec, fuentes, guias = false, avance = () => {} }) {
     await guion('lib/pdf-lib.min.js'); await guion('lib/fontkit.umd.min.js');
     const L = PDFLib, F = Motor.FORMATOS[formato], Z = Motor.lienzo(formato), [PW, PH] = F.hoja, doc = await L.PDFDocument.create();
     doc.registerFontkit(fontkit); doc.setTitle('Carteles Distribuidora Bianco'); doc.setCreator('Cartelería Distribuidora Bianco');
     doc.catalog.getOrCreateViewerPreferences().setPrintScaling(L.PrintScaling.None);
     const fu = {}; for (const [n, b] of Object.entries(fuentes)) fu[n] = await doc.embedFont(b, { subset: true, features: { liga: false } });
     const color = h => L.rgb(...[1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255));
+    /* Nitidez: los carteles chicos se dibujan a más resolución, con el mismo peso en memoria que una carta a 300 dpi. Con muchos carteles distintos se baja para que el archivo se pueda abrir en el teléfono. */
+    const distintos = new Set(lista).size; dpi ||= Math.min(distintos > 120 ? 300 : distintos > 40 ? 400 : 600, Math.round(300 * Math.sqrt(F.col * F.fil)));
     const porHoja = F.col * F.fil, [cw, ch] = Z.real, e = 1 / Z.k, s = dpi / 72 * e;
     const c = document.createElement('canvas'); c.width = Math.round(cw * dpi / 72); c.height = Math.round(ch * dpi / 72); const x = c.getContext('2d');
     const hechos = new Map(); let hoja, n = 0;
@@ -19,7 +21,7 @@ const Exportar = (() => {
       avance(n + 1, lista.length); await new Promise(r => setTimeout(r, 0));
       let h = hechos.get(p);
       if (!h) {
-        const o = { W: Z.W, H: Z.H, s, logo, fotos: await fotos(p), ppum, vec, textos: [] }; Motor.dibujar(x, p, o);
+        const o = { W: Z.W, H: Z.H, s, logo, fotos: await fotos(p), ppum, vec, margen: guias ? Motor.margenCorte(formato) : 0, textos: [] }; Motor.dibujar(x, p, o);
         h = { img: await doc.embedJpg(await (await blob(c, 'image/jpeg', .93)).arrayBuffer()), textos: o.textos, trazos: o.trazos || [] }; hechos.set(p, h);
       }
       const X = (k % F.col) * cw, Y = PH - (Math.floor(k / F.col) + 1) * ch, y = v => Y + ch - v * e;
@@ -31,10 +33,7 @@ const Exportar = (() => {
         hoja.pushOperators(L.pushGraphicsState(), L.setFillingRgbColor(q.red, q.green, q.blue), ...rs.flatMap(r => { const a = X + r[0] * e, b = y(r[1]), w = r[2] * e, a2 = r[3] * e; return [L.moveTo(a, b), L.lineTo(a + w, b), L.lineTo(a + w, b - a2), L.lineTo(a, b - a2), L.closePath()]; }), L.fill(), L.popGraphicsState());
       }
       n++;
-      if (k === porHoja - 1 || n === lista.length) {         // guías de corte
-        const g = (a, b, d, f) => { for (const [col, dash] of [[L.rgb(1, 1, 1)], [L.rgb(0, 0, 0), [5, 4]]]) hoja.drawLine({ start: { x: a, y: b }, end: { x: d, y: f }, thickness: .6, color: col, dashArray: dash }); };
-        for (let i = 1; i < F.fil; i++) g(0, PH - i * ch, PW, PH - i * ch); for (let i = 1; i < F.col; i++) g(i * cw, 0, i * cw, PH);
-      }
+      if (guias && (k === porHoja - 1 || n === lista.length)) for (const { q, w, c: col, dash } of Motor.guias(formato, k + 1)) hoja.drawLine({ start: { x: q[0], y: PH - q[1] }, end: { x: q[2], y: PH - q[3] }, thickness: w, color: color(col), dashArray: dash });
     }
     return new Blob([await doc.save()], { type: 'application/pdf' });
   }

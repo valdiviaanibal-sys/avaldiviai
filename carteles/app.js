@@ -34,7 +34,7 @@ function enlaceQR(p) {
 }
 const conQR = p => ({ ...p, qr: enlaceQR(p) });
 const limpio = p => Object.fromEntries(CAMPOS.filter(c => p[c] !== undefined && p[c] !== '' && p[c] !== null).map(c => [c, p[c]]));
-function guardarLocal() { try { localStorage.setItem('dibi.v1', JSON.stringify({ items: E.items.filter(p => !p.demo), borrados: E.borrados, formato: E.formato, medida2: E.ppum })); } catch { } }
+function guardarLocal() { try { localStorage.setItem('dibi.v1', JSON.stringify({ items: E.items.filter(p => !p.demo), borrados: E.borrados, formato: E.formato, medida2: E.ppum, guias: E.guias })); } catch { } }
 E.borrados = [];
 
 const cola = new Map();
@@ -555,20 +555,25 @@ const elegidos = () => E.items.filter(sirve).flatMap(p => Array(E.sel.get(p.id) 
 function imprimir() {
   const f = Motor.FORMATOS[E.formato]; E.items.forEach(p => E.sel.has(p.id) || E.sel.set(p.id, 1));
   document.querySelectorAll('#formatos button').forEach(b => b.setAttribute('aria-pressed', b.dataset.f === E.formato)); document.querySelectorAll('#ppum button').forEach(b => b.setAttribute('aria-pressed', b.dataset.p === E.ppum)); $('ppumTxt').textContent = PT[E.ppum];
+  const varios = !f.px && Motor.multiple(E.formato); $('opGuias').hidden = !!f.px; $('guias').disabled = !varios; $('guias').checked = varios && conGuias();
+  $('guiasTxt').textContent = !varios ? 'Este formato usa la hoja completa, no hay nada que cortar.' : conGuias() ? 'Líneas punteadas, cruces en las esquinas y margen de 4 mm para que el corte no toque textos ni precios.' : 'Sin líneas ni margen: los carteles llegan limpios hasta el borde.';
   $('cuales').replaceChildren(...E.items.map(p => { const n = sirve(p) ? E.sel.get(p.id) || 0 : 0, d = document.createElement('div'); d.className = 'linea'; d.innerHTML = '<label><input type="checkbox"><span></span></label><div class="cant"><button aria-label="Menos copias">−</button><b></b><button aria-label="Más copias">+</button></div>'; d.querySelector('span').textContent = `${p.producto || 'Sin nombre'} · ${sirve(p) ? Motor.TEMAS[p.estilo]?.nombre || '' : p.precio ? 'falta el nombre' : 'falta el precio, no se imprime'}`; if (!sirve(p)) d.querySelectorAll('input,button').forEach(x => x.disabled = true); d.querySelector('b').textContent = n; const c = d.querySelector('input'); c.checked = n > 0; const pon = v => { E.sel.set(p.id, Math.max(0, Math.min(99, v))); imprimir(); }; c.onchange = () => pon(c.checked ? 1 : 0); const [a, b] = d.querySelectorAll('button'); a.onclick = () => pon(n - 1); b.onclick = () => pon(n + 1); if (f.px) d.querySelector('.cant').hidden = true; return d; }));
   const l = elegidos(), un = new Set(l).size, hojas = f.px ? un : Math.ceil(l.length / (f.col * f.fil)); $('todos').textContent = l.length ? 'Ninguno' : 'Todos';
   $('descargar').disabled = !l.length; $('descargar').textContent = !l.length ? 'Elige al menos un cartel' : f.px ? (un === 1 ? 'Descargar imagen' : `Descargar ${un} imágenes`) : `Descargar PDF de ${hojas} ${hojas === 1 ? 'hoja' : 'hojas'}`; $('hojaTxt').textContent = f.px ? 'Primera imagen' : 'Primera hoja'; verHoja(l);
 }
+const conGuias = () => E.guias !== false && Motor.multiple(E.formato);
 async function verHoja(l) {
   const cv = $('hoja'), t = cv._t = {}, f = Motor.FORMATOS[E.formato], z = Motor.lienzo(E.formato), [PW, PH] = f.px ? [z.W, z.H] : f.hoja, esc = 900 / PH, n = f.px ? 1 : f.col * f.fil, ls = l.slice(0, n), fo = await Promise.all(ls.map(fotosDe)); if (cv._t !== t) return;
   cv.width = PW * esc; cv.height = PH * esc; const c = cv.getContext('2d'), k = f.px ? 1 : 1 / z.k; c.fillStyle = '#fff'; c.fillRect(0, 0, cv.width, cv.height);
-  ls.forEach((p, i) => Motor.dibujar(c, conQR(p), { vec: E.vec, W: z.W, H: z.H, s: esc * k, x: (i % (f.col || 1)) * z.W, y: Math.floor(i / (f.col || 1)) * z.H, logo: E.logo, fotos: fo[i], ppum: E.ppum }));
+  ls.forEach((p, i) => Motor.dibujar(c, conQR(p), { vec: E.vec, W: z.W, H: z.H, s: esc * k, x: (i % (f.col || 1)) * z.W, y: Math.floor(i / (f.col || 1)) * z.H, logo: E.logo, fotos: fo[i], ppum: E.ppum, margen: !f.px && conGuias() ? Motor.margenCorte(E.formato) : 0 }));
+  if (!f.px && conGuias() && ls.length) Motor.dibujarGuias(c, E.formato, ls.length, esc);
 }
 $('formatos').onclick = e => { const b = e.target.closest('button'); if (b) { E.formato = b.dataset.f; guardarLocal(); imprimir(); } };
+$('guias').onchange = e => { E.guias = e.target.checked; guardarLocal(); imprimir(); };
 $('ppum').onclick = e => { const b = e.target.closest('button'); if (b) { E.ppum = b.dataset.p; guardarLocal(); imprimir(); pintarLista(); } };
 $('todos').onclick = () => { const v = elegidos().length ? 0 : 1; E.items.forEach(p => E.sel.set(p.id, v)); imprimir(); };
 $('descargar').onclick = async () => {
-  const l = elegidos().map((q => p => q.get(p) || q.set(p, conQR(p)).get(p))(new Map())), f = Motor.FORMATOS[E.formato], m = $('impMsg'), op = { formato: E.formato, ppum: E.ppum, logo: E.logo, fotos: fotosDe, vec: E.vec, fuentes: E.fuentes, avance: (a, b) => m.textContent = `Preparando cartel ${a} de ${b}` }; $('descargar').disabled = true;
+  const l = elegidos().map((q => p => q.get(p) || q.set(p, conQR(p)).get(p))(new Map())), f = Motor.FORMATOS[E.formato], m = $('impMsg'), op = { formato: E.formato, ppum: E.ppum, logo: E.logo, fotos: fotosDe, vec: E.vec, fuentes: E.fuentes, guias: !f.px && conGuias(), avance: (a, b) => m.textContent = `Preparando cartel ${a} de ${b}` }; $('descargar').disabled = true;
   try {
     if (!f.px) { const b = await Exportar.pdf(l, op); m.textContent = 'Imprime en Carta, tamaño real o 100 %.'; await entregar(`carteles_dibi_bianco_${E.formato}.pdf`, b); }
     else { const u = [...new Set(l)]; if (u.length === 1) await entregar(nombreArchivo(u[0]), await Exportar.imagen(u[0], op)); else { await Exportar.guion('lib/jszip.min.js'); const z = new JSZip(); for (const [i, p] of u.entries()) { op.avance(i + 1, u.length); z.file(`${i + 1}_${nombreArchivo(p)}`, await Exportar.imagen(p, op)); } await entregar('carteles_whatsapp.zip', await z.generateAsync({ type: 'blob' })); } m.textContent = ''; }
@@ -653,12 +658,12 @@ async function nube() {
 }
 (async () => {
   if (N) E.perfil = await N.entrar();
-  try { const g = JSON.parse(localStorage.getItem('dibi.v1') || '{}'); E.items = Array.isArray(g.items) ? g.items : []; E.borrados = g.borrados || []; if (Motor.FORMATOS[g.formato]) E.formato = g.formato; if (PT[g.medida2]) E.ppum = g.medida2; } catch { }
+  try { const g = JSON.parse(localStorage.getItem('dibi.v1') || '{}'); E.items = Array.isArray(g.items) ? g.items : []; E.borrados = g.borrados || []; if (Motor.FORMATOS[g.formato]) E.formato = g.formato; if (PT[g.medida2]) E.ppum = g.medida2; E.guias = g.guias !== false; } catch { }
   if (!E.items.length) E.items = DEMO.map(d => ({ ...d }));
   const cat = await fotoLocal('catalogo'); if (cat?.l) { E.cat = cat.l; E.catV = cat.v; E.catDesde = cat.desde || ''; E.catLocal = !!cat.pend; E.catPend = new Set(cat.pendientes || (N && !cat.desde ? cat.l.map(clave) : [])); E.catFuera = new Set(cat.fuera || []); }
   try { await Vectores.cargar(); contar(); for (const n of new Set(Object.values(Motor.TEMAS).flatMap(t => t.v || []))) E.vec[n] = await Vectores.imagen(n); } catch { }
   nube();
-  try { [E.fuentes, E.logo] = await Promise.all([Motor.fuentes(), deUrl('img/logo.png?v=2.4.0')]); const b = await fotoLocal('logo'); if (b) { E.logo = await deBlob(b); $('marca').src = E.logo.src; } } catch (e) { estado('Faltó cargar parte de la app. Vuelve a abrirla.'); }
+  try { [E.fuentes, E.logo] = await Promise.all([Motor.fuentes(), deUrl('img/logo.png?v=2.5.0')]); const b = await fotoLocal('logo'); if (b) { E.logo = await deBlob(b); $('marca').src = E.logo.src; } } catch (e) { estado('Faltó cargar parte de la app. Vuelve a abrirla.'); }
   const h = location.hash.slice(1); $('cuenta-b').hidden = false; if (E.perfil) { const c = $('cuenta-t'); c.textContent = E.perfil.nombre.trim().split(/\s+/).slice(0, 2).map(x => x[0].toUpperCase()).join(''); c.hidden = false; $('cuenta-b').querySelector('svg').style.display = 'none'; $('cuenta-b').setAttribute('aria-label', `Cuenta de ${E.perfil.nombre} y administración`); } ir(h === 'imprimir' ? 'Imprimir' : h === 'agregar' ? 'Agregar' : 'Lista'); window.APP = E;
 })();
 }

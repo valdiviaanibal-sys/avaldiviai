@@ -25,7 +25,7 @@ const Motor = (() => {
   }
   function radial(c, x, y, r0, r1, ...p) {
     const g = c.createRadialGradient(x, y, r0, x, y, r1);
-    p.forEach((v, i) => g.addColorStop(i / (p.length - 1), v));
+    p.forEach((v, i) => Array.isArray(v) ? g.addColorStop(v[0], v[1]) : g.addColorStop(i / (p.length - 1), v));
     return g;
   }
   function poli(c, pts) { c.beginPath(); pts.forEach((p, i) => i ? c.lineTo(...p) : c.moveTo(...p)); c.closePath(); }
@@ -150,44 +150,14 @@ const Motor = (() => {
   const mezcla = (h, g, k) => { const u = i => parseInt(h.slice(i, i + 2), 16), v = i => parseInt(g.slice(i, i + 2), 16); return '#' + [1, 3, 5].map(i => Math.round(u(i) + (v(i) - u(i)) * k).toString(16).padStart(2, '0')).join(''); };
 
   // ---------------------------------------------------------------- fondo
-  /* Rayos con penumbra: dos pasadas de distinto ancho para que el borde no sea duro. */
-  function rayosSuaves(c, x, y, col, largo) {
-    const cero = col.replace(/[\d.]+\)$/, '0)'), r = azar(29);
-    for (const [n, k, al] of [[16, .165, .5], [16, .125, .6], [31, .05, .3]]) {
-      c.globalAlpha = al; c.fillStyle = radial(c, x, y, 0, largo * .72, col, cero);
-      for (let i = 0; i < n; i++) {
-        const m = .12 + (i + .5) * TAU / n + (n > 20 ? (r() - .5) * .16 : 0), d = k * (n > 20 ? .4 + r() * .8 : 1) * (16 / n) * .65;
-        poli(c, [[x, y], [x + largo * Math.cos(m - d), y + largo * Math.sin(m - d)], [x + largo * Math.cos(m + d), y + largo * Math.sin(m + d)]]); c.fill();
-      }
-    }
-    c.globalAlpha = 1;
+  /* Haz de foco: muchas pasadas finas, de ancha a angosta, para que el borde se funda. (x, y) es el foco y (dx, dy) hacia donde apunta. */
+  function haz(c, x, y, dx, dy, abre, col, fuerza) {
+    const largo = Math.hypot(dx - x, dy - y) * 1.25, a = Math.atan2(dy - y, dx - x), cero = col.replace(/[\d.]+\)$/, '0)');
+    c.save(); c.fillStyle = radial(c, x, y, 0, largo, col, col, cero);
+    for (let i = 0; i < 22; i++) { c.globalAlpha = fuerza * .3; const m = abre * (1 - i / 23); poli(c, [[x, y], [x + largo * 1.1 * Math.cos(a - m), y + largo * 1.1 * Math.sin(a - m)], [x + largo * 1.1 * Math.cos(a + m), y + largo * 1.1 * Math.sin(a + m)]]); c.fill(); }
+    c.restore();
   }
   const CAPAS = {
-    haces(c, W, H) {
-      for (let i = 0; i < 5; i++) {
-        const x = W * (.35 + i * .17); c.fillStyle = lineal(c, 0, 0, 0, H, 'rgba(255,255,255,.13)', 'rgba(255,255,255,0)');
-        poli(c, [[x, 0], [x + 38 + i * 9, 0], [x - H * .55 + 38 + i * 9, H], [x - H * .55, H]]); c.fill();
-      }
-    },
-    ondaDorada(c, W, H) {
-      for (const [d, g, a] of [[0, 3.4, 1], [9, 1.2, .7]]) { c.globalAlpha = a; c.strokeStyle = lineal(c, 0, 0, W, 0, '#8A5A00', '#FFF3B0', '#FDC500', '#FFF3B0', '#8A5A00'); c.lineWidth = g;
-        c.beginPath(); c.moveTo(-5, H * .93 - d); c.bezierCurveTo(W * .3, H * .80 - d, W * .42, H * .99 - d, W + 5, H * .89 + 30 - d); c.stroke(); } c.globalAlpha = 1;
-    },
-    rejilla(c, W, H, g, T) {
-      const y = g.base - 26; c.save(); c.beginPath(); c.rect(0, y, W, H - y); c.clip();
-      c.fillStyle = lineal(c, 0, y, 0, H, rgba(T.acento, .20), rgba(T.acento, 0)); c.fillRect(0, y, W, H - y);
-      c.strokeStyle = rgba(T.acento, .42); c.lineWidth = .8; c.beginPath();
-      for (let i = -26; i <= 26; i++) { c.moveTo(g.px + i * 13, y); c.lineTo(g.px + i * 74, H + 30); }
-      for (let i = 0, k = y; i < 12; i++) { k += 2.2 + i * i * .85; c.moveTo(0, k); c.lineTo(W, k); }
-      c.stroke(); c.restore();
-      c.fillStyle = lineal(c, 0, 0, W, 0, rgba(T.acento, .1), rgba(T.acento, .95), rgba(T.acento, .1)); c.fillRect(0, y - .8, W, 1.6);
-    },
-    aro(c, W, H, g, T) {
-      const r = Math.min(g.pw, g.ph); c.save(); c.strokeStyle = rgba(T.acento, .9); c.lineWidth = 2.4; sombra(c, T.acento, 14);
-      c.beginPath(); c.arc(g.px, g.py, r * .52, 0, TAU); c.stroke(); c.stroke(); sinSombra(c);
-      c.strokeStyle = 'rgba(255,255,255,.75)'; c.lineWidth = .8; c.beginPath(); c.arc(g.px, g.py, r * .52, 0, TAU); c.stroke();
-      for (const [a, b] of [[-.6, 1.3], [2.4, 4.1]]) { c.beginPath(); c.arc(g.px, g.py, r * .575, a, b); c.stroke(); } c.restore();
-    },
     circuito(c, W, H, g, T) {
       const r = azar(17); c.save(); c.lineWidth = 1.1;
       for (let i = 0; i < 15; i++) {
@@ -244,18 +214,25 @@ const Motor = (() => {
       for (let i = 0; i < 80; i++) { c.save(); c.translate(r() * W, r() * H); c.rotate(r() * TAU); c.fillStyle = col[i % 4]; c.globalAlpha = .75; const e = .7 + r() * .8; c.scale(e, e * (.4 + r() * .6)); c.fillRect(-3.4, -1.5, 6.8, 3); c.restore(); }
     }
   };
-  /* Capas, de atrás hacia adelante: degradado, luz, rayos, efectos, semitono, viñeta, luz del producto e ilustraciones. */
+  /* Estudio fotográfico: pared iluminada, dos focos en las esquinas de arriba y un suelo continuo, sin línea de horizonte ni tarimas.
+     El degradado cubre todo el cartel en cualquier proporción (equivale a preserveAspectRatio="xMidYMid slice"). */
   function fondo(c, W, H, g, T, vec, zona) {
-    const D = Math.max(W, H), [f0, f1, f2] = T.fondo;
-    c.fillStyle = (() => { const q = c.createRadialGradient(g.px, g.py, 0, g.px, g.py, D * .98); [[0, f0], [.16, mezcla(f0, f1, .38)], [.42, f1], [.72, mezcla(f1, f2, .6)], [1, f2]].forEach(s => q.addColorStop(...s)); return q; })(); c.fillRect(0, 0, W, H);
-    c.fillStyle = radial(c, W * .86, -H * .12, 0, D * .62, rgba(mezcla(f0, f1, .35), T.oscuro ? .34 : .4), rgba(f1, 0)); c.fillRect(0, 0, W, H);
-    rayosSuaves(c, g.px, g.py, T.rayos, D * 1.5);
+    const D = Math.max(W, H), [f0, f1, f2] = T.fondo, k = T.oscuro, suelo = g.base + 5, y0 = suelo - Math.min(92, g.ph * .42), luz = mezcla(f0, '#FFFFFF', k ? .22 : .62);
+    c.fillStyle = f1; c.fillRect(0, 0, W, H);
+    const cx = g.px + (W / 2 - g.px) * .25; c.save(); c.translate(cx, g.py); c.scale(1.12, 1);                  // pared
+    c.fillStyle = radial(c, 0, 0, 0, D * .92, [0, f0], [.2, mezcla(f0, f1, .5)], [.45, f1], [.74, mezcla(f1, f2, .62)], [1, f2]); c.fillRect(-W * 2, -H * 2, W * 4, H * 4); c.restore();
+    const q = T.rayos, fz = k ? .42 : .30;                                                                     // focos
+    haz(c, -W * .05, -H * .10, g.px + g.pw * .30, suelo, .25, q, fz); haz(c, W * 1.05, -H * .10, g.px + g.pw * .1, suelo, .21, q, fz); haz(c, W * 1.02, -H * .14, W * .78, H, .17, q, fz * .7);
     T.capas.forEach(n => CAPAS[n] && CAPAS[n](c, W, H, g, T));
-    const m = Math.min(W, H); trama(c, W, H, W, H, m * .98, T.trama, 7.4, 3.7); trama(c, W, H, 0, 0, m * .55, T.trama, 7.4, 3.2);
-    if (zona) { c.save(); c.translate(zona[0] + zona[2] / 2, zona[1] + zona[3] / 2); c.scale(zona[2] * .72, zona[3] * .62); c.fillStyle = radial(c, 0, 0, 0, 1, rgba(T.oscuro ? f2 : f0, T.oscuro ? .30 : .30), rgba(T.oscuro ? f2 : f0, T.oscuro ? .16 : .15), rgba(T.oscuro ? f2 : f0, 0)); c.beginPath(); c.arc(0, 0, 1, 0, TAU); c.fill(); c.restore(); }
-    c.save(); c.translate(W / 2, H / 2); c.scale(W / 2, H / 2); const q = c.createRadialGradient(0, 0, 0, 0, 0, 1.42), vi = T.vineta || (T.oscuro ? rgba(mezcla(f2, '#000000', .42), .70) : rgba(mezcla(f2, T.profundo, .16), .66)), v0 = vi.replace(/[\d.]+\)$/, '0)');
-    q.addColorStop(0, v0); q.addColorStop(.56, v0); q.addColorStop(1, vi); c.fillStyle = q; c.fillRect(-1, -1, 2, 2); c.restore();
-    c.fillStyle = radial(c, g.px, g.py, 0, Math.min(g.pw, g.ph) * .78, rgba(mezcla(f0, '#FFFFFF', .7), .78), rgba(mezcla(f0, '#FFFFFF', .3), .24), rgba(f0, 0)); c.fillRect(0, 0, W, H);
+    if (!T.capas.includes('olas')) {                                                                           // suelo: la pared se curva y recibe la luz
+      c.fillStyle = lineal(c, 0, y0, 0, H, [0, rgba(f2, 0)], [.30, rgba(mezcla(f1, f2, .55), k ? .34 : .30)], [.52, rgba(mezcla(f1, f0, .35), .42)], [1, rgba(mezcla(f1, f2, .8), .92)]); c.fillRect(0, y0, W, H - y0);
+      c.save(); c.translate(g.px + g.pw * .12, suelo + 2); c.scale(W * .62, Math.min(58, H - y0)); c.fillStyle = radial(c, 0, 0, 0, 1, rgba(luz, k ? .50 : .62), rgba(luz, k ? .17 : .24), rgba(luz, 0)); c.beginPath(); c.arc(0, 0, 1, 0, TAU); c.fill(); c.restore();
+    }
+    const m = Math.min(W, H); trama(c, W, H, W, H, m * .86, T.trama, 7.4, 3.3); trama(c, W, H, 0, 0, m * .55, T.trama, 7.4, 3);
+    if (zona) { const z = k ? f2 : f0; c.save(); c.translate(zona[0] + zona[2] / 2, zona[1] + zona[3] / 2); c.scale(zona[2] * .72, zona[3] * .62); c.fillStyle = radial(c, 0, 0, 0, 1, rgba(z, .30), rgba(z, .16), rgba(z, 0)); c.beginPath(); c.arc(0, 0, 1, 0, TAU); c.fill(); c.restore(); }
+    const vi = T.vineta || (k ? rgba(mezcla(f2, '#000000', .42), .62) : rgba(mezcla(f2, T.profundo, .16), .5)), v0 = vi.replace(/[\d.]+\)$/, '0)');
+    c.save(); c.translate(W / 2, H / 2); c.scale(W / 2, H / 2); c.fillStyle = radial(c, 0, 0, 0, 1.42, [0, v0], [.6, v0], [1, vi]); c.fillRect(-1, -1, 2, 2); c.restore();
+    c.fillStyle = radial(c, g.px, g.py, 0, Math.min(g.pw, g.ph) * .85, rgba(luz, .62), rgba(luz, .2), rgba(luz, 0)); c.fillRect(0, 0, W, H);      // contraluz del producto
     ilustraciones(c, W, H, g, T, vec);
   }
   function ilustraciones(c, W, H, g, T, vec) {
@@ -277,39 +254,6 @@ const Motor = (() => {
     c.fillStyle = lineal(c, 0, -h / 2, 0, h / 2, 'rgba(255,255,255,.22)', 'rgba(255,255,255,0)', 'rgba(0,0,0,.18)'); c.fillRect(-l / 2, -h / 2, l, h); c.restore();
   }
 
-  // ---------------------------------------------------------------- podio
-  /* Dos discos de metal torneado. metal: [brillo, claro, medio, oscuro]. Devuelve la elipse donde se apoya el producto. */
-  function podio(c, T, x, y, r) {
-    const PLANO = Math.min(.165, 23 / r);                 // perspectiva: más plana en podios anchos, para no invadir el texto de abajo
-    const [m0, m1, m2, m3] = T.metal, luz = T.oscuro ? T.acento : '#FFFFFF', R = r, r1 = r * .885, h1 = 9, h2 = 7, y2 = y + h1 + (R - r1) * PLANO * .9;
-    const elip = (yy, q, a = 0, b = TAU) => c.ellipse(x, yy, q, q * PLANO, 0, a, b);
-    c.save();
-    c.save(); c.translate(x, y2 + h2 + 3); c.scale(1, PLANO * 1.25);                                       // sombra del podio en el piso
-    c.fillStyle = radial(c, 0, 0, R * .5, R * 1.22, 'rgba(0,0,0,.72)', 'rgba(0,0,0,.34)', 'rgba(0,0,0,0)'); c.beginPath(); c.arc(0, 0, R * 1.22, 0, TAU); c.fill(); c.restore();
-    const disco = (yy, q, h) => {
-      const canto = () => { c.beginPath(); elip(yy + h, q, 0, Math.PI); c.lineTo(x - q, yy); c.ellipse(x, yy, q, q * PLANO, 0, Math.PI, 0, true); c.closePath(); };
-      c.fillStyle = lineal(c, x - q, 0, x + q, 0, [0, m3], [.05, m2], [.13, m1], [.22, m0], [.30, m1], [.46, m2], [.58, m3], [.70, m2], [.80, m1], [.86, m0], [.92, m1], [1, m3]); canto(); c.fill();
-      c.fillStyle = lineal(c, 0, yy, 0, yy + h + q * PLANO, 'rgba(255,255,255,.28)', 'rgba(255,255,255,0)', 'rgba(0,0,0,.34)'); canto(); c.fill();
-      c.fillStyle = m2; c.beginPath(); elip(yy, q); c.fill();                                                // tapa torneada
-      if (c.createConicGradient) {
-        c.save(); c.translate(x, yy); c.scale(1, PLANO); const g = c.createConicGradient(-.5, 0, 0);
-        [[0, m1], [.06, m0], [.13, m1], [.26, m2], [.36, m1], [.45, m0], [.53, m1], [.68, m2], [.80, m1], [.9, m2], [1, m1]].forEach(s => g.addColorStop(...s));
-        c.fillStyle = g; c.beginPath(); c.arc(0, 0, q, 0, TAU); c.fill();
-        c.strokeStyle = 'rgba(255,255,255,.12)'; c.lineWidth = .7; for (let k = .3; k < .98; k += .085) { c.beginPath(); c.arc(0, 0, q * k, 0, TAU); c.stroke(); } c.restore();
-      }
-      c.strokeStyle = lineal(c, x - q, 0, x + q, 0, [0, m1], [.16, '#FFFFFF'], [.36, rgba(m0, .85)], [.55, rgba(m1, .45)], [.78, '#FFFFFF'], [1, m1]); c.lineWidth = 1.5; c.beginPath(); elip(yy, q - .7); c.stroke();
-      c.strokeStyle = 'rgba(0,0,0,.38)'; c.lineWidth = .8; c.beginPath(); c.ellipse(x, yy + h - .4, q, q * PLANO, 0, .04, Math.PI - .04); c.stroke();
-    };
-    disco(y2, R, h2);
-    c.save(); c.beginPath(); elip(y2, R); c.clip(); c.translate(x, y + h1); c.scale(1, PLANO);              // oclusión y aro de luz entre discos
-    c.fillStyle = radial(c, 0, 0, r1 * .9, r1 * 1.1, 'rgba(0,0,0,.62)', 'rgba(0,0,0,0)'); c.beginPath(); c.arc(0, 0, r1 * 1.1, 0, TAU); c.fill(); c.restore();
-    sombra(c, luz, 9); c.strokeStyle = rgba(luz, .95); c.lineWidth = 1.7; c.beginPath(); c.ellipse(x, y + h1 + 1.3, r1 + .6, r1 * PLANO + .6, 0, .02, Math.PI - .02); c.stroke(); c.stroke(); sinSombra(c);
-    disco(y, r1, h1);
-    c.save(); c.translate(x, y); c.scale(1, PLANO); c.fillStyle = radial(c, -r1 * .1, -r1 * .2, 0, r1 * .95, 'rgba(255,255,255,.55)', 'rgba(255,255,255,.12)', 'rgba(255,255,255,0)'); c.beginPath(); c.arc(0, 0, r1, 0, TAU); c.fill(); c.restore();
-    c.restore();
-    return { x, y, rx: r1, ry: r1 * PLANO };
-  }
-
   // ---------------------------------------------------------------- productos
   /* Huella: dónde termina de verdad el envase dentro de la foto y qué ancho apoya. Silueta: versión negra y chica para proyectar sombra. */
   const huellas = new WeakMap();
@@ -325,7 +269,7 @@ const Motor = (() => {
       let a = w, z = -1; for (let j = Math.max(0, b - Math.round(h * .05)); j <= b; j++) for (let i = 0; i < w; i++) if (lleno(i, j)) { a = Math.min(a, i); z = Math.max(z, i); }
       if (z >= a) r = { x0: a / w, x1: (z + 1) / w, vacio: (h - 1 - b) / h, sil: k };
     } catch { }                                            // foto de otro sitio sin permiso de lectura: se usa el ancho completo
-    x.globalCompositeOperation = 'source-in'; x.fillStyle = '#000'; x.fillRect(0, 0, w, h); huellas.set(img, r); return r;
+    x.globalCompositeOperation = 'source-in'; x.fillStyle = lineal(x, 0, 0, 0, h, [0, 'rgba(0,0,0,0)'], [.35, 'rgba(0,0,0,.35)'], [1, '#000']); x.fillRect(0, 0, w, h); huellas.set(img, r); return r;
   }
   function productos(c, T, fotos, p, g) {
     const { px, pw, ph, base } = g;
@@ -335,20 +279,18 @@ const Motor = (() => {
     const lista = n === 1 ? [fotos[0]] : n === 2 ? [fotos[1] || fotos[0], fotos[0]] : [fotos[0], fotos[0], fotos[0]];
     const a = Math.max(...lista.map(f => f.width / f.height)), zoom = (p.zoom || 100) / 100;
     const f = n === 1 ? 1.12 : n === 2 ? 1.80 : 2.15;       // ancho total del grupo para una altura h
-    const h = Math.min(ph - 14, (pw - 10) / (a * f)) * zoom, r = Math.min(pw * .53, Math.max(74, a * f * h * .58 + 14)), w = a * h;
-    const tapa = podio(c, T, px, base, r);
-    const sitio = n === 1 ? [[lista[0], px, 1, 0]] : n === 2 ? [[lista[0], px + w * .42, .95, .045], [lista[1], px - w * .38, 1, -.035]] : [[lista[0], px - w * .58, .88, -.07], [lista[1], px + w * .58, .88, .07], [lista[2], px, 1, 0]];
-    const PISO = base + 5, tomas = sitio.map(([img, x, esc, giro]) => { const q = img.recortada || img.vector ? huella(img) : { x0: 0, x1: 1, vacio: 0, sil: huella(img).sil }, hh = h * esc, ww = hh * img.width / img.height; return { img, x, giro, hh, ww, q, baja: hh * q.vacio, cx: ((q.x0 + q.x1) / 2 - .5) * ww, an: (q.x1 - q.x0) * ww }; });
-    c.save(); c.imageSmoothingQuality = 'high'; c.beginPath(); c.ellipse(tapa.x, tapa.y, tapa.rx, tapa.ry, 0, 0, TAU); c.clip();
-    for (const t of tomas) {                                // reflejo sobre el metal y sombra proyectada, solo dentro de la tapa
-      c.save(); c.globalAlpha = .26; c.translate(t.x, PISO); c.scale(1, -.6); c.rotate(-t.giro); c.drawImage(t.img, -t.ww / 2, -t.hh + t.baja, t.ww, t.hh); c.restore();
-      c.save(); c.globalAlpha = .42; c.translate(t.x, PISO); c.transform(1, 0, -.95, .26, 0, 0); c.drawImage(t.q.sil, -t.ww / 2, -t.hh + t.baja, t.ww, t.hh); c.restore();
+    const h = Math.min(ph - 14, (pw - 10) / (a * f)) * zoom, w = a * h;
+    const sitio = n === 1 ? [[lista[0], px, 1, 0]] : n === 2 ? [[lista[0], px + w * .42, .94, -5], [lista[1], px - w * .38, 1, 0]] : [[lista[0], px - w * .58, .88, -6], [lista[1], px + w * .58, .88, -6], [lista[2], px, 1, 0]];
+    const PISO = base + 5, tomas = sitio.map(([img, x, esc, atras]) => { const q = img.recortada || img.vector ? huella(img) : { x0: 0, x1: 1, vacio: 0, sil: huella(img).sil }, hh = h * esc, ww = hh * img.width / img.height; return { img, x, y: PISO + atras, hh, ww, q, baja: hh * q.vacio, cx: ((q.x0 + q.x1) / 2 - .5) * ww, an: (q.x1 - q.x0) * ww }; });
+    c.save(); c.imageSmoothingQuality = 'high';
+    for (const t of tomas) for (const [al, incl, alto] of [[.20, -.46, .20], [.20, -.36, .15], [.16, -.28, .10]]) {                     // sombra proyectada: se tiende hacia atrás sobre el suelo
+      c.save(); c.globalAlpha = al; c.translate(t.x, t.y); c.transform(1, 0, incl, alto, 0, 0); c.drawImage(t.q.sil, -t.ww / 2, -t.hh + t.baja, t.ww, t.hh); c.restore();
     }
     c.restore();
     for (const t of tomas) {
-      c.save(); c.translate(t.x, PISO); c.rotate(t.giro);
-      for (const [ex, ey, al, sy] of [[.86, 13, .30, 3], [.62, 6.5, .52, 1.2], [.50, 2.6, .85, .2]]) {           // contacto: ambiente, media y línea de apoyo
-        const u = Math.max(8, t.an * ex); c.save(); c.translate(t.cx + sy, sy); c.scale(u, ey); c.fillStyle = radial(c, 0, 0, 0, 1, `rgba(0,0,0,${al})`, `rgba(0,0,0,${al * .62})`, 'rgba(0,0,0,0)'); c.beginPath(); c.arc(0, 0, 1, 0, TAU); c.fill(); c.restore();
+      c.save(); c.translate(t.x, t.y);
+      for (const [ex, ey, al, sx, sy] of [[.84, 18, .40, 4, 2.5], [.64, 10, .62, 2, 1.8], [.545, 4.6, .95, 0, .8]]) {       // elipses de contacto: ambiente, media y línea de apoyo
+        const u = Math.max(8, t.an * ex); c.save(); c.translate(t.cx + sx, sy); c.scale(u, ey); c.fillStyle = radial(c, 0, 0, 0, 1, [0, `rgba(0,0,0,${al})`], [.6, `rgba(0,0,0,${al * .72})`], [.85, `rgba(0,0,0,${al * .22})`], [1, 'rgba(0,0,0,0)']); c.beginPath(); c.arc(0, 0, 1, 0, TAU); c.fill(); c.restore();
       }
       const dibuja = () => c.drawImage(t.img, -t.ww / 2, -t.hh + t.baja, t.ww, t.hh);
       c.imageSmoothingQuality = 'high';
@@ -374,15 +316,15 @@ const Motor = (() => {
     c.save(); c.translate(3.4 * g, 4.6 * g); sombra(c, 'rgba(0,0,0,.5)', 9, 2, 5); c.fillStyle = c.strokeStyle = 'rgba(0,0,0,.62)'; c.lineWidth = 9 * g; via(); c.stroke(); sinSombra(c); via(); c.fill(); c.restore();
     c.strokeStyle = P.borde; c.lineWidth = 9 * g; via(); c.stroke(); c.strokeStyle = P.filete; c.lineWidth = 4.4 * g; via(); c.stroke();
     c.fillStyle = lineal(c, 0, -b, 0, b, ...P.cara); via(); c.fill();
-    c.save(); via(); c.clip(); c.fillStyle = lineal(c, 0, -b, 0, b * .1, 'rgba(255,255,255,.46)', 'rgba(255,255,255,.08)'); c.beginPath(); c.ellipse(0, -b * 1.02, 400, b * .98, 0, 0, TAU); c.fill();
+    c.save(); via(); c.clip(); c.fillStyle = lineal(c, 0, -b, 0, b * .1, 'rgba(255,255,255,.26)', 'rgba(255,255,255,.05)'); c.beginPath(); c.ellipse(0, -b * 1.02, 400, b * .98, 0, 0, TAU); c.fill();
     c.fillStyle = lineal(c, 0, b * .35, 0, b, 'rgba(0,0,0,0)', 'rgba(0,0,0,.22)'); c.fillRect(-400, 0, 800, b * 1.3); c.restore(); c.restore();
   }
   /* Letra de etiqueta: volumen duro, contorno, degradado y brillo en la mitad superior. y = línea base. */
   function rotulo(c, s, x, y, f, t, P, estira = 1) {
     const k = alto(c, f) * t; c.save(); c.translate(x, y); c.scale(estira, 1); fuente(c, f, t); c.textAlign = 'center'; c.textBaseline = 'alphabetic'; c.lineJoin = 'round';
-    const g = Math.max(1.6, t * .11), d = Math.max(1.4, t * .075); c.strokeStyle = P.linea; c.lineWidth = g; for (let q = d; q > 0; q -= .6) c.strokeText(s, q * .75, q); c.strokeText(s, 0, 0);
+    const g = Math.max(2.6, t * .15), d = Math.max(1.8, t * .085); c.strokeStyle = P.linea; c.lineWidth = g; for (let q = d; q > 0; q -= .6) c.strokeText(s, q * .75, q); c.strokeText(s, 0, 0);
     c.fillStyle = lineal(c, 0, -k, 0, 0, ...P.tinta); c.fillText(s, 0, 0);
-    c.fillStyle = lineal(c, 0, -k, 0, 0, [0, 'rgba(255,255,255,.55)'], [.44, 'rgba(255,255,255,.16)'], [.45, 'rgba(255,255,255,0)'], [1, 'rgba(255,255,255,0)']); c.fillText(s, 0, 0); c.restore();
+    c.fillStyle = lineal(c, 0, -k, 0, 0, [0, 'rgba(255,255,255,.30)'], [.44, 'rgba(255,255,255,.10)'], [.45, 'rgba(255,255,255,0)'], [1, 'rgba(255,255,255,0)']); c.fillText(s, 0, 0); c.restore();
   }
   function lineas(c, l, f, an, al, P, tope = 60, llena = .8) {
     const q = alto(c, f), hh = al / l.length;
@@ -471,7 +413,7 @@ const Motor = (() => {
     if (calcos.has(logo)) return calcos.get(logo);
     const w = Math.min(1000, logo.width), k = w / logo.width, h = Math.round(logo.height * k), m = Math.round(w * .043), a = document.createElement('canvas');
     a.width = w + m * 2; a.height = h + m * 2; const x = a.getContext('2d');
-    for (let r = m - 2; r > 0; r -= m / 4) for (let i = 0; i < 72; i++) x.drawImage(logo, m + r * Math.cos(i * TAU / 72), m + r * Math.sin(i * TAU / 72), w, h);
+    for (let r = m - 2, n = 220; r > 0; r -= m / 4, n = 60) for (let i = 0; i < n; i++) x.drawImage(logo, m + r * Math.cos(i * TAU / n), m + r * Math.sin(i * TAU / n), w, h);
     x.globalCompositeOperation = 'source-in'; x.fillStyle = '#fff'; x.fillRect(0, 0, a.width, a.height);
     const o = { img: a, m: m / w }; calcos.set(logo, o); return o;
   }
@@ -495,7 +437,7 @@ const Motor = (() => {
     cada(q => {
       const a = alto(c, F.precio) * q.t, y0 = q.y - a, V = (...p) => lineal(c, 0, y0, 0, q.y, ...p);
       c.fillStyle = V(...e.cara); c.fillText(q.s, q.x, q.y);
-      c.fillStyle = V([0, 'rgba(255,255,255,.50)'], [.43, 'rgba(255,255,255,.14)'], [.44, 'rgba(255,255,255,0)'], [1, 'rgba(255,255,255,0)']); c.fillText(q.s, q.x, q.y);     // reflejo
+      c.fillStyle = V([0, 'rgba(255,255,255,.20)'], [.43, 'rgba(255,255,255,.07)'], [.44, 'rgba(255,255,255,0)'], [1, 'rgba(255,255,255,0)']); c.fillText(q.s, q.x, q.y);     // reflejo
       c.fillStyle = V([0, 'rgba(0,0,0,0)'], [.72, 'rgba(0,0,0,0)'], [1, 'rgba(0,0,0,.07)']); c.fillText(q.s, q.x, q.y);
       c.strokeStyle = V([0, 'rgba(255,255,255,.95)'], [.35, 'rgba(255,255,255,.25)'], [.6, 'rgba(255,255,255,0)'], [1, 'rgba(255,255,255,0)']); c.lineWidth = Math.max(.6, a * .013); c.strokeText(q.s, q.x, q.y);   // canto iluminado
     });
@@ -588,6 +530,7 @@ const Motor = (() => {
   /* W, H en puntos de diseño: horizontales miden 396 de alto, verticales 396 de ancho. */
   function dibujar(c, p, o) {
     const { W, H } = o, vertical = H > W, tema = TEMAS[p.estilo] ? p.estilo : 'OFERTA', T = TEMAS[tema];
+    const mar = o.margen || 0, z = Math.min(1 - 2 * mar / W, 1 - 2 * mar / H), dx = W * (1 - z) / 2, dy = H * (1 - z) / 2;      // margen de seguridad: el fondo sangra hasta el corte y el contenido se recoge
     S = o.s; o.trazos = null;
     c.save(); c.setTransform(S, 0, 0, S, (o.x || 0) * S, (o.y || 0) * S); c.beginPath(); c.rect(0, 0, W, H); c.clip();
     const M = 18, pie = 24, legal = vigencia(p), cod = p.codigo ? 'Cód. ' + p.codigo : '';
@@ -610,15 +553,16 @@ const Motor = (() => {
         col = { x: M, w: W - 2 * M, nombre: [y0 - 94, 56], pildora: y0 - 32, precio: [y0, bajo - 9], qr: [W - M - 52, alt + 26, 52] };
       }
     }
-    g.py = g.base - g.ph * .5;
+    const base0 = g.base; g.base += 14; g.ph += 14; g.py = g.base - g.ph * .5;          // sin tarima, el producto baja hasta el suelo
     const nx = col.nx || col.x, nw = col.nw || col.w;
-    fondo(c, W, H, g, T, o.vec, [nx, col.nombre[0], nw, H - pie - col.nombre[0]]);
+    fondo(c, W, H, { px: dx + g.px * z, py: dy + g.py * z, base: dy + g.base * z, pw: g.pw * z, ph: g.ph * z }, T, o.vec, [dx + nx * z, dy + col.nombre[0] * z, nw * z, (H - pie - col.nombre[0]) * z]);
+    if (mar) { c.translate(dx, dy); c.scale(z, z); S = o.s * z; }
     productos(c, T, o.fotos, p, g);
     c.save(); c.translate(sello[0] + sello[2] / 2, sello[1] + sello[3] / 2);
     c.textBaseline = 'alphabetic'; const st = (p.sello || T.sello).toUpperCase().trim() || T.sello; (FORMAS[T.forma] || FORMAS.chapa)(c, sello[2], sello[3], st, T); c.restore();
     logotipo(c, tema, o.logo, ...logo, o);
     const chico = col.nx || !vertical;
-    insigniaAhorro(c, tema, p, chico ? g.px + g.pw / 2 - 24 : W - M - 40, chico ? g.base - g.ph + 24 : g.base - 20, chico ? 32 : 40);
+    insigniaAhorro(c, tema, p, chico ? g.px + g.pw / 2 - 24 : W - M - 40, chico ? g.base - g.ph + 24 : base0 - 20, chico ? 32 : 40);
     // nombre
     const nom = ajustar(c, (p.producto || 'Nombre del producto').toUpperCase(), F.nombre, nw, col.nombre[1], 38, col.nx ? 5 : 3), kn = alto(c, F.nombre);
     const tot = kn * nom.t + (nom.l.length - 1) * nom.t * 1.04;
@@ -632,13 +576,14 @@ const Motor = (() => {
     medidas = bloquePrecio(c, tema, p, col.x, col.precio[0], col.w, col.precio[1], o);
     if (p.qr) codigoQR(c, o, p.qr, ...col.qr);
     // pie: vigencia, stock y código
-    c.fillStyle = T.pie[0]; c.fillRect(0, H - pie, W, pie); c.fillStyle = 'rgba(255,255,255,.35)'; c.fillRect(0, H - pie, W, .9);
+    c.fillStyle = T.pie[0]; c.fillRect(-dx / z, H - pie, W / z, pie + dy / z + 1); c.fillStyle = 'rgba(255,255,255,.35)'; c.fillRect(-dx / z, H - pie, W / z, .9);
     const tc = 9.5, cw = cod ? ancho(c, cod, F.chica, tc) : 0;
     if (cod) plano(c, o, cod, W - M, H - pie + 13.6, F.chica, tc, T.pie[1], 'right');
     if (legal) plano(c, o, legal, M, H - pie + 13.6, F.chica, Math.min(11, (W - 2 * M - cw - 14) / ancho(c, legal, F.chica, 1)), T.pie[1]);
     if (!o.textos) (o.trazos || []).forEach(r => { c.fillStyle = r[4]; c.fillRect(r[0], r[1], r[2] + .04, r[3] + .04); });
     c.restore();
-    return { ...medidas, nombre: nom.t };
+    if (mar && o.textos) { o.textos.forEach(t => { t.x = dx + t.x * z; t.y = dy + t.y * z; t.t *= z; }); (o.trazos || []).forEach(r => { r[0] = dx + r[0] * z; r[1] = dy + r[1] * z; r[2] *= z; r[3] *= z; }); }
+    return { ...medidas, nombre: nom.t, escala: z };
   }
 
   const FORMATOS = {
@@ -662,6 +607,20 @@ const Motor = (() => {
     }));
     return bin;
   }
-  return { dibujar, TEMAS, FORMATOS, lienzo, fuentes, leerPrecio, leerFormato, ppum, ahorro, vigencia, pesos, util: { ajustar, ancho, alto, plano, redondo, lineal, radial, sombra, sinSombra, trama, rayos, estrella, F, escala: v => S = v } };
+  /* Guías de corte. El margen deja todo texto a 12 pt (4,2 mm) o más del borde; las guías son trazos en puntos de la hoja,
+     iguales para la vista previa y para el PDF. Las cruces van sobre la línea de corte para que no quede marca en el cartel. */
+  const multiple = f => (FORMATOS[f].col || 1) * (FORMATOS[f].fil || 1) > 1;
+  const margenCorte = f => multiple(f) ? Math.max(0, 12 * lienzo(f).k - 10) : 0;
+  function guias(f, n) {
+    const { hoja: [PW, PH], col: C, fil: L } = FORMATOS[f], cw = PW / C, ch = PH / L, hay = (i, j) => i >= 0 && j >= 0 && i < C && j < L && j * C + i < n, corte = [], marca = [];
+    for (let j = 1; j < L; j++) for (let i = 0; i < C; i++) if (hay(i, j - 1) || hay(i, j)) corte.push([i * cw, j * ch, (i + 1) * cw, j * ch]);
+    for (let i = 1; i < C; i++) for (let j = 0; j < L; j++) if (hay(i - 1, j) || hay(i, j)) corte.push([i * cw, j * ch, i * cw, (j + 1) * ch]);
+    const b = 8, e = 26, m = new Set();
+    for (const [x1, y1, x2, y2] of corte) for (const [x, y, s] of [[x1, y1, 1], [x2, y2, -1]]) { const l = (x === 0 || y === 0 || x > PW - .1 || y > PH - .1) ? e : b; m.add([x, y, x + (x1 === x2 ? 0 : s * l), y + (x1 === x2 ? s * l : 0)].join()); }
+    m.forEach(q => marca.push(q.split(',').map(Number)));
+    return [...corte.map(q => ({ q, w: .75, c: '#FFFFFF' })), ...corte.map(q => ({ q, w: .75, c: '#000000', dash: [4, 3] })), ...marca.map(q => ({ q, w: 2, c: '#FFFFFF' })), ...marca.map(q => ({ q, w: .9, c: '#000000' }))];
+  }
+  function dibujarGuias(c, f, n, esc) { c.save(); c.setTransform(esc, 0, 0, esc, 0, 0); for (const { q, w, c: col, dash } of guias(f, n)) { c.strokeStyle = col; c.lineWidth = w; c.setLineDash(dash || []); c.beginPath(); c.moveTo(q[0], q[1]); c.lineTo(q[2], q[3]); c.stroke(); } c.restore(); }
+  return { dibujar, multiple, margenCorte, guias, dibujarGuias, TEMAS, FORMATOS, lienzo, fuentes, leerPrecio, leerFormato, ppum, ahorro, vigencia, pesos, util: { ajustar, ancho, alto, plano, redondo, lineal, radial, sombra, sinSombra, trama, rayos, estrella, F, escala: v => S = v } };
 })();
 if (typeof module !== 'undefined') module.exports = Motor;
