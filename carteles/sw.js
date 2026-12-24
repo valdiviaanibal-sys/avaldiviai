@@ -1,6 +1,6 @@
 /*! © 2026 Anibal Valdivia. Todos los derechos reservados. */
 /* Carteles Distribuidora Bianco: modo sin internet. Subir VERSION en cada publicación. */
-const VERSION = 'carteles-2.1.3', IA = 'carteles-ia-1';
+const VERSION = 'carteles-2.1.4', IA = 'carteles-ia-1';
 const BASE = ['./', 'app.js', 'motor.js', 'recorte.js', 'exportar.js', 'qrcode.js', 'dominio.js', 'nube.js', 'vectores.js', 'catalogo.js', 'vec/iconos.json', 'lib/supabase.js', 'manifest.json', 'fuentes/anton.ttf', 'fuentes/montserrat.ttf', 'fuentes/montserrat-it.ttf', 'fuentes/roboto.ttf', 'img/logo.png', 'img/sanremo.jpg', 'img/icono-192.png', 'lib/pdf-lib.min.js', 'lib/fontkit.umd.min.js', 'lib/xlsx.full.min.js', 'lib/jszip.min.js', 'lib/ort.wasm.min.js'];
 self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(VERSION).then(c => c.addAll(BASE.map(u => new Request(u, { cache: 'reload' }))))); });
 // El dominio lo comparten otras apps: solo se borran los cachés propios.
@@ -13,7 +13,7 @@ self.addEventListener('fetch', e => {
 });
 async function guardado(r, n) { const c = await caches.open(n), y = await c.match(r); if (y) return y; const x = await fetch(r); if (x.ok || x.type === 'opaque') c.put(r, x.clone()); return x; }
 async function fresco(r) {
-  const c = await caches.open(VERSION), red = fetch(r).then(x => { if (x.ok) c.put(r, x.clone()); return x; }), y = await c.match(r, { ignoreSearch: true });
+  const c = await caches.open(VERSION), red = fetch(r.url, { cache: 'no-cache' }).then(x => { if (x.ok) c.put(r, x.clone()); return x; }), y = await c.match(r, { ignoreSearch: true });
   if (!y) return red; red.catch(() => { });
   return Promise.race([red.catch(() => y), new Promise(ok => setTimeout(() => ok(y), 2500))]);
 }
