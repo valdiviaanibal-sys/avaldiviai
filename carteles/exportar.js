@@ -1,0 +1,45 @@
+/* Arma el PDF: fondo e ilustración a 300 dpi, textos y QR como vectores. */
+const Exportar = (() => {
+  const guion = src => new Promise((ok, no) => { if (document.querySelector(`script[src="${src}"]`)?.dataset.ok) return ok(); const s = document.createElement('script'); s.src = src; s.onload = () => { s.dataset.ok = 1; ok(); }; s.onerror = () => no(new Error('No hay conexión para preparar el archivo')); document.head.append(s); });
+  const blob = (c, t, q) => new Promise((ok, no) => c.toBlob(b => b ? ok(b) : no(new Error('El teléfono no tiene memoria suficiente; prueba con calidad normal')), t, q));
+
+  async function pdf(lista, { formato, dpi = 300, ppum, logo, fotos, fuentes, avance = () => {} }) {
+    await guion('lib/pdf-lib.min.js'); await guion('lib/fontkit.umd.min.js');
+    const L = PDFLib, F = Motor.FORMATOS[formato], Z = Motor.lienzo(formato), [PW, PH] = F.hoja, doc = await L.PDFDocument.create();
+    doc.registerFontkit(fontkit); doc.setTitle('Carteles Distribuidora Dibi Bianco'); doc.setCreator('Cartelería Dibi Bianco');
+    doc.catalog.getOrCreateViewerPreferences().setPrintScaling(L.PrintScaling.None);
+    const fu = {}; for (const [n, b] of Object.entries(fuentes)) fu[n] = await doc.embedFont(b, { subset: true, features: { liga: false } });
+    const color = h => L.rgb(...[1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255));
+    const porHoja = F.col * F.fil, [cw, ch] = Z.real, e = 1 / Z.k, s = dpi / 72 * e;
+    const c = document.createElement('canvas'); c.width = Math.round(cw * dpi / 72); c.height = Math.round(ch * dpi / 72); const x = c.getContext('2d');
+    const hechos = new Map(); let hoja, n = 0;
+    for (const p of lista) {
+      const k = n % porHoja; if (!k) hoja = doc.addPage([PW, PH]);
+      avance(n + 1, lista.length); await new Promise(r => setTimeout(r, 0));
+      let h = hechos.get(p);
+      if (!h) {
+        const o = { W: Z.W, H: Z.H, s, logo, fotos: await fotos(p), ppum, textos: [] }; Motor.dibujar(x, p, o);
+        h = { img: await doc.embedJpg(await (await blob(c, 'image/jpeg', .93)).arrayBuffer()), textos: o.textos, trazos: o.trazos || [] }; hechos.set(p, h);
+      }
+      const X = (k % F.col) * cw, Y = PH - (Math.floor(k / F.col) + 1) * ch, y = v => Y + ch - v * e;
+      hoja.drawImage(h.img, { x: X, y: Y, width: cw, height: ch });
+      for (const t of h.textos) hoja.drawText(t.s, { x: X + t.x * e, y: y(t.y), size: t.t * e, font: fu[t.f], color: color(t.color) });
+      const grupos = {}; h.trazos.forEach(r => (grupos[r[4]] ||= []).push(r));
+      for (const [col, rs] of Object.entries(grupos)) {      // un solo trazado: QR sin líneas finas entre módulos
+        const q = color(col);
+        hoja.pushOperators(L.pushGraphicsState(), L.setFillingRgbColor(q.red, q.green, q.blue), ...rs.flatMap(r => { const a = X + r[0] * e, b = y(r[1]), w = r[2] * e, a2 = r[3] * e; return [L.moveTo(a, b), L.lineTo(a + w, b), L.lineTo(a + w, b - a2), L.lineTo(a, b - a2), L.closePath()]; }), L.fill(), L.popGraphicsState());
+      }
+      n++;
+      if (k === porHoja - 1 || n === lista.length) {         // guías de corte
+        const g = (a, b, d, f) => { for (const [col, dash] of [[L.rgb(1, 1, 1)], [L.rgb(0, 0, 0), [5, 4]]]) hoja.drawLine({ start: { x: a, y: b }, end: { x: d, y: f }, thickness: .6, color: col, dashArray: dash }); };
+        for (let i = 1; i < F.fil; i++) g(0, PH - i * ch, PW, PH - i * ch); for (let i = 1; i < F.col; i++) g(i * cw, 0, i * cw, PH);
+      }
+    }
+    return new Blob([await doc.save()], { type: 'application/pdf' });
+  }
+  async function imagen(p, { formato, ppum, logo, fotos }) {
+    const Z = Motor.lienzo(formato), px = Motor.FORMATOS[formato].px || Z.real.map(v => v * 2.5), c = document.createElement('canvas'); c.width = Math.round(px[0]); c.height = Math.round(px[1]);
+    Motor.dibujar(c.getContext('2d'), p, { W: Z.W, H: Z.H, s: c.width / Z.W, logo, fotos: await fotos(p), ppum }); return blob(c, 'image/jpeg', .94);
+  }
+  return { pdf, imagen, guion };
+})();
