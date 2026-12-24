@@ -177,7 +177,7 @@ const Motor = (() => {
       }); c.globalAlpha = 1;
     },
     franjas(c, W, H, g, T) {
-      const v = H / W > 1.45; c.save(); if (!v) { c.beginPath(); c.rect(0, 0, W, g.base + 4); c.clip(); }
+      const v = H / W > 1.45; c.save(); if (!v && !g.movido) { c.beginPath(); c.rect(0, 0, W, g.base + 4); c.clip(); }
       cinta(c, g.px, g.py + 6, 900, 27, v ? 13 : 58, T.sello, '#111111', '#FFFFFF'); cinta(c, g.px, g.py - 4, 900, 27, v ? -16 : -58, T.sello, '#FFFFFF', '#111111'); c.restore();
     },
     hojas(c, W, H) {
@@ -281,7 +281,8 @@ const Motor = (() => {
     const f = n === 1 ? 1.12 : n === 2 ? 1.80 : 2.15;       // ancho total del grupo para una altura h
     const h = Math.min(ph - 14, (pw - 10) / (a * f)) * zoom, w = a * h;
     const sitio = n === 1 ? [[lista[0], px, 1, 0]] : n === 2 ? [[lista[0], px + w * .42, .94, -5], [lista[1], px - w * .38, 1, 0]] : [[lista[0], px - w * .58, .88, -6], [lista[1], px + w * .58, .88, -6], [lista[2], px, 1, 0]];
-    const PISO = base + 5, tomas = sitio.map(([img, x, esc, atras]) => { const q = img.recortada || img.vector ? huella(img) : { x0: 0, x1: 1, vacio: 0, sil: huella(img).sil }, hh = h * esc, ww = hh * img.width / img.height; return { img, x, y: PISO + atras, hh, ww, q, baja: hh * q.vacio, cx: ((q.x0 + q.x1) / 2 - .5) * ww, an: (q.x1 - q.x0) * ww }; });
+    /* Altura elegida: -100 deja el producto en el límite de abajo (sin tapar pie, nombre ni precio) y 100 lo sube hasta detrás de la etiqueta. La sombra se mueve con él. */
+    const al = Math.max(-100, Math.min(100, +p.alto || 0)) / 100, sube = Math.max(0, ph - 14 - h) + ph * .2, PISO = base + 5 - (al > 0 ? al * sube : al * g.baja), tomas = sitio.map(([img, x, esc, atras]) => { const q = img.recortada || img.vector ? huella(img) : { x0: 0, x1: 1, vacio: 0, sil: huella(img).sil }, hh = h * esc, ww = hh * img.width / img.height; return { img, x, y: PISO + atras, hh, ww, q, baja: hh * q.vacio, cx: ((q.x0 + q.x1) / 2 - .5) * ww, an: (q.x1 - q.x0) * ww }; });
     c.save(); c.imageSmoothingQuality = 'high';
     for (const t of tomas) for (const [al, incl, alto] of [[.20, -.46, .20], [.20, -.36, .15], [.16, -.28, .10]]) {                     // sombra proyectada: se tiende hacia atrás sobre el suelo
       c.save(); c.globalAlpha = al; c.translate(t.x, t.y); c.transform(1, 0, incl, alto, 0, 0); c.drawImage(t.q.sil, -t.ww / 2, -t.hh + t.baja, t.ww, t.hh); c.restore();
@@ -537,7 +538,7 @@ const Motor = (() => {
     let g, sello, logo, col, medidas;
     if (!vertical) {
       const L = W * .435;
-      sello = [M - 2, 12, L - M + 4, 96]; g = { px: M + (L - M) / 2, pw: L - M, base: H - pie - 36, ph: H - pie - 36 - 112 };
+      sello = [M - 2, 12, L - M + 4, 96]; g = { px: M + (L - M) / 2, pw: L - M, base: H - pie - 36, ph: H - pie - 36 - 112, baja: 13 };
       const X = L + 14, A = W - M - X, q = p.qr ? 54 : 0;
       logo = [X, 10, A - (q ? q + 10 : 0), 92]; col = { x: X, w: A, nombre: [108, 60], pildora: 174, precio: [203, H - pie - 9 - 203], qr: [W - M - q, 14, q] };
     } else {
@@ -545,17 +546,17 @@ const Motor = (() => {
       sello = [M - 4, 12, W * .56, alt]; logo = [W * .6, 10, W * .4 - M, alt];
       if (corto) {
         const m = W * .56, a = y0 - 14 - (alt + 22);
-        g = { px: M + (m - M) / 2, pw: m - M, base: y0 - 38, ph: y0 - 38 - alt - 22 };
+        g = { px: M + (m - M) / 2, pw: m - M, base: y0 - 38, ph: y0 - 38 - alt - 22, baja: 14 };
         col = { x: M, w: W - 2 * M, nx: m + 8, nw: W - M - m - 8, nombre: [alt + 26, a - 36], pildora: y0 - 44, precio: [y0, bajo - 9], qr: [W - M - 54, alt + 20, p.qr ? 50 : 0] };
         if (p.qr) col.nombre = [alt + 78, a - 98];
       } else {
-        g = { px: W / 2, pw: W - 2 * M, base: y0 - 132, ph: y0 - 132 - alt - 34 };
+        g = { px: W / 2, pw: W - 2 * M, base: y0 - 132, ph: y0 - 132 - alt - 34, baja: 17 };
         col = { x: M, w: W - 2 * M, nombre: [y0 - 94, 56], pildora: y0 - 32, precio: [y0, bajo - 9], qr: [W - M - 52, alt + 26, 52] };
       }
     }
     const base0 = g.base; g.base += 14; g.ph += 14; g.py = g.base - g.ph * .5;          // sin tarima, el producto baja hasta el suelo
     const nx = col.nx || col.x, nw = col.nw || col.w;
-    fondo(c, W, H, { px: dx + g.px * z, py: dy + g.py * z, base: dy + g.base * z, pw: g.pw * z, ph: g.ph * z }, T, o.vec, [dx + nx * z, dy + col.nombre[0] * z, nw * z, (H - pie - col.nombre[0]) * z]);
+    fondo(c, W, H, { px: dx + g.px * z, py: dy + g.py * z, base: dy + g.base * z, pw: g.pw * z, ph: g.ph * z, movido: +p.alto > 0 }, T, o.vec, [dx + nx * z, dy + col.nombre[0] * z, nw * z, (H - pie - col.nombre[0]) * z]);
     if (mar) { c.translate(dx, dy); c.scale(z, z); S = o.s * z; }
     productos(c, T, o.fotos, p, g);
     c.save(); c.translate(sello[0] + sello[2] / 2, sello[1] + sello[3] / 2);

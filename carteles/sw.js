@@ -1,6 +1,6 @@
 /*! © 2026 Anibal Valdivia. Todos los derechos reservados. */
 /* Carteles Distribuidora Bianco: modo sin internet. Subir VERSION en cada publicación. */
-const VERSION = 'carteles-2.5.0', IA = 'carteles-ia-1';
+const VERSION = 'carteles-2.6.0', IA = 'carteles-ia-1';
 const BASE = ['./', 'app.js', 'temas.js', 'motor.js', 'recorte.js', 'exportar.js', 'qrcode.js', 'dominio.js', 'nube.js', 'vectores.js', 'catalogo.js', 'vec/iconos.json', 'lib/supabase.js', 'manifest.json', 'fuentes/anton.ttf', 'fuentes/montserrat.ttf', 'fuentes/montserrat-it.ttf', 'fuentes/roboto.ttf', 'img/logo.png', 'img/sanremo.jpg', 'img/icono-192.png', 'lib/pdf-lib.min.js', 'lib/fontkit.umd.min.js', 'lib/xlsx.full.min.js', 'lib/jszip.min.js', 'lib/ort.wasm.min.js'];
 self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(VERSION).then(c => c.addAll(BASE.map(u => new Request(u, { cache: 'reload' }))))); });
 // El dominio lo comparten otras apps: solo se borran los cachés propios.

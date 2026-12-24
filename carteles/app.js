@@ -2,7 +2,7 @@
 {
 const $ = id => document.getElementById(id), hoy = () => { const d = new Date(); return new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10); };
 const nuevoId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
-const CAMPOS = ['codigo', 'producto', 'formato', 'precio', 'normal', 'estilo', 'sello', 'desde', 'hasta', 'stock', 'medida', 'qr', 'unidades', 'zoom', 'foto', 'foto2', 'orden', 'sinqr', 'web'];
+const CAMPOS = ['codigo', 'producto', 'formato', 'precio', 'normal', 'estilo', 'sello', 'desde', 'hasta', 'stock', 'medida', 'qr', 'unidades', 'zoom', 'alto', 'foto', 'foto2', 'orden', 'sinqr', 'web'];
 const DEMO = ['OFERTA', 'MAYORISTA', 'FUTURO', 'LIQUIDACION', 'FRESCO', 'FIESTAS'].map((estilo, i) => ({ id: 'demo' + i, demo: true, orden: i, codigo: 'SANREMO', producto: 'Salsa San Remo', formato: '200 g', precio: '2 X $ 850', estilo, foto: { url: 'img/sanremo.jpg' } })).concat([['ASADO', 'Longaniza de campo', '1 kg', '$ 5.990'], ['LIMPIEZA', 'Detergente líquido', '3 L', '$ 6.990'], ['ESCOLAR', 'Cuaderno universitario', '100 hojas', '3 X $ 2.500']].map(([estilo, producto, formato, precio], i) => ({ id: 'demo' + (i + 6), demo: true, orden: i + 6, producto, formato, precio, estilo })));
 const E = { items: [], actual: null, vista: 'Lista', formato: 'media', ppum: 'chico', sel: new Map(), logo: null, fuentes: null, db: null, assets: null, bajar: null, claude: null, vec: {}, ajustes: {}, perfil: null };
 const N = window.NUBE || null, puede = q => !N || !!E.perfil && (E.perfil.admin || q === 'ver' || !!E.perfil['p_' + q]);
@@ -140,9 +140,14 @@ function refrescar() { cancelAnimationFrame(cuadro); cuadro = requestAnimationFr
 function revision(p) { botonProducto(p); $('resCamp').textContent = Motor.TEMAS[p.estilo]?.nombre || ''; const v = revisar(p), um = Motor.ppum(p); $('avisos').replaceChildren(...[...v, ...(um.texto ? ['Precio por medida calculado: ' + um.texto.toLowerCase()] : []), ...(v.length ? [] : ['Listo para imprimir'])].map(t => { const l = document.createElement('li'); l.textContent = t; return l; })); }
 function llenar() {
   const p = actual(); if (!p) return ir('Lista');
-  for (const c of TXT) if (document.activeElement !== $('f-' + c)) $('f-' + c).value = p[c] ?? ''; $('f-zoom').value = p.zoom || 100; $('f-sello').placeholder = Motor.TEMAS[p.estilo]?.sello || '';
+  for (const c of TXT) if (document.activeElement !== $('f-' + c)) $('f-' + c).value = p[c] ?? ''; $('f-zoom').value = p.zoom || 100; $('f-alto').value = p.alto || 0; ajustes(p); $('f-sello').placeholder = Motor.TEMAS[p.estilo]?.sello || '';
   $('elegirProd').hidden = !E.cat.length; $('f-sinqr').value = p.sinqr || ''; $('f-web').value = p.web || ''; controles(p); refrescar();
 }
+function ajustes(p) {
+  const a = +p.alto || 0; $('altoTxt').textContent = a ? `${a > 0 ? 'Arriba' : 'Abajo'} ${Math.abs(a)} %` : 'Normal'; $('zoomTxt').textContent = `${p.zoom || 100} %`;
+  $('altoCero').style.visibility = a ? '' : 'hidden'; $('altoBaja').disabled = a <= -100; $('altoSube').disabled = a >= 100;
+}
+{ const mover = v => { const r = $('f-alto'); r.value = v; r.dispatchEvent(new Event('input', { bubbles: true })); }; $('altoSube').onclick = () => mover(+$('f-alto').value + 10); $('altoBaja').onclick = () => mover(+$('f-alto').value - 10); $('altoCero').onclick = () => { mover(0); $('f-alto').focus({ preventScroll: true }); }; }
 function controles(p) {
   document.querySelectorAll('#temas button').forEach(b => b.setAttribute('aria-pressed', b.dataset.t === p.estilo));
   $('unidades').innerHTML = [['', 'Auto'], [1, '1'], [2, '2'], [3, '3']].map(([v, t]) => `<button data-u="${v}" aria-pressed="${(p.unidades || '') == v}">${t}</button>`).join('');
@@ -160,7 +165,7 @@ function dibujos(p) {
   const g = Vectores.grupos(), c = $('dibCat'); if (!c.options.length) Object.keys(g).forEach(k => c.append(new Option(k, k))); c.value = g[Vectores.de(p).categoria] ? Vectores.de(p).categoria : 'Más dibujos';
   const ver = () => { $('dibLista').replaceChildren(...[...g[c.value]].map(n => { const b = document.createElement('button'), i = new Image(); i.alt = n.replace(/-/g, ' '); Vectores.imagen(n).then(v => i.src = v.src); b.append(i); b.onclick = () => { $('dibujos').hidden = true; cambiar(q => { q.foto = { v: n }; delete q.foto2; }); }; return b; })); }; c.onchange = ver; ver();
 }
-$('ficha').addEventListener('input', e => { const p = actual(), c = e.target.id?.slice(2); if (!p || !e.target.id.startsWith('f-')) return; if (c === 'zoom') p.zoom = +e.target.value; else p[c] = c === 'stock' ? e.target.value.replace(/\D/g, '') : e.target.value; const eraDemo = p.demo; guardar(p); if (eraDemo) E.actual = p.id; refrescar(); });
+$('ficha').addEventListener('input', e => { const p = actual(), c = e.target.id?.slice(2); if (!p || !e.target.id.startsWith('f-')) return; if (c === 'zoom') p.zoom = +e.target.value; else if (c === 'alto') p.alto = +e.target.value || ''; else p[c] = c === 'stock' ? e.target.value.replace(/\D/g, '') : e.target.value; const eraDemo = p.demo; guardar(p); if (eraDemo) E.actual = p.id; ajustes(p); refrescar(); });
 $('f-precio').onblur = $('f-normal').onblur = e => { const v = e.target.value.trim(); if (/^\d[\d.]*$/.test(v)) { e.target.value = '$ ' + (+v.replace(/\./g, '')).toLocaleString('es-CL', { useGrouping: 'always' }); e.target.dispatchEvent(new Event('input', { bubbles: true })); } };
 const cambiar = fn => { const p = actual(); if (!p) return; fn(p); guardar(p); E.actual = p.id; llenar(); };
 { const b = $('temasTodos'), n = Object.keys(Motor.TEMAS).length, t = s => { $('temas').classList.toggle('abierto', s); b.setAttribute('aria-expanded', s); b.textContent = s ? 'Ver menos' : `Ver las ${n}`; }; t(false); b.onclick = () => t(b.getAttribute('aria-expanded') !== 'true'); }
@@ -663,7 +668,7 @@ async function nube() {
   const cat = await fotoLocal('catalogo'); if (cat?.l) { E.cat = cat.l; E.catV = cat.v; E.catDesde = cat.desde || ''; E.catLocal = !!cat.pend; E.catPend = new Set(cat.pendientes || (N && !cat.desde ? cat.l.map(clave) : [])); E.catFuera = new Set(cat.fuera || []); }
   try { await Vectores.cargar(); contar(); for (const n of new Set(Object.values(Motor.TEMAS).flatMap(t => t.v || []))) E.vec[n] = await Vectores.imagen(n); } catch { }
   nube();
-  try { [E.fuentes, E.logo] = await Promise.all([Motor.fuentes(), deUrl('img/logo.png?v=2.5.0')]); const b = await fotoLocal('logo'); if (b) { E.logo = await deBlob(b); $('marca').src = E.logo.src; } } catch (e) { estado('Faltó cargar parte de la app. Vuelve a abrirla.'); }
+  try { [E.fuentes, E.logo] = await Promise.all([Motor.fuentes(), deUrl('img/logo.png?v=2.6.0')]); const b = await fotoLocal('logo'); if (b) { E.logo = await deBlob(b); $('marca').src = E.logo.src; } } catch (e) { estado('Faltó cargar parte de la app. Vuelve a abrirla.'); }
   const h = location.hash.slice(1); $('cuenta-b').hidden = false; if (E.perfil) { const c = $('cuenta-t'); c.textContent = E.perfil.nombre.trim().split(/\s+/).slice(0, 2).map(x => x[0].toUpperCase()).join(''); c.hidden = false; $('cuenta-b').querySelector('svg').style.display = 'none'; $('cuenta-b').setAttribute('aria-label', `Cuenta de ${E.perfil.nombre} y administración`); } ir(h === 'imprimir' ? 'Imprimir' : h === 'agregar' ? 'Agregar' : 'Lista'); window.APP = E;
 })();
 }
