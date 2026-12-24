@@ -153,6 +153,7 @@ function dibujos(p) {
 $('ficha').addEventListener('input', e => { const p = actual(), c = e.target.id?.slice(2); if (!p || !e.target.id.startsWith('f-')) return; if (c === 'zoom') p.zoom = +e.target.value; else p[c] = c === 'stock' ? e.target.value.replace(/\D/g, '') : e.target.value; const eraDemo = p.demo; guardar(p); if (eraDemo) E.actual = p.id; refrescar(); });
 $('f-precio').onblur = $('f-normal').onblur = e => { const v = e.target.value.trim(); if (/^\d[\d.]*$/.test(v)) { e.target.value = '$ ' + (+v.replace(/\./g, '')).toLocaleString('es-CL', { useGrouping: 'always' }); e.target.dispatchEvent(new Event('input', { bubbles: true })); } };
 const cambiar = fn => { const p = actual(); if (!p) return; fn(p); guardar(p); E.actual = p.id; llenar(); };
+{ const b = $('temasTodos'), n = Object.keys(Motor.TEMAS).length, t = s => { $('temas').classList.toggle('abierto', s); b.setAttribute('aria-expanded', s); b.textContent = s ? 'Ver menos' : `Ver las ${n}`; }; t(false); b.onclick = () => t(b.getAttribute('aria-expanded') !== 'true'); }
 $('temas').onclick = e => { const b = e.target.closest('button'); if (b) cambiar(p => p.estilo = b.dataset.t); };
 $('unidades').onclick = e => { const b = e.target.closest('button'); if (b) cambiar(p => p.unidades = b.dataset.u); };
 $('duplicar').onclick = () => { const p = actual(), n = { ...structuredClone(limpio(p)), id: nuevoId(), orden: Date.now() }; E.items = E.items.filter(q => !q.demo); E.items.push(n); guardar(n); editar(n.id); avisar('Cartel duplicado'); };
@@ -533,7 +534,7 @@ async function nube() {
   const cat = await fotoLocal('catalogo'); if (cat?.l) { E.cat = cat.l; E.catV = cat.v; E.catDesde = cat.desde || ''; E.catLocal = !!cat.pend; E.catPend = new Set(cat.pendientes || (N && !cat.desde ? cat.l.map(clave) : [])); E.catFuera = new Set(cat.fuera || []); }
   try { await Vectores.cargar(); contar(); for (const n of new Set(Object.values(Motor.TEMAS).flatMap(t => t.v || []))) E.vec[n] = await Vectores.imagen(n); } catch { }
   nube();
-  try { [E.fuentes, E.logo] = await Promise.all([Motor.fuentes(), deUrl('img/logo.png?v=2.1.4')]); const b = await fotoLocal('logo'); if (b) { E.logo = await deBlob(b); $('marca').src = E.logo.src; } } catch (e) { estado('Faltó cargar parte de la app. Vuelve a abrirla.'); }
+  try { [E.fuentes, E.logo] = await Promise.all([Motor.fuentes(), deUrl('img/logo.png?v=2.2.0')]); const b = await fotoLocal('logo'); if (b) { E.logo = await deBlob(b); $('marca').src = E.logo.src; } } catch (e) { estado('Faltó cargar parte de la app. Vuelve a abrirla.'); }
   const h = location.hash.slice(1); $('cuenta-b').hidden = false; if (E.perfil) { const c = $('cuenta-t'); c.textContent = E.perfil.nombre.trim().split(/\s+/).slice(0, 2).map(x => x[0].toUpperCase()).join(''); c.hidden = false; $('cuenta-b').querySelector('svg').style.display = 'none'; $('cuenta-b').setAttribute('aria-label', `Cuenta de ${E.perfil.nombre} y administración`); } ir(h === 'imprimir' ? 'Imprimir' : h === 'agregar' ? 'Agregar' : 'Lista'); window.APP = E;
 })();
 }

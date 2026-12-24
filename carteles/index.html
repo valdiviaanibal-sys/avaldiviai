@@ -25,14 +25,16 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke
 .sinpermiso,.sinnube{display:none!important}
 .app{height:100dvh;display:grid;grid-template-rows:auto 1fr auto}
 #buscar{margin-bottom:16px}
-</style></head><body><div class="app">
+</style><style>#verAviso{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px max(16px,env(safe-area-inset-left,0px));background:var(--tin);border-bottom:1px solid var(--lin);font-weight:600}#verAviso[hidden]{display:none}.app:has(#verAviso:not([hidden])){grid-template-rows:auto auto 1fr auto}#verAviso button{flex:none;padding:8px 14px;font-size:15px}#verCaja p{margin:6px 0}</style>
+</head><body><div class="app">
 
 <style>
 [aria-pressed=true]{background:var(--tin)!important;color:var(--ink)}
 header{background:var(--bg);border-bottom:1px solid var(--lin);padding:calc(10px + env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) 10px max(16px,env(safe-area-inset-left,0px));display:flex;align-items:center;gap:12px}
 header img{height:48px;background:#fff;border-radius:9px;padding:4px 6px}header h1{font:800 20px/1.1 Barlow,sans-serif}#cuenta-b{padding:0;width:46px;height:46px;border-radius:50%;flex:none;background:var(--tin);color:var(--acc);font-size:17px}#cuenta-b[aria-current]{outline:2px solid var(--acc)}#instalar{padding:8px 12px;font-size:15px}header .est{font-size:14px;line-height:1.25;color:var(--sua);display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}@media(max-width:360px){header{gap:9px!important}header img{height:42px!important}}
 </style>
-<header><img src="img/logo.png?v=2.1.4" alt="" id="marca"><div class="crece"><h1>Cartelería</h1><div class="est" id="est" role="status">Abriendo</div></div><button class="pri" id="instalar" hidden>Instalar</button><button id="cuenta-b" aria-label="Cuenta y administración"><svg class="i"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.5 3.500-7 8-7s8 2.500 8 7"/></svg><span id="cuenta-t" hidden></span></button></header>
+<header><img src="img/logo.png?v=2.2.0" alt="" id="marca"><div class="crece"><h1>Cartelería</h1><div class="est" id="est" role="status">Abriendo</div></div><button class="pri" id="instalar" hidden>Instalar</button><button id="cuenta-b" aria-label="Cuenta y administración"><svg class="i"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.5 3.500-7 8-7s8 2.500 8 7"/></svg><span id="cuenta-t" hidden></span></button></header>
+<div id="verAviso" role="status" hidden><span id="verTxt"></span><button class="pri" id="verAhora">Actualizar</button></div>
 
 <style>
 main{overflow:hidden;display:grid;grid-template-columns:minmax(0,1fr)}
@@ -61,7 +63,7 @@ main{overflow:hidden;display:grid;grid-template-columns:minmax(0,1fr)}
 .campo{display:grid;gap:5px;font-weight:600}.campo span{font-size:15px}input:not([type=checkbox],[type=radio],[type=range],[type=file]),select,textarea{width:100%;min-height:46px;font-size:16px;border:1.5px solid var(--lin);border-radius:9px;background:var(--bg);padding:9px 12px}
 textarea{min-height:140px;resize:vertical}.form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 12px;margin-top:16px}.todo{grid-column:1/-1}
 .temas{display:flex;gap:8px;overflow-x:auto;padding:4px;margin:0 -4px;overscroll-behavior:contain}.temas button{flex:none;flex-direction:column;gap:6px;padding:7px 9px;min-width:84px;font-size:14px;border:2px solid transparent}
-.temas i{width:64px;height:30px;border-radius:5px}.temas [aria-pressed=true]{border-color:var(--foco)}
+.temas.abierto{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr))}.temas.abierto button{min-width:0;padding:7px 4px}.titfila{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px}.titfila h3{margin:0}.titfila button{font-size:15px;padding:8px 14px}.temas i{width:64px;height:30px;border-radius:5px}.temas [aria-pressed=true]{border-color:var(--foco)}
 .seg{display:flex;gap:6px;flex-wrap:wrap}.seg button{flex:1;padding:8px 10px;border:2px solid transparent;font-size:15px}.seg [aria-pressed=true]{border-color:var(--foco)}
 .fotos{display:flex;gap:10px;flex-wrap:wrap}.foto{width:96px;height:96px;border-radius:9px;background:repeating-conic-gradient(#d9dfea 0 25%,#fff 0 50%) 0 0/16px 16px;position:relative;display:grid;place-items:center;overflow:hidden}.foto img{max-width:100%;max-height:100%}
 input[type=file]{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}.boton{position:relative;overflow:hidden}input[type=range]{width:100%;height:40px;accent-color:var(--foco)}
@@ -69,6 +71,7 @@ details{border-top:1px solid var(--lin);padding:14px 0}summary{font-weight:700;c
 </style>
 <section class="vista" id="vEditar" aria-label="Editar cartel" hidden>
   <div class="previa"><canvas id="grande" role="img" aria-label="Vista previa del cartel"></canvas></div>
+  <div class="titfila" data-p="carteles"><h3>Campaña</h3><button id="temasTodos" aria-expanded="false" aria-controls="temas"></button></div>
   <div class="temas" id="temas" role="group" aria-label="Campaña" data-p="carteles"></div><p class="sua" id="soloVer" hidden>Puedes ver y descargar este cartel. Para cambiarlo, pide permiso a un administrador.</p>
   <div class="form" id="ficha">
     <label class="campo todo"><span>Producto</span><input id="f-producto" autocomplete="off" enterkeyhint="next"></label>
@@ -135,14 +138,14 @@ table{border-collapse:collapse;font-size:14px;width:100%}th,td{text-align:left;p
 <section class="vista" id="vPanel" aria-label="Cuenta y administración" hidden>
   <h2 id="panTit">Cuenta</h2>
   <div class="op" data-nube id="miCuenta"><p id="quien"></p><div class="fila"><button id="miClave" class="crece">Cambiar mi clave</button><button id="salir" class="crece rojo">Cerrar sesión</button></div><form id="fClave" class="form" hidden><label class="campo todo"><span>Clave nueva, mínimo 8 caracteres</span><input id="claveNueva" type="password" autocomplete="new-password" minlength="8"></label><button class="pri todo">Guardar clave</button></form></div>
+  <div class="op" id="verCaja"><h3>Versión de la app</h3><p>Tienes la versión <b>2.2.0</b></p><div class="fila"><button id="verBuscar" class="crece">Buscar actualización</button><button id="verYa" class="pri crece" hidden>Actualizar ahora</button></div><p class="sua" id="verMsg" role="status"></p><p class="sua">Autor: Anibal Valdivia. Ilustraciones: Fluent Emoji de Microsoft, con <a href="vec/LICENCIA.txt" style="color:var(--foco)">licencia MIT</a>.</p></div>
   <div class="op" data-p="admin" data-nube><h3>Personal autorizado</h3><p class="sua">Todos pueden ver, imprimir y compartir. Marca lo que además puede hacer cada persona.</p><div id="personal"></div>
     <details><summary>Agregar persona</summary><form id="fPersona" class="form" autocomplete="off"><label class="campo"><span>Nombre</span><input id="pNombre" maxlength="60" required></label><label class="campo"><span>Usuario</span><input id="pUsuario" maxlength="24" autocapitalize="none" autocomplete="off" required></label><label class="campo todo"><span>Clave inicial, mínimo 8 caracteres</span><input id="pClave" type="password" autocomplete="new-password" minlength="8" required></label><div class="todo marcas" id="pPermisos"></div><button class="pri todo">Crear acceso</button><p class="sua todo" id="pMsg" role="status"></p></form></details></div>
   <div class="op" data-p="admin"><h3>QR de los carteles</h3><label class="campo"><span>Al escanear se abre</span><select id="a-modo"><option value="web">La oferta en la web</option><option value="wa">WhatsApp del negocio</option><option value="link">Otro enlace</option></select></label><label class="campo" id="a-lbl"><span id="a-t">Enlace</span><input id="a-valor" autocomplete="off"></label><button id="a-ok">Guardar QR</button><p class="sua" id="a-msg" role="status"></p></div>
-  <div class="op" data-p="admin"><h3>Logo</h3><p class="sua">El logo actual salió de una foto del cartel. Sube el PNG original para que se imprima perfecto.</p><label class="boton">Cambiar logo<input type="file" id="logoNuevo" accept="image/png,image/webp,image/jpeg"></label></div>
+  <div class="op" data-p="admin"><h3>Logo</h3><p class="sua">Si algún día cambia el logo, súbelo aquí en PNG sin fondo.</p><label class="boton">Cambiar logo<input type="file" id="logoNuevo" accept="image/png,image/webp,image/jpeg"></label></div>
   <div class="op"><h3>Respaldo</h3><p class="sua">Guarda carteles, fotos y catálogo en un archivo, para no perderlos o pasarlos a otro equipo.</p>
     <div class="fila"><button id="respaldar" class="crece">Guardar respaldo</button><label class="boton crece">Restaurar<input type="file" id="restaurar" accept=".json,application/json"></label></div><div class="sua" id="resMsg" role="status"></div></div>
   <div class="op" data-p="admin" data-nube><h3>Actividad</h3><ul class="reg" id="registro"></ul></div>
-  <div class="op"><h3>Acerca de</h3><p class="sua">Cartelería, versión 2.1.4. Autor: Anibal Valdivia. Las ilustraciones son Fluent Emoji de Microsoft, usadas con su <a href="vec/LICENCIA.txt" style="color:var(--foco)">licencia MIT</a>.</p></div>
 </section>
 
 <style>
