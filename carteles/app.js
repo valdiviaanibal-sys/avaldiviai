@@ -2,7 +2,7 @@
 {
 const $ = id => document.getElementById(id), hoy = () => { const d = new Date(); return new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10); };
 const nuevoId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
-const CAMPOS = ['codigo', 'producto', 'formato', 'precio', 'normal', 'estilo', 'sello', 'desde', 'hasta', 'stock', 'medida', 'qr', 'unidades', 'zoom', 'alto', 'foto', 'foto2', 'orden', 'sinqr', 'web', 'lista'];
+const CAMPOS = ['codigo', 'producto', 'formato', 'precio', 'normal', 'estilo', 'sello', 'desde', 'hasta', 'stock', 'medida', 'qr', 'unidades', 'zoom', 'alto', 'letra', 'foto', 'foto2', 'orden', 'sinqr', 'web', 'lista'];
 const DEMO = ['OFERTA', 'MAYORISTA', 'FUTURO', 'LIQUIDACION', 'FRESCO', 'FIESTAS'].map((estilo, i) => ({ id: 'demo' + i, demo: true, orden: i, codigo: 'SANREMO', producto: 'Salsa San Remo', formato: '200 g', precio: '2 X $ 850', estilo, foto: { url: 'img/sanremo.jpg' } })).concat([['ASADO', 'Longaniza de campo', '1 kg', '$ 5.990'], ['LIMPIEZA', 'Detergente líquido', '3 L', '$ 6.990'], ['ESCOLAR', 'Cuaderno universitario', '100 hojas', '3 X $ 2.500']].map(([estilo, producto, formato, precio], i) => ({ id: 'demo' + (i + 6), demo: true, orden: i + 6, producto, formato, precio, estilo })));
 const E = { items: [], actual: null, vista: 'Lista', formato: 'media', ppum: 'chico', sel: new Map(), logo: null, fuentes: null, db: null, assets: null, bajar: null, claude: null, vec: {}, ajustes: {}, perfil: null };
 const N = window.NUBE || null, puede = q => !N || !!E.perfil && (E.perfil.admin || q === 'ver' || !!E.perfil['p_' + q]);
@@ -132,15 +132,47 @@ E.version = 0;
 
 // ------------------------------------------------------------------ navegación
 const ancha = matchMedia('(min-width:940px)');
-function ir(v) {
+function ir(v, sinNota) {
+  if (!sinNota) anotar(v);
   E.vista = v; const lado = v === 'Lista' && ancha.matches ? (E.actual && E.items.some(p => p.id === E.actual) ? 'Editar' : E.items[0] ? (E.actual = E.items[0].id, 'Editar') : 'Agregar') : v; E.vista = lado;
   for (const n of ['Lista', 'Editar', 'Agregar', 'Catalogos', 'Imprimir', 'Panel']) $('v' + n).hidden = n !== lado;
   limpiarVacios(); lado === 'Panel' ? $('cuenta-b').setAttribute('aria-current', 'page') : $('cuenta-b').removeAttribute('aria-current');
   document.querySelectorAll('nav button').forEach(b => { const s = b.dataset.v === lado || (lado === 'Editar' && b.dataset.v === 'Lista'); s ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'); });
   if (lado === 'Editar') llenar(); if (lado === 'Imprimir') imprimir(); if (lado === 'Agregar') verCatalogo(); if (lado === 'Catalogos') verCatalogos(); if (lado === 'Panel') verPanel(); permisos(); pintarLista();
 }
+/* Volver: el botón Atrás del teléfono recorre lo que se fue abriendo, en vez de cerrar la app.
+   El historial del navegador solo lleva la cuenta de pasos; qué hay en cada paso vive aquí. */
+let camino = [{ v: 'Lista' }], abiertos = [], hondo = history.state?.n || 0, esperando = false, tocado = false, saliendo = false, relojS;
+if (!history.state?.n) history.replaceState({ n: 0 }, '');
+function anotar(v) {
+  const id = v === 'Editar' ? E.actual : null;
+  camino = v === 'Lista' ? [{ v }] : [...camino.filter(x => x.v !== v), { v, id }]; if (camino[0].v !== 'Lista') camino.unshift({ v: 'Lista' }); sincroniza();
+}
+const pasoDe = d => d.querySelector('[data-volver]');
+const pasos = () => !tocado || saliendo ? 0 : camino.length + abiertos.reduce((a, d) => a + (pasoDe(d) ? 2 : 1), 0);
+let relojH; function sincroniza() {
+  $('volver').hidden = camino.length < 2; $('marca').hidden = camino.length > 1; clearTimeout(relojH);
+  relojH = setTimeout(() => { if (esperando) return; const n = pasos(); if (n < hondo) { esperando = true; history.go(n - hondo); } else while (hondo < n) history.pushState({ n: ++hondo }, ''); });
+}
+function atras() {
+  const d = abiertos.at(-1);
+  if (d) { const b = pasoDe(d); if (b) b.click(); else d.close(); return true; }
+  while (camino.length > 1) { camino.pop(); const x = camino.at(-1); if (x.v === 'Editar') { if (!E.items.some(p => p.id === x.id)) continue; E.actual = x.id; } ir(x.v, true); return true; }
+  return false;
+}
+addEventListener('popstate', e => {
+  const m = e.state?.n ?? 0, k = hondo - m; hondo = m; if (esperando) { esperando = false; return sincroniza(); }
+  for (let i = 0; i < k; i++) if (!atras()) { saliendo = true; avisar('Toca Atrás otra vez para salir'); clearTimeout(relojS); relojS = setTimeout(() => { saliendo = false; sincroniza(); }, 3500); break; }
+  abiertos = abiertos.filter(d => d.open); sincroniza();
+});
+for (const t of ['click', 'keydown']) addEventListener(t, () => { if (tocado && !saliendo) return; tocado = true; saliendo = false; clearTimeout(relojS); sincroniza(); }, true);
+document.querySelectorAll('dialog').forEach(d => {
+  new MutationObserver(() => { abiertos = [...abiertos.filter(x => x !== d && x.open), ...(d.open ? [d] : [])]; sincroniza(); }).observe(d, { attributes: true, attributeFilter: ['open'], childList: true, subtree: true });
+  d.addEventListener('cancel', e => { const b = pasoDe(d); if (b && e.target === d) { e.preventDefault(); b.click(); } });
+});
+$('volver').onclick = () => { atras(); sincroniza(); }; sincroniza();
 document.querySelector('nav').onclick = e => { const b = e.target.closest('button'); if (b) ir(b.dataset.v); };
-ancha.addEventListener('change', () => ir(E.vista));
+ancha.addEventListener('change', () => ir(E.vista, true));
 function permisos() {
   document.querySelectorAll('[data-p]').forEach(e => e.classList.toggle('sinpermiso', !puede(e.dataset.p))); document.querySelectorAll('[data-nube]').forEach(e => e.classList.toggle('sinnube', !N));
   $('ficha').inert = !puede('carteles'); $('ficha').hidden = !puede('carteles'); $('soloVer').hidden = puede('carteles'); $('sinCatPermiso').hidden = puede('catalogos');
@@ -160,13 +192,16 @@ function refrescar() { cancelAnimationFrame(cuadro); cuadro = requestAnimationFr
 function revision(p) { botonProducto(p); $('resCamp').textContent = Motor.TEMAS[p.estilo]?.nombre || ''; const v = revisar(p), um = Motor.ppum(p); $('avisos').replaceChildren(...[...v, ...(um.texto ? ['Precio por medida calculado: ' + um.texto.toLowerCase()] : []), ...(v.length ? [] : ['Listo para imprimir'])].map(t => { const l = document.createElement('li'); l.textContent = t; return l; })); }
 function llenar() {
   const p = actual(); if (!p) return ir('Lista');
-  for (const c of TXT) if (document.activeElement !== $('f-' + c)) $('f-' + c).value = p[c] ?? ''; $('f-zoom').value = p.zoom || 100; $('f-alto').value = p.alto || 0; ajustes(p); $('f-sello').placeholder = Motor.TEMAS[p.estilo]?.sello || '';
+  for (const c of TXT) if (document.activeElement !== $('f-' + c)) $('f-' + c).value = p[c] ?? ''; $('f-zoom').value = p.zoom || 100; $('f-alto').value = p.alto || 0; $('f-letra').value = p.letra || 100; ajustes(p); $('f-sello').placeholder = Motor.TEMAS[p.estilo]?.sello || '';
   $('elegirProd').hidden = !E.cat.length; $('f-sinqr').value = p.sinqr || ''; $('f-web').value = p.web || ''; controles(p); refrescar();
 }
 function ajustes(p) {
   const a = +p.alto || 0; $('altoTxt').textContent = a ? `${a > 0 ? 'Arriba' : 'Abajo'} ${Math.abs(a)} %` : 'Normal'; $('zoomTxt').textContent = `${p.zoom || 100} %`;
+  const le = +p.letra || 100; $('letraTxt').textContent = le === 100 ? 'Automático' : le + ' %'; $('letraCero').style.visibility = le === 100 ? 'hidden' : ''; $('letraMenos').disabled = le <= 60; $('letraMas').disabled = le >= 200;
   $('altoCero').style.visibility = a ? '' : 'hidden'; $('altoBaja').disabled = a <= -100; $('altoSube').disabled = a >= 100;
 }
+const ponLetra = v => { const r = $('f-letra'); r.value = v; r.dispatchEvent(new Event('input', { bubbles: true })); };
+$('letraMas').onclick = () => ponLetra(+$('f-letra').value + 10); $('letraMenos').onclick = () => ponLetra(+$('f-letra').value - 10); $('letraCero').onclick = () => { ponLetra(100); $('f-letra').focus({ preventScroll: true }); };
 { const mover = v => { const r = $('f-alto'); r.value = v; r.dispatchEvent(new Event('input', { bubbles: true })); }; $('altoSube').onclick = () => mover(+$('f-alto').value + 10); $('altoBaja').onclick = () => mover(+$('f-alto').value - 10); $('altoCero').onclick = () => { mover(0); $('f-alto').focus({ preventScroll: true }); }; }
 function controles(p) {
   document.querySelectorAll('#temas button').forEach(b => b.setAttribute('aria-pressed', b.dataset.t === p.estilo)); { const m = Motor.TEMAS[p.estilo]?.muestra; if (m) $('cambiaDis').firstElementChild.style.background = `linear-gradient(115deg,${m[0]} 58%,${m[1]} 58%)`; }
@@ -185,7 +220,7 @@ function dibujos(p) {
   const g = Vectores.grupos(), c = $('dibCat'); if (!c.options.length) Object.keys(g).forEach(k => c.append(new Option(k, k))); c.value = g[Vectores.de(p).categoria] ? Vectores.de(p).categoria : 'Más dibujos';
   const ver = () => { $('dibLista').replaceChildren(...[...g[c.value]].map(n => { const b = document.createElement('button'), i = new Image(); i.alt = n.replace(/-/g, ' '); Vectores.imagen(n).then(v => i.src = v.src); b.append(i); b.onclick = () => { $('dibujos').hidden = true; cambiar(q => { q.foto = { v: n }; delete q.foto2; }); }; return b; })); }; c.onchange = ver; ver();
 }
-$('ficha').addEventListener('input', e => { const p = actual(), c = e.target.id?.slice(2); if (!p || !e.target.id.startsWith('f-')) return; if (c === 'zoom') p.zoom = +e.target.value; else if (c === 'alto') p.alto = +e.target.value || ''; else p[c] = c === 'stock' ? e.target.value.replace(/\D/g, '') : e.target.value; const eraDemo = p.demo; guardar(p); if (eraDemo) E.actual = p.id; ajustes(p); refrescar(); });
+$('ficha').addEventListener('input', e => { const p = actual(), c = e.target.id?.slice(2); if (!p || !e.target.id.startsWith('f-')) return; if (c === 'zoom') p.zoom = +e.target.value; else if (c === 'letra') p.letra = +e.target.value === 100 ? '' : +e.target.value; else if (c === 'alto') p.alto = +e.target.value || ''; else p[c] = c === 'stock' ? e.target.value.replace(/\D/g, '') : e.target.value; const eraDemo = p.demo; guardar(p); if (eraDemo) E.actual = p.id; ajustes(p); refrescar(); });
 $('f-precio').onblur = $('f-normal').onblur = e => { const v = e.target.value.trim(); if (/^\d[\d.]*$/.test(v)) { e.target.value = '$ ' + (+v.replace(/\./g, '')).toLocaleString('es-CL', { useGrouping: 'always' }); e.target.dispatchEvent(new Event('input', { bubbles: true })); } };
 const cambiar = fn => { const p = actual(); if (!p) return; fn(p); guardar(p); E.actual = p.id; llenar(); };
 /* Todos los diseños, dibujados con el cartel que se está editando. */
@@ -595,11 +630,11 @@ function imprimir() {
   $('guiasTxt').textContent = !varios ? 'Este formato usa la hoja completa, no hay nada que cortar.' : conGuias() ? 'Líneas punteadas, cruces en las esquinas y margen de 4 mm para que el corte no toque textos ni precios.' : 'Sin líneas ni margen: los carteles llegan limpios hasta el borde.';
   $('cuales').replaceChildren(...E.items.map(p => { const n = sirve(p) ? E.sel.get(p.id) || 0 : 0, d = document.createElement('div'); d.className = 'linea'; d.innerHTML = '<label><input type="checkbox"><span></span></label><div class="cant"><button aria-label="Menos copias">−</button><b></b><button aria-label="Más copias">+</button></div>'; d.querySelector('span').textContent = `${p.producto || 'Sin nombre'} · ${sirve(p) ? Motor.TEMAS[p.estilo]?.nombre || '' : p.precio ? 'falta el nombre' : 'falta el precio, no se imprime'}${vencida(p) ? ' · venció el ' + dmy(p.hasta) : p.desde > hoy() ? ' · parte el ' + dmy(p.desde) : ''}`; if (!sirve(p)) d.querySelectorAll('input,button').forEach(x => x.disabled = true); d.querySelector('b').textContent = n; const c = d.querySelector('input'); c.checked = n > 0; const pon = v => { E.sel.set(p.id, Math.max(0, Math.min(99, v))); imprimir(); }; c.onchange = () => pon(c.checked ? 1 : 0); const [a, b] = d.querySelectorAll('button'); a.onclick = () => pon(n - 1); b.onclick = () => pon(n + 1); if (f.px) d.querySelector('.cant').hidden = true; return d; }));
   const l = elegidos(), un = new Set(l).size, hojas = f.px ? un : Math.ceil(l.length / (f.col * f.fil)); $('todos').textContent = l.length ? 'Ninguno' : 'Todos';
-  $('descargar').disabled = !l.length; $('descargar').textContent = !l.length ? 'Elige al menos un cartel' : f.px ? (un === 1 ? 'Descargar imagen' : `Descargar ${un} imágenes`) : `Descargar PDF de ${hojas} ${hojas === 1 ? 'hoja' : 'hojas'}`; $('hojaTxt').textContent = f.px ? 'Primera imagen' : 'Primera hoja'; verHoja(l);
+  $('hojaZoom').hidden = !l.length; $('descargar').disabled = !l.length; $('descargar').textContent = !l.length ? 'Elige al menos un cartel' : f.px ? (un === 1 ? 'Descargar imagen' : `Descargar ${un} imágenes`) : `Descargar PDF de ${hojas} ${hojas === 1 ? 'hoja' : 'hojas'}`; $('hojaTxt').textContent = f.px ? 'Primera imagen' : 'Primera hoja'; verHoja(l);
 }
 const conGuias = () => E.guias !== false && Motor.multiple(E.formato);
-async function verHoja(l) {
-  const cv = $('hoja'), t = cv._t = {}, f = Motor.FORMATOS[E.formato], z = Motor.lienzo(E.formato), [PW, PH] = f.px ? [z.W, z.H] : f.hoja, esc = 900 / PH, n = f.px ? 1 : f.col * f.fil, ls = l.slice(0, n), fo = await Promise.all(ls.map(fotosDe)); if (cv._t !== t) return;
+async function verHoja(l, cv = $('hoja'), alto = 900) {
+  const t = cv._t = {}, f = Motor.FORMATOS[E.formato], z = Motor.lienzo(E.formato), [PW, PH] = f.px ? [z.W, z.H] : f.hoja, esc = alto / PH, n = f.px ? 1 : f.col * f.fil, ls = l.slice(0, n), fo = await Promise.all(ls.map(fotosDe)); if (cv._t !== t) return;
   cv.width = PW * esc; cv.height = PH * esc; const c = cv.getContext('2d'), k = f.px ? 1 : 1 / z.k; c.fillStyle = '#fff'; c.fillRect(0, 0, cv.width, cv.height);
   ls.forEach((p, i) => Motor.dibujar(c, conQR(p), { vec: E.vec, W: z.W, H: z.H, s: esc * k, x: (i % (f.col || 1)) * z.W, y: Math.floor(i / (f.col || 1)) * z.H, logo: E.logo, fotos: fo[i], ppum: E.ppum, margen: !f.px && conGuias() ? Motor.margenCorte(E.formato) : 0 }));
   if (!f.px && conGuias() && ls.length) Motor.dibujarGuias(c, E.formato, ls.length, esc);
@@ -634,7 +669,8 @@ async function verCatalogos() {
 function armar() { const l = delCatalogo(); pags = l.length ? Catalogo.paginar(l, C, catDe) : []; numP = Math.min(numP, Math.max(0, pags.length - 1)); $('verCat').hidden = !puede('catalogos') && !idCat; $('catCuenta').textContent = !E.cat.length ? 'Primero carga tus productos en la pestaña Productos' : l.length ? `${l.length.toLocaleString('es-CL', { useGrouping: 'always' })} productos en ${pags.length} ${pags.length === 1 ? 'página' : 'páginas'}` : C.modo === 'marcados' ? 'Marca productos en la pestaña Productos' : 'Elige al menos una categoría'; $('catPdf').disabled = $('catGuardar').disabled = !l.length; verPagina(); }
 async function recursos(pag) { const fotos = new Map(), iconos = {}; await Promise.all(Catalogo.productosDe(pag).map(async p => fotos.set(p, (p.foto && await verFoto(p.foto)) || await Vectores.imagen(Vectores.de(p).icono)))); for (const z of pag.piezas || []) if (z.titulo) iconos[z.titulo] = await Vectores.imagen(iconoCat(z.titulo)); return { logo: E.logo, qr: enlaceQR({}), fotos, iconos, portada: pag.cats ? await Promise.all(pag.cats.slice(0, 9).map(c => Vectores.imagen(iconoCat(c)))) : [] }; }
 const iconoCat = c => Vectores.CATEGORIAS.includes(c) ? Vectores.iconoDe(c) : Vectores.de({ producto: c }).icono;
-async function verPagina() { const cv = $('catPag'), t = cv._t = {}, pag = pags[numP]; cv.hidden = !pag; $('catNum').textContent = pag ? `${numP + 1} de ${pags.length}` : ''; $('catAnt').disabled = !numP; $('catSig').disabled = numP >= pags.length - 1; if (!pag) return; const o = await recursos(pag); if (cv._t !== t) return; const s = 1.7; cv.width = 612 * s; cv.height = 792 * s; Catalogo.dibujar(cv.getContext('2d'), pag, C, { ...o, s }); }
+async function paginaEn(cv, pag, s) { const t = cv._t = {}, o = await recursos(pag); if (cv._t !== t) return; cv.width = 612 * s; cv.height = 792 * s; Catalogo.dibujar(cv.getContext('2d'), pag, C, { ...o, s }); }
+async function verPagina() { const cv = $('catPag'), pag = pags[numP]; cv.hidden = $('catZoom').hidden = !pag; $('catNum').textContent = pag ? `${numP + 1} de ${pags.length}` : ''; $('catAnt').disabled = !numP; $('catSig').disabled = numP >= pags.length - 1; if (pag) await paginaEn(cv, pag, 1.7); }
 $('catAnt').onclick = () => { numP--; verPagina(); }; $('catSig').onclick = () => { numP++; verPagina(); };
 $('c-modo').onclick = e => { const b = e.target.closest('button'); if (b) { C.modo = b.dataset.v; numP = 0; verCatalogos(); } };
 for (const [id, k] of [['c-dis', 'dis'], ['c-color', 'color']]) $(id).onclick = e => { const b = e.target.closest('button'); if (b) { C[k] = b.dataset.v; if (k === 'dis' && !numP) numP = 1; verCatalogos(); } };
@@ -673,6 +709,30 @@ function modoQR() { const m = $('a-modo').value; $('a-lbl').hidden = m === 'web'
 $('a-modo').onchange = modoQR;
 $('a-ok').onclick = async () => { const modo = $('a-modo').value; let valor = $('a-valor').value.trim(); if (modo === 'wa') { valor = valor.replace(/\D/g, ''); if (valor.length === 9) valor = '56' + valor; if (valor.length < 10) return $('a-msg').textContent = 'Escribe el número completo, por ejemplo 56912345678'; } if (modo === 'link' && !/^https?:\/\/\S+\.\S+/.test(valor)) return $('a-msg').textContent = 'El enlace debe partir con https://'; $('a-msg').textContent = 'Guardando'; try { await ajustar({ qr: { modo, valor: modo === 'web' ? '' : valor } }); $('a-msg').textContent = 'Listo. Todos los carteles usan este QR.'; pintarLista(); } catch { $('a-msg').textContent = 'No se pudo guardar. Revisa la conexión y prueba otra vez.'; } };
 
+// ------------------------------------------------------------------ 2.8: visor con zoom
+/* Muestra el trabajo terminado en pantalla completa. Al acercar se vuelve a dibujar, así la letra se ve nítida. */
+const Lupa = (() => {
+  const d = $('lupa'), z = $('lupaZona'), cv = $('lupaCv'); let k = 1, base = 0, o = null, reloj, dedos = null, ult = 0;
+  const pinta = () => { clearTimeout(reloj); reloj = setTimeout(() => d.open && o.pinta(cv, Math.round(Math.min(2600, base * k * Math.min(3, devicePixelRatio || 1)))), 120); };
+  const mide = () => { base = Math.min(z.clientWidth - 24, (z.clientHeight - 24) * o.razon); cv.style.width = base * k + 'px'; cv.style.height = base * k / o.razon + 'px'; $('lupaPct').textContent = Math.round(k * 100) + ' %'; $('lupaMenos').disabled = k <= 1; $('lupaMas').disabled = k >= 6; };
+  const a = (n, x, y) => { n = Math.max(1, Math.min(6, n)); const r = z.getBoundingClientRect(), b = cv.getBoundingClientRect(); x ??= r.left + r.width / 2; y ??= r.top + r.height / 2; const u = (x - b.left) / b.width, w = (y - b.top) / b.height; k = n; mide(); const q = cv.getBoundingClientRect(); z.scrollLeft += q.left + u * q.width - x; z.scrollTop += q.top + w * q.height - y; pinta(); };
+  const dos = t => [Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY), (t[0].clientX + t[1].clientX) / 2, (t[0].clientY + t[1].clientY) / 2];
+  z.addEventListener('touchstart', e => { if (e.touches.length === 2) { dedos = [dos(e.touches)[0], k]; e.preventDefault(); } }, { passive: false });
+  z.addEventListener('touchmove', e => { if (dedos && e.touches.length === 2) { e.preventDefault(); const [l, x, y] = dos(e.touches); a(dedos[1] * l / dedos[0], x, y); } }, { passive: false });
+  z.addEventListener('touchend', e => { if (e.touches.length < 2) { if (dedos) ult = 0; dedos = null; } });
+  z.addEventListener('click', e => { const t = e.timeStamp; if (t - ult < 320) { ult = 0; a(k > 1.05 ? 1 : 2.5, e.clientX, e.clientY); } else ult = t; });
+  z.addEventListener('wheel', e => { if (e.ctrlKey) { e.preventDefault(); a(k * (e.deltaY < 0 ? 1.15 : .87), e.clientX, e.clientY); } }, { passive: false });
+  $('lupaMas').onclick = () => a(k * 1.4); $('lupaMenos').onclick = () => a(k / 1.4 < 1.05 ? 1 : k / 1.4); $('lupaPct').onclick = () => a(1); $('lupaNo').onclick = () => d.close();
+  d.addEventListener('close', () => { clearTimeout(reloj); cv._t = null; cv.width = cv.height = 1; }); addEventListener('resize', () => { if (d.open) { mide(); pinta(); } });
+  const letra = () => { const p = actual(), v = +p?.letra || 100; $('lupaLetraTxt').textContent = v === 100 ? 'Automática' : v + ' %'; $('lupaA').disabled = v <= 60; $('lupaB').disabled = v >= 200; };
+  const mueve = n => { ponLetra((+actual().letra || 100) + n); letra(); pinta(); }; $('lupaA').onclick = () => mueve(-10); $('lupaB').onclick = () => mueve(10);
+  return op => { o = op; k = 1; $('lupaTit').textContent = o.titulo; $('lupaLetra').hidden = !o.letra; if (o.letra) letra(); if (!d.open) d.showModal(); mide(); z.scrollTo(0, 0); pinta(); };
+})();
+const verGrande = () => { const f = Motor.FORMATOS[E.formato] ? E.formato : 'media', l = Motor.lienzo(f); if (actual()) Lupa({ titulo: actual().producto || 'Cartel', razon: l.W / l.H, letra: puede('carteles'), pinta: (c, w) => pintar(c, actual(), f, w) }); };
+$('grande').onclick = $('ampliar').onclick = verGrande;
+$('hoja').onclick = $('hojaZoom').onclick = () => { const f = Motor.FORMATOS[E.formato], l = Motor.lienzo(E.formato), r = f.px ? l.W / l.H : f.hoja[0] / f.hoja[1]; if (elegidos().length) Lupa({ titulo: $('hojaTxt').textContent, razon: r, pinta: (c, w) => verHoja(elegidos(), c, w / r) }); };
+$('catPag').onclick = $('catZoom').onclick = () => { if (pags[numP]) Lupa({ titulo: `Página ${numP + 1}`, razon: 612 / 792, pinta: (c, w) => paginaEn(c, pags[numP], w / 612) }); };
+
 // ------------------------------------------------------------------ 2.7: ventana común, consulta, nombres, precios y vigencia
 const nodo = (t, o = {}, ...h) => { const n = document.createElement(t); for (const [k, v] of Object.entries(o)) k in n && k !== 'list' ? n[k] = v : n.setAttribute(k, v); n.append(...h.filter(x => x !== null && x !== undefined && x !== false)); return n; };
 const boton = (t, fn, c = '') => nodo('button', { type: 'button', className: c, onclick: fn }, t);
@@ -698,7 +758,7 @@ function consultar(texto = '') {
   const ficha = (p, varios) => {
     const f = nodo('div', { className: 'fichaP' }, nodo('div', { className: 'fCab' }, miniDe(p), nodo('div', {}, nodo('b', { className: 'fNom' }, p.producto), nodo('div', { className: 'fPre' }, p.precio || 'Sin precio', +p.incluye > 1 && nodo('small', {}, ` display de ${p.incluye}`)))),
       nodo('dl', {}, ...datosProducto(p).flatMap(([a, b]) => [nodo('dt', {}, a), nodo('dd', {}, b)])));
-    pieVentana(...[varios && boton('Volver a la lista', ver), puede('carteles') && boton('Hacer cartel', () => { $('ventana').close(); cartelDe(p); }, 'pri'), boton('Copiar datos', async () => { try { await navigator.clipboard.writeText(datosProducto(p).filter(x => x[1] !== 'Sin dato').map(x => x.join(': ')).join('\n')); aviso('Datos copiados'); } catch { aviso('No se pudo copiar'); } }), puede('productos') && boton('Corregir', () => corregirProducto(p, q => { bus.value = q.codigo || q.producto; consultar(bus.value); }))].filter(Boolean));
+    pieVentana(...[varios && nodo('button', { type: 'button', onclick: ver, 'data-volver': '' }, 'Volver a la lista'), puede('carteles') && boton('Hacer cartel', () => { $('ventana').close(); cartelDe(p); }, 'pri'), boton('Copiar datos', async () => { try { await navigator.clipboard.writeText(datosProducto(p).filter(x => x[1] !== 'Sin dato').map(x => x.join(': ')).join('\n')); aviso('Datos copiados'); } catch { aviso('No se pudo copiar'); } }), puede('productos') && boton('Corregir', () => corregirProducto(p, q => { bus.value = q.codigo || q.producto; consultar(bus.value); }))].filter(Boolean));
     return f;
   };
   const aviso = t => { n.textContent = t; setTimeout(() => { if (n.textContent === t) n.textContent = ''; }, 3000); };
@@ -803,7 +863,7 @@ async function nube() {
   const cat = await fotoLocal('catalogo'); if (cat?.l) { E.cat = cat.l; E.catV = cat.v; E.catDesde = cat.desde || ''; E.catLocal = !!cat.pend; E.catPend = new Set(cat.pendientes || (N && !cat.desde ? cat.l.map(clave) : [])); E.catFuera = new Set(cat.fuera || []); }
   try { await Vectores.cargar(); contar(); for (const n of new Set(Object.values(Motor.TEMAS).flatMap(t => t.v || []))) E.vec[n] = await Vectores.imagen(n); } catch { }
   nube(); fetch('nombres.json').then(r => r.ok ? r.json() : null).then(j => { NOM = j; if (E.vista === 'Agregar') verCatalogo(); else avisoNombres(); }).catch(() => { });
-  try { [E.fuentes, E.logo] = await Promise.all([Motor.fuentes(), deUrl('img/logo.png?v=2.7.1')]); const b = await fotoLocal('logo'); if (b) { E.logo = await deBlob(b); $('marca').src = E.logo.src; } E.version++; } catch (e) { estado('Faltó cargar parte de la app. Vuelve a abrirla.'); }
+  try { [E.fuentes, E.logo] = await Promise.all([Motor.fuentes(), deUrl('img/logo.png?v=2.8.0')]); const b = await fotoLocal('logo'); if (b) { E.logo = await deBlob(b); $('marca').src = E.logo.src; } E.version++; } catch (e) { estado('Faltó cargar parte de la app. Vuelve a abrirla.'); }
   const h = location.hash.slice(1); $('cuenta-b').hidden = false; if (E.perfil) { const c = $('cuenta-t'); c.textContent = E.perfil.nombre.trim().split(/\s+/).slice(0, 2).map(x => x[0].toUpperCase()).join(''); c.hidden = false; $('cuenta-b').querySelector('svg').style.display = 'none'; $('cuenta-b').setAttribute('aria-label', `Cuenta de ${E.perfil.nombre} y administración`); } ir(h === 'imprimir' ? 'Imprimir' : h === 'agregar' ? 'Agregar' : 'Lista'); window.APP = E;
 })();
 }

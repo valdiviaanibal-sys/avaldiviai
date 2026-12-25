@@ -62,8 +62,8 @@ const Motor = (() => {
     let mejor = null;
     const ir = (i, k, ls) => {
       if (k === 1) {
-        const l = [...ls, p.slice(i).join(' ')], w = Math.max(...l.map(m));
-        if (!mejor || w < mejor.w) mejor = { w, l };
+        const l = [...ls, p.slice(i).join(' ')], an = l.map(m), w = Math.max(...an), corta = Math.min(...an);      // a igual ancho, la que no deja una palabra sola
+        if (!mejor || w < mejor.w - .01 || (w < mejor.w + .01 && corta > mejor.corta)) mejor = { w, l, corta };
         return;
       }
       for (let j = i + 1; j <= p.length - k + 1; j++) ir(j, k - 1, [...ls, p.slice(i, j).join(' ')]);
@@ -536,24 +536,40 @@ const Motor = (() => {
     c.save(); c.setTransform(S, 0, 0, S, (o.x || 0) * S, (o.y || 0) * S); c.beginPath(); c.rect(0, 0, W, H); c.clip();
     const M = 18, pie = 24, legal = vigencia(p), cod = p.codigo ? 'Cód. ' + p.codigo : '';
     let g, sello, logo, col, medidas;
-    if (!vertical) {
-      const L = W * .435;
-      sello = [M - 2, 12, L - M + 4, 96]; g = { px: M + (L - M) / 2, pw: L - M, base: H - pie - 36, ph: H - pie - 36 - 112, baja: 13 };
-      const X = L + 14, A = W - M - X, q = p.qr ? 54 : 0;
-      logo = [X, 10, A - (q ? q + 10 : 0), 92]; col = { x: X, w: A, nombre: [108, 60], pildora: 174, precio: [203, H - pie - 9 - 203], qr: [W - M - q, 14, q] };
-    } else {
-      const corto = H / W < 1.45, alt = Math.min(H * .165, 100), bajo = corto ? H * .345 : 176, y0 = H - pie - bajo;
-      sello = [M - 4, 12, W * .56, alt]; logo = [W * .6, 10, W * .4 - M, alt];
-      if (corto) {
-        const m = W * .56, a = y0 - 14 - (alt + 22);
-        g = { px: M + (m - M) / 2, pw: m - M, base: y0 - 38, ph: y0 - 38 - alt - 22, baja: 14 };
-        col = { x: M, w: W - 2 * M, nx: m + 8, nw: W - M - m - 8, nombre: [alt + 26, a - 36], pildora: y0 - 44, precio: [y0, bajo - 9], qr: [W - M - 54, alt + 20, p.qr ? 50 : 0] };
-        if (p.qr) col.nombre = [alt + 78, a - 98];
+    /* v va de 0 a 1: cuánto espacio le ceden la foto y el precio al nombre. */
+    const reparto = v => {
+      if (!vertical) {
+        const L = W * .435;
+        sello = [M - 2, 12, L - M + 4, 96];
+        const X0 = L + 14, A0 = W - M - X0, q = p.qr ? 54 : 0, X = X0 - W * .1 * v, A = W - M - X, mas = 50 * v;
+        g = { px: M + (X - 14 - M) / 2, pw: X - 14 - M, base: H - pie - 36, ph: H - pie - 36 - 112, baja: 13 };
+        logo = [X0, 10, A0 - (q ? q + 10 : 0), 92]; col = { x: X, w: A, nombre: [108, 60 + mas], pildora: 174 + mas, precio: [203 + mas, H - pie - 9 - 203 - mas], qr: [W - M - q, 14, q] };
       } else {
-        g = { px: W / 2, pw: W - 2 * M, base: y0 - 132, ph: y0 - 132 - alt - 34, baja: 17 };
-        col = { x: M, w: W - 2 * M, nombre: [y0 - 94, 56], pildora: y0 - 32, precio: [y0, bajo - 9], qr: [W - M - 52, alt + 26, 52] };
+        const corto = H / W < 1.45, alt = Math.min(H * .165, 100), bajo = corto ? H * .345 : 176, y0 = H - pie - bajo;
+        sello = [M - 4, 12, W * .56, alt]; logo = [W * .6, 10, W * .4 - M, alt];
+        if (corto) {
+          const m = W * (.56 - .13 * v), a = y0 - 14 - (alt + 22);
+          g = { px: M + (m - M) / 2, pw: m - M, base: y0 - 38, ph: y0 - 38 - alt - 22, baja: 14 };
+          col = { x: M, w: W - 2 * M, nx: m + 8, nw: W - M - m - 8, nombre: [alt + 26, a - 44], pildora: y0 - 44, precio: [y0, bajo - 9], qr: [W - M - 54, alt + 20, p.qr ? 50 : 0] };
+          if (p.qr) col.nombre = [alt + 78, a - 104];
+        } else {
+          const mas = 80 * v;
+          g = { px: W / 2, pw: W - 2 * M, base: y0 - 132 - mas, ph: y0 - 132 - alt - 34 - mas, baja: 17 };
+          col = { x: M, w: W - 2 * M, nombre: [y0 - 94 - mas, 56 + mas], pildora: y0 - 32, precio: [y0, bajo - 9], qr: [W - M - 52, alt + 26, 52] };
+        }
       }
-    }
+    };
+    /* Nombre: si queda chico toma espacio de a poco. Con el tamaño elegido a mano puede tomar más y, al final, usar letra angosta. */
+    const pct = Math.max(60, Math.min(200, +p.letra || 100)) / 100, NOM = (p.producto || 'Nombre del producto').toUpperCase();
+    let fn = F.nombre;
+    const cabe = (v, f, max) => { reparto(v); return ajustar(c, NOM, f, col.nw || col.w, col.nombre[1], max, col.nx ? 5 : vertical ? 4 : 3); };
+    const busca = (meta, max, pasos, fs) => { let r = null; for (const f of fs) for (const v of pasos) { const n = cabe(v, f, max); if (!r || n.t > r.n.t * 1.01) r = { n, v, f }; if (n.t >= meta) return r; } return r; };
+    const auto = vertical ? [0, .2, .4, .6] : [0, .2, .35];
+    let el = busca(32, 38, auto, [F.nombre]);
+    if (el.n.t < 26) { const b = busca(28, 28, auto, [F.chica]); if (b.n.t > el.n.t * 1.1) el = b; }
+    if (pct < 1) { const t = el.n.t * pct; el = busca(t, t, [0, el.v], [el.f]); }
+    else if (pct > 1) { const t = el.n.t * pct; el = busca(t * .99, t, [el.v, .6, .8, 1].filter((v, i) => !i || v > el.v), [F.nombre, F.chica]); }
+    reparto(el.v); fn = el.f; const nom = el.n;
     const base0 = g.base; g.base += 14; g.ph += 14; g.py = g.base - g.ph * .5;          // sin tarima, el producto baja hasta el suelo
     const nx = col.nx || col.x, nw = col.nw || col.w;
     fondo(c, W, H, { px: dx + g.px * z, py: dy + g.py * z, base: dy + g.base * z, pw: g.pw * z, ph: g.ph * z, movido: +p.alto > 0 }, T, o.vec, [dx + nx * z, dy + col.nombre[0] * z, nw * z, (H - pie - col.nombre[0]) * z]);
@@ -565,9 +581,8 @@ const Motor = (() => {
     const chico = col.nx || !vertical;
     insigniaAhorro(c, tema, p, chico ? g.px + g.pw / 2 - 24 : W - M - 40, chico ? g.base - g.ph + 24 : base0 - 20, chico ? 32 : 40);
     // nombre
-    const nom = ajustar(c, (p.producto || 'Nombre del producto').toUpperCase(), F.nombre, nw, col.nombre[1], 38, col.nx ? 5 : 3), kn = alto(c, F.nombre);
-    const tot = kn * nom.t + (nom.l.length - 1) * nom.t * 1.04;
-    nom.l.forEach((s, i) => plano(c, o, s, nx + nw / 2, col.nombre[0] + (col.nombre[1] - tot) / 2 + kn * nom.t + i * nom.t * 1.04, F.nombre, nom.t, T.texto, 'center'));
+    const kn = alto(c, fn), tot = kn * nom.t + (nom.l.length - 1) * nom.t * 1.04;
+    nom.l.forEach((s, i) => plano(c, o, s, nx + nw / 2, col.nombre[0] + (col.nombre[1] - tot) / 2 + kn * nom.t + i * nom.t * 1.04, fn, nom.t, T.texto, 'center'));
     // formato
     if (p.formato) {
       const s = p.formato.trim(), t = Math.min(17, (nw - 26) / ancho(c, s, F.chica, 1)), aw = ancho(c, s, F.chica, t) + 26;
