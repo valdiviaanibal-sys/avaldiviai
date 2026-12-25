@@ -2,7 +2,7 @@
 {
 const $ = id => document.getElementById(id), hoy = () => { const d = new Date(); return new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10); };
 const nuevoId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
-const CAMPOS = ['codigo', 'producto', 'formato', 'precio', 'normal', 'estilo', 'sello', 'desde', 'hasta', 'stock', 'medida', 'qr', 'unidades', 'zoom', 'alto', 'foto', 'foto2', 'orden', 'sinqr', 'web'];
+const CAMPOS = ['codigo', 'producto', 'formato', 'precio', 'normal', 'estilo', 'sello', 'desde', 'hasta', 'stock', 'medida', 'qr', 'unidades', 'zoom', 'alto', 'foto', 'foto2', 'orden', 'sinqr', 'web', 'lista'];
 const DEMO = ['OFERTA', 'MAYORISTA', 'FUTURO', 'LIQUIDACION', 'FRESCO', 'FIESTAS'].map((estilo, i) => ({ id: 'demo' + i, demo: true, orden: i, codigo: 'SANREMO', producto: 'Salsa San Remo', formato: '200 g', precio: '2 X $ 850', estilo, foto: { url: 'img/sanremo.jpg' } })).concat([['ASADO', 'Longaniza de campo', '1 kg', '$ 5.990'], ['LIMPIEZA', 'Detergente líquido', '3 L', '$ 6.990'], ['ESCOLAR', 'Cuaderno universitario', '100 hojas', '3 X $ 2.500']].map(([estilo, producto, formato, precio], i) => ({ id: 'demo' + (i + 6), demo: true, orden: i + 6, producto, formato, precio, estilo })));
 const E = { items: [], actual: null, vista: 'Lista', formato: 'media', ppum: 'chico', sel: new Map(), logo: null, fuentes: null, db: null, assets: null, bajar: null, claude: null, vec: {}, ajustes: {}, perfil: null };
 const N = window.NUBE || null, puede = q => !N || !!E.perfil && (E.perfil.admin || q === 'ver' || !!E.perfil['p_' + q]);
@@ -10,7 +10,11 @@ E.urlFoto = id => N ? N.urlFoto(id) : '/_blob/' + id;
 
 // ------------------------------------------------------------------ fotos y guardado local
 const idb = new Promise(ok => { try { const r = indexedDB.open('dibi-fotos', 1); r.onupgradeneeded = () => r.result.createObjectStore('f'); r.onsuccess = () => ok(r.result); r.onerror = () => ok(null); } catch { ok(null); } });
-const fotoLocal = async (k, v) => { const d = await idb; if (!d) return null; return new Promise(ok => { const t = d.transaction('f', v ? 'readwrite' : 'readonly').objectStore('f'), r = v ? t.put(v, k) : t.get(k); r.onsuccess = () => ok(v ? true : r.result); r.onerror = () => ok(null); }); };
+const enMem = new Map();                              // si el equipo no deja guardar, la foto queda en memoria hasta subirla
+const fotoLocal = async (k, v) => {
+  const d = await idb, r = !d ? null : await new Promise(ok => { try { const x = d.transaction('f', v ? 'readwrite' : 'readonly'), q = v ? x.objectStore('f').put(v, k) : x.objectStore('f').get(k); let r; q.onsuccess = () => { r = v ? true : q.result; if (!v) ok(r); }; x.oncomplete = () => ok(r); x.onerror = x.onabort = () => ok(null); } catch { ok(null); } });
+  if (v) { r ? enMem.delete(k) : enMem.set(k, v); return r; } return r ?? enMem.get(k) ?? null;
+};
 const memoria = new Map();
 const deBlob = b => new Promise((ok, no) => { const i = new Image(), u = URL.createObjectURL(b); i.onload = () => ok(i); i.onerror = () => no(new Error('imagen dañada')); i.src = u; });
 const deUrl = u => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error('no cargó la foto')); i.src = u; });
@@ -34,7 +38,15 @@ function enlaceQR(p) {
 }
 const conQR = p => ({ ...p, qr: enlaceQR(p) });
 const limpio = p => Object.fromEntries(CAMPOS.filter(c => p[c] !== undefined && p[c] !== '' && p[c] !== null).map(c => [c, p[c]]));
-function guardarLocal() { try { localStorage.setItem('dibi.v1', JSON.stringify({ items: E.items.filter(p => !p.demo), borrados: E.borrados, formato: E.formato, medida2: E.ppum, guias: E.guias })); } catch { } }
+/* Se guarda en dos lugares. "Guardado en este equipo" solo se dice si al menos uno resultó. */
+let espacio = true, relojE;
+function guardarLocal() {
+  const d = { t: Date.now(), items: E.items.filter(p => !p.demo), borrados: E.borrados, formato: E.formato, medida2: E.ppum, guias: E.guias }; let ok = false; try { localStorage.setItem('dibi.v1', JSON.stringify(d)); ok = true; } catch { }
+  clearTimeout(relojE); const otra = async () => { const r = await fotoLocal('estado', JSON.parse(JSON.stringify(d))); const antes = espacio; espacio = ok || r === true; if (espacio !== antes || !espacio) estado(espacio ? textoNube() : SINESPACIO); }; if (ok) relojE = setTimeout(otra, 400); else return otra();
+}
+const SINESPACIO = 'El equipo no tiene espacio: no cierres la app hasta que diga Todo guardado';
+const sinFoto = p => !!N && !p.demo && !p.pend && ['foto', 'foto2'].some(c => p[c]?.k && !p[c].id);
+const textoNube = () => { if (!E.db) return 'Guardado en este equipo'; const f = E.items.filter(sinFoto).length; return E.items.some(q => q.pend) ? 'Guardando' : f ? `Guardado, pero falta subir ${f} ${f === 1 ? 'foto' : 'fotos'}` : 'Todo guardado'; };
 E.borrados = [];
 
 const cola = new Map();
@@ -47,13 +59,18 @@ function guardar(p) {                                // local al tiro; en la nub
 const enCurso = new Set();
 async function subir(p) {
   if (enCurso.has(p.id)) { cola.set(p.id, setTimeout(() => subir(p), 500)); return; }
-  enCurso.add(p.id); const antes = JSON.stringify(limpio(p));
+  enCurso.add(p.id);
   try {
     for (const c of ['foto', 'foto2']) if (p[c]?.k && !p[c].id && E.assets) { const b = await fotoLocal(p[c].k); if (b) p[c] = { ...p[c], id: (await E.assets.upload(b)).id }; }
-    await E.db.doc('carteles/' + p.id).set(limpio(p));
-    if (JSON.stringify({ ...limpio(p), foto: 0, foto2: 0 }) === JSON.stringify({ ...JSON.parse(antes), foto: 0, foto2: 0 }) || !E.items.includes(p)) delete p.pend; else cola.set(p.id, setTimeout(() => subir(p), 300));
-    guardarLocal(); estado(E.items.some(q => q.pend) ? 'Guardando' : 'Todo guardado');
-  } catch (e) { estado('Sin conexión, guardado en este equipo'); cola.set(p.id, setTimeout(() => subir(p), 15000)); }
+    /* Solo viaja lo que cambió aquí: si otra persona cambió otro dato del mismo cartel, se conservan los dos. */
+    const mio = structuredClone(limpio(p)), fin = E.db.mezclar ? await E.db.mezclar(p.id, p.base || null, mio) : (await E.db.doc('carteles/' + p.id).set(mio), mio), ahora = limpio(p), igual = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null), sigue = CAMPOS.some(c => !igual(ahora[c], mio[c])); let ajeno = false;
+    CAMPOS.forEach(c => { if (igual(ahora[c], mio[c]) && !igual(fin[c], mio[c])) { ajeno = true; if (fin[c] === undefined) delete p[c]; else p[c] = structuredClone(fin[c]); } }); p.base = structuredClone(fin);
+    if (!sigue || !E.items.includes(p)) delete p.pend; else cola.set(p.id, setTimeout(() => subir(p), 300));
+    if (ajeno) { pintarLista(); if (E.vista === 'Editar' && actual() === p) llenar(); } estado(textoNube()); guardarLocal(); if (E.vista === 'Editar' && actual() === p) revision(p);
+  } catch (e) {
+    const red = navigator.onLine === false || /fetch|network|load failed|conexi/i.test(e.message || '');
+    if (e.permiso) estado('No tienes permiso: el cambio quedó solo en este equipo'); else { estado(!espacio ? SINESPACIO : red ? 'Sin conexión, guardado en este equipo' : 'La nube no aceptó el cambio; se reintentará'); cola.set(p.id, setTimeout(() => subir(p), 15000)); }
+  }
   finally { enCurso.delete(p.id); }
 }
 async function quitarNube(id) { if (!E.db) return; try { await E.db.doc('carteles/' + id).delete(); E.borrados = E.borrados.filter(b => b !== id); guardarLocal(); } catch { } }
@@ -66,6 +83,8 @@ function revisar(p) {
   
   if (p.normal && !Motor.ahorro(p)) a.push('El precio normal no es mayor que la oferta');
   if (!p.hasta && !p.stock) a.push('Falta la vigencia de la oferta'); else if (p.hasta && p.hasta < hoy()) a.push('La oferta ya venció');
+  if (sinFoto(p)) a.push('La foto no está en la nube: vuelve a subirla');
+  if (cambioPrecio(p)) a.push('El precio de tu lista cambió');
   if (p.desde && p.hasta && p.desde > p.hasta) a.push('La fecha de inicio es posterior al término');
   if (p.qr && !/^https?:\/\/\S+\.\S+/.test(p.qr)) a.push('El enlace del QR debe partir con https://');
   if (E.ppum !== 'no' && !um.texto && um.motivo !== 'desactivado' && p.precio && p.formato) a.push('Sin precio por medida: ' + um.motivo);
@@ -84,13 +103,14 @@ const nodos = new Map();
 function pintarLista() {
   const q = $('buscar').value.trim().toLowerCase(), ver = E.items.filter(p => !q || `${p.producto} ${p.codigo}`.toLowerCase().includes(q)), vivos = new Set(ver.map(p => p.id));
   $('demo').hidden = !E.items.some(p => p.demo); $('buscar').hidden = E.items.length < 8 && !q;
-  $('cuenta').textContent = E.items.some(p => p.demo) ? 'Ejemplos' : E.items.length === 1 ? '1 cartel' : `${E.items.length} carteles`;
+  alertas(); $('cuenta').textContent = E.items.some(p => p.demo) ? 'Ejemplos' : E.items.length === 1 ? '1 cartel' : `${E.items.length} carteles`;
   for (const [id, n] of nodos) if (!vivos.has(id)) { ojo.unobserve(n.cv); n.b.remove(); nodos.delete(id); }
   ver.forEach((p, i) => {
     let n = nodos.get(p.id);
     if (!n) { const b = document.createElement('button'), cv = document.createElement('canvas'), t = document.createElement('b'), a = document.createElement('span'); b.className = 'cartel'; b.append(cv, t, a); b.onclick = () => editar(p.id); n = { b, cv, t, a }; nodos.set(p.id, n); }
     const h = JSON.stringify(limpio(p)) + E.ppum + E.version + JSON.stringify(E.ajustes.qr || 0);
-    if (n.h !== h) { n.h = h; n.cv._p = p; n.cv._listo = false; ojo.unobserve(n.cv); ojo.observe(n.cv); n.t.textContent = p.producto || 'Sin nombre'; const v = revisar(p); n.a.textContent = v.length ? v[0] + (v.length > 1 ? ` y ${v.length - 1} más` : '') : 'Listo para imprimir'; n.a.className = 'nota' + (v.length ? '' : ' ok'); }
+    if (n.h !== h) { n.h = h; n.cv._p = p; n.cv._listo = false; ojo.unobserve(n.cv); ojo.observe(n.cv); n.t.textContent = p.producto || 'Sin nombre'; }
+    { const v = revisar(p), x = v.length ? v[0] + (v.length > 1 ? ` y ${v.length - 1} más` : '') : 'Listo para imprimir'; if (n.a.textContent !== x) { n.a.textContent = x; n.a.className = 'nota' + (v.length ? '' : ' ok'); } }
     n.b.classList.toggle('sel', E.actual === p.id && E.vista === 'Editar');
     if ($('lista').children[i] !== n.b) $('lista').insertBefore(n.b, $('lista').children[i] || null);
   });
@@ -196,7 +216,7 @@ $('elNo').onclick = () => elegirFin?.(null); $('elMano').onclick = () => elegirF
 function completar(x) {
   document.activeElement?.blur?.(); $('sug').hidden = true;
   cambiar(q => {
-    q.producto = x.producto; q.formato = x.formato || ''; q.precio = x.precio || ''; q.normal = Motor.ahorro(x) ? x.normal : ''; q.codigo = x.codigo || '';
+    q.producto = x.producto; q.formato = x.formato || ''; q.precio = x.precio || ''; q.normal = Motor.ahorro(x) ? x.normal : ''; q.codigo = x.codigo || ''; q.lista = x.precio || '';
     const f = x.foto || (x.codigo && E.items.find(o => o !== q && !o.demo && o.codigo === x.codigo && o.foto)?.foto); if (f) q.foto = f; else delete q.foto; delete q.foto2;
     q.desde = q.desde || hoy(); if (!q.hasta) { const u = E.items.filter(o => o !== q && !o.demo && o.hasta >= hoy()).sort((a, b) => (b.orden || 0) - (a.orden || 0))[0]; if (u) q.hasta = u.hasta; }
   });
@@ -215,8 +235,8 @@ function botonProducto(p) {
 }
 $('temas').onclick = e => { const b = e.target.closest('button'); if (b) cambiar(p => p.estilo = b.dataset.t); };
 $('unidades').onclick = e => { const b = e.target.closest('button'); if (b) cambiar(p => p.unidades = b.dataset.u); };
-$('duplicar').onclick = () => { const p = actual(), n = { ...structuredClone(limpio(p)), id: nuevoId(), orden: Date.now() }; E.items = E.items.filter(q => !q.demo); E.items.push(n); guardar(n); editar(n.id); avisar('Cartel duplicado'); };
-$('borrar').onclick = () => { const p = actual(), i = E.items.indexOf(p); E.items.splice(i, 1); E.sel.delete(p.id); clearTimeout(cola.get(p.id)); if (!p.demo) { E.borrados.push(p.id); quitarNube(p.id); } guardarLocal(); E.actual = null; ir('Lista'); avisar('Cartel eliminado', 'Deshacer', () => { E.borrados = E.borrados.filter(b => b !== p.id); E.items.splice(i, 0, p); if (!p.demo) guardar(p); editar(p.id); }); };
+$('duplicar').onclick = () => { if (rebote()) return; const p = actual(), n = { ...structuredClone(limpio(p)), id: nuevoId(), orden: Date.now() }; E.items = E.items.filter(q => !q.demo); E.items.push(n); guardar(n); editar(n.id); avisar('Cartel duplicado'); };
+$('borrar').onclick = () => { const p = actual(), i = E.items.indexOf(p); E.items.splice(i, 1); E.sel.delete(p.id); clearTimeout(cola.get(p.id)); if (!p.demo) { E.borrados.push(p.id); quitarNube(p.id); } guardarLocal(); E.actual = null; ir('Lista'); avisar('Cartel eliminado', 'Deshacer', () => { E.borrados = E.borrados.filter(b => b !== p.id); E.items.splice(i, 0, p); if (!p.demo) { delete p.base; guardar(p); } editar(p.id); }); };
 
 const aBlob = c => new Promise(ok => c.toBlob(b => ok(b), 'image/webp', .92));
 async function guardarImagen(cv, extra) { const k = nuevoId(), b = await aBlob(cv); await fotoLocal(k, b); const i = await deBlob(b); i.recortada = extra.recortada !== false; memoria.set(k, Promise.resolve(i)); return { k, ...extra }; }
@@ -244,7 +264,7 @@ function herramienta(id, abrir) { document.querySelectorAll('#herr button').forE
 $('herr').onclick = e => { const b = e.target.closest('button'); if (b) { herrTocada = true; herramienta(b.dataset.h); } };
 document.querySelectorAll('[data-cierra]').forEach(b => b.onclick = () => { herrTocada = true; herramienta(b.dataset.cierra, false); });
 $('pegar-b').onclick = () => { herrTocada = true; ir('Agregar'); herramienta('opPegar', true); $('vAgregar').scrollTop = 0; $('pegado').focus(); };
-$('nuevo').onclick = async () => { E.items = E.items.filter(p => !p.demo); const p = { id: nuevoId(), estilo: 'OFERTA', orden: Date.now(), desde: hoy() }; E.items.push(p); guardar(p); editar(p.id); if (E.cat.length) await elegirParaCartel(); else $('f-producto').focus(); };
+$('nuevo').onclick = async () => { if (rebote()) return; E.items = E.items.filter(p => !p.demo); const p = { id: nuevoId(), estilo: 'OFERTA', orden: Date.now(), desde: hoy() }; E.items.push(p); guardar(p); editar(p.id); if (E.cat.length) await elegirParaCartel(); else $('f-producto').focus(); };
 function leerLinea(l) {
   let s = l.replace(/^[\s\-•*·\d]*[.)]\s+|^[\s\-•*·]+/, '').trim(); if (!s) return null;
   const pr = [...s.matchAll(/(?:(desde)\s+)?(?:(\d{1,2})\s*[xX×]\s*)?\$\s*(\d[\d.]*)(\s*c\/?u)?|(?:(\d{1,2})\s*(?:[xX×]|por)\s*)(\d{1,3}(?:\.\d{3})+|\d{3,6})(?=\s*$)|(\d{1,3}(?:\.\d{3})+|\d{3,6})(?=\s*$)/gi)].pop(); if (!pr) return { producto: s };
@@ -356,12 +376,12 @@ function mostrarMapa() {
   $('iva').checked = esNeto(X.m.precio); $('mapa').hidden = false; $('catalogo').hidden = true; $('lblFaltan').hidden = !E.cat.length; $('faltan').checked = false; vistaMapa(); $('mapa').scrollIntoView({ block: 'start' });
 }
 function vistaMapa() {
-  const r = convertir(), ok = X.m.producto !== undefined && X.m.precio !== undefined && r.lista.length, tb = $('mapaVista'); tb.replaceChildren();
+  const r = convertir(), un = new Map(), rep = new Map(), ok = X.m.producto !== undefined && X.m.precio !== undefined && r.lista.length; r.lista.forEach(o => { const k = clave(o), a = un.get(k); if (a && (a.producto !== o.producto || a.formato !== o.formato || a.precio !== o.precio)) rep.set(k, [a, o]); un.set(k, o); }); const tb = $('mapaVista'); tb.replaceChildren();
   const fila = (cs, t) => { const tr = document.createElement('tr'); cs.forEach(c => { const d = document.createElement(t); d.textContent = c; tr.append(d); }); tb.append(tr); };
   if (ok) { fila(['Producto', 'Formato', 'Precio'], 'th'); r.lista.slice(0, 5).forEach(o => fila([o.producto, o.formato || '-', o.precio || 'sin precio'], 'td')); }
   $('mapaMsg').textContent = !ok ? 'Elige qué columna trae el nombre y cuál trae el precio.' : [r.dudas.length && `${r.dudas.length} con precio dudoso, quedarán sin precio (${r.dudas.slice(0, 2).join(', ')})`, r.sinPrecio.length && `${r.sinPrecio.length} sin precio`].filter(Boolean).join('. ');
-  const pc = X.m.producto === undefined ? null : perfilCol(X.m.producto), av = [X.aviso, pc && repetido(pc) && `Hay ${r.lista.length} productos y solo ${pc.unicos} nombres distintos. Elige arriba la columna que trae el nombre completo.`].filter(Boolean); $('mapaOjo').hidden = !av.length; $('mapaOjo').textContent = av.join(' ');
-  $('mapaOk').disabled = !ok; $('mapaOk').textContent = ok ? `Guardar ${r.lista.length} ${r.lista.length === 1 ? 'producto' : 'productos'}` : 'Faltan columnas';
+  const pc = X.m.producto === undefined ? null : perfilCol(X.m.producto), fam = pc && repetido(pc), av = [X.aviso, rep.size && `${rep.size} ${rep.size === 1 ? 'código viene repetido' : 'códigos vienen repetidos'} con datos distintos y queda solo la última fila: ${[...rep.values()].slice(0, 2).map(([a, o]) => `${o.codigo || ''} (${a.producto} / ${o.producto})`).join(', ')}.`, fam && E.cat.some(p => p.incluye) && 'Este Excel trae familias en vez de nombres: conservo tus nombres completos y actualizo solo los precios.', fam && !E.cat.some(p => p.incluye) && `Hay ${r.lista.length} productos y solo ${pc.unicos} nombres distintos. Elige arriba la columna que trae el nombre completo.`].filter(Boolean); $('mapaOjo').hidden = !av.length; $('mapaOjo').textContent = av.join(' ');
+  $('mapaOk').disabled = !ok; $('mapaOk').textContent = ok ? `Guardar ${un.size} ${un.size === 1 ? 'producto' : 'productos'}` : 'Faltan columnas';
 }
 $('iva').onchange = vistaMapa;
 $('mapaNo').onclick = () => { $('mapa').hidden = true; verCatalogo(); };
@@ -369,18 +389,19 @@ $('mapaNo').onclick = () => { $('mapa').hidden = true; verCatalogo(); };
 // ------------------------------------------------------------------ catálogo
 E.cat = []; E.catV = ''; const marcados = new Set(), clave = p => p.codigo ? 'c' + p.codigo.toLowerCase() : 'n' + (p.producto + '|' + p.formato).toLowerCase();
 $('mapaOk').onclick = async () => {
-  const m = new Map(), antes = new Map(E.cat.map(p => [clave(p), p])), cambios = []; convertir().lista.forEach(o => m.set(clave(o), o));
-  for (const [k, o] of m) { const a = antes.get(k), n = a ? { ...a, ...Object.fromEntries(Object.entries(o).filter(([c, v]) => v !== '' || c === 'normal')) } : o; if (!a || JSON.stringify(limpioP(a)) !== JSON.stringify(limpioP(n))) cambios.push(n); }
+  const m = new Map(), antes = new Map(E.cat.map(p => [clave(p), p])), cambios = [], pc = X.m.producto === undefined ? null : perfilCol(X.m.producto), fam = !!pc && repetido(pc); convertir().lista.forEach(o => m.set(clave(o), o));
+  for (const [k, o] of m) { const a = antes.get(k), n = a ? { ...a, ...Object.fromEntries(Object.entries(o).filter(([c, v]) => (v !== '' || c === 'normal') && !(fam && a?.incluye && ['producto', 'formato', 'categoria'].includes(c)))) } : o; if (!a || JSON.stringify(limpioP(a)) !== JSON.stringify(limpioP(n))) cambios.push(n); }
   const fuera = $('faltan').checked ? [...antes.keys()].filter(k => !m.has(k)) : [], total = m.size; marcados.clear(); $('mapa').hidden = true; $('catBuscar').value = ''; E.catFiltro = '';
   await registrar(cambios, fuera); verCatalogo();
-  const cambia = E.items.filter(p => !p.demo).map(p => [p, p.codigo && m.get('c' + p.codigo.toLowerCase())]).filter(([p, o]) => o?.precio && /^\$ [\d.]+$/.test(p.precio || '') && p.precio !== o.precio);
-  if (cambia.length && puede('carteles')) avisar(`${cambia.length} ${cambia.length === 1 ? 'cartel tiene' : 'carteles tienen'} precio nuevo`, 'Actualizar', () => { cambia.forEach(([p, o]) => { p.precio = o.precio; guardar(p); }); pintarLista(); avisar('Precios actualizados'); }); else avisar(`${total} productos guardados` + (fuera.length ? `, ${fuera.length} quitados` : ''));
+  pintarLista(); const cambia = puede('carteles') ? preciosNuevos().length : 0, tx = `${total} productos guardados` + (fuera.length ? `, ${fuera.length} quitados` : '');
+  if (cambia) avisar(`${tx}. ${cambia} ${cambia === 1 ? 'cartel tiene' : 'carteles tienen'} precio nuevo`, 'Ver', verPrecios); else avisar(tx);
 };
-const CP = ['codigo', 'barra', 'producto', 'formato', 'precio', 'normal', 'categoria', 'foto'], limpioP = p => Object.fromEntries(CP.map(c => [c, p[c] || (c === 'foto' ? null : '')]));
+const CP = ['codigo', 'barra', 'producto', 'formato', 'precio', 'normal', 'categoria', 'incluye', 'caja', 'foto'], limpioP = p => Object.fromEntries(CP.map(c => [c, c === 'incluye' || c === 'caja' ? +p[c] || null : p[c] || (c === 'foto' ? null : '')]));
 E.catPend = new Set(); E.catFuera = new Set(); E.catDesde = '';
 const guardarCat = () => fotoLocal('catalogo', { v: E.catV, l: E.cat, desde: E.catDesde, pendientes: [...E.catPend], fuera: [...E.catFuera], ...(!N && E.catLocal ? { pend: true } : {}) });
 /* Cambia el catálogo aquí al tiro y después en la nube. */
 async function registrar(cambios, fuera = []) {
+  sembrar();
   const m = new Map(E.cat.map(p => [clave(p), p])); cambios.forEach(p => { m.set(clave(p), p); E.catPend.add(clave(p)); E.catFuera.delete(clave(p)); }); fuera.forEach(k => { m.delete(k); E.catFuera.add(k); E.catPend.delete(k); });
   E.cat = [...m.values()]; E.catV = nuevoId(); E.catLocal = true; contar(); await guardarCat(); if (N) subirProductos(); else subirCatalogo();
 }
@@ -400,7 +421,7 @@ async function subirProductos() {
 async function bajarProductos() {
   if (!N) return; try {
     const filas = await N.productos(E.catDesde); if (filas.length) { const m = new Map(E.cat.map(p => [clave(p), p])); let cambio = false; filas.forEach(f => { if (E.catPend.has(f.clave) || E.catFuera.has(f.clave)) return; const a = m.get(f.clave); if (!f.activo) { if (a) { m.delete(f.clave); cambio = true; } return; } const n = Object.fromEntries(CP.map(c => [c, f[c] || (c === 'foto' ? undefined : '')])); if (!a || JSON.stringify(limpioP(a)) !== JSON.stringify(limpioP(n))) { if (a) Object.assign(a, n); else m.set(f.clave, n); cambio = true; } }); E.catDesde = filas.reduce((x, f) => f.actualizado > x ? f.actualizado : x, E.catDesde); if (cambio) { E.cat = [...m.values()]; contar(); if (E.vista === 'Agregar' && document.activeElement?.id !== 'catBuscar') verCatalogo(); } await guardarCat(); }
-    subirProductos();
+    sembrar(); pintarLista(); subirProductos();
   } catch { }
 }
 async function subirCatalogo() {
@@ -417,9 +438,10 @@ const sinT = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase
 E.catFiltro = '';
 function filtrados() { const q = sinT($('catBuscar').value).split(/\s+/).filter(Boolean), f = E.catFiltro; return E.cat.filter(p => (!f || (f === '*sin' ? !p.foto || p.foto.v : catDe(p) === f)) && (!q.length || (t => q.every(x => t.includes(x)))(sinT(`${p.codigo} ${p.barra || ''} ${p.producto} ${p.formato}`)))); }
 function verCatalogo() {
+  avisoNombres();
   const hay = E.cat.length > 0; if (!E.cats) contar(); $('catalogo').hidden = !hay || !$('mapa').hidden; $('catTit').textContent = hay ? `Tu catálogo: ${E.cat.length.toLocaleString('es-CL', { useGrouping: 'always' })} productos` : 'Productos'; if (!hay && !herrTocada && puede('productos') && $('opExcel').hidden) herramienta('opExcel', true); if (hay && !herrTocada && $('mapa').hidden && !$('opExcel').hidden) herramienta('opExcel', false); $('catBtn').textContent = hay ? 'Actualizar con otro Excel' : 'Elegir archivo de Excel'; $('lblExcel').classList.toggle('pri', !hay);
   $('catTxt').textContent = hay ? `${E.conFoto} con foto propia; el resto sale con una ilustración.` : puede('productos') ? 'Sirve tu propia lista de precios, en cualquier orden de columnas. Queda guardada como catálogo y de ahí eliges qué carteles crear.' : 'Todavía no hay productos cargados. Pídele a un administrador que suba la lista.';
-  const nombres = new Set(E.cat.map(p => p.producto)).size, mal = E.cat.length >= 30 && nombres < E.cat.length * .6 && $('mapa').hidden; let vistoOjo = ''; try { vistoOjo = localStorage.cartelesOjo || ''; } catch { } const marcaOjo = E.cat.length + '-' + nombres; $('catOjo').hidden = !mal || vistoOjo === marcaOjo; $('catOjoT').textContent = `${E.cat.length} productos y solo ${nombres} nombres distintos: el Excel se leyó con la familia. ` + (puede('productos') ? 'Cárgalo de nuevo y revisa la columna del nombre.' : 'Avísale a un administrador.'); $('ojoVer').onclick = () => { herrTocada = true; herramienta('opExcel', true); $('vAgregar').scrollTop = 0; }; $('ojoNo').onclick = () => { try { localStorage.cartelesOjo = marcaOjo; } catch { } $('catOjo').hidden = true; };
+  const nombres = new Set(E.cat.map(p => p.producto)).size, mal = E.cat.length >= 30 && nombres < E.cat.length * .6 && $('mapa').hidden; let vistoOjo = ''; try { vistoOjo = localStorage.cartelesOjo || ''; } catch { } const marcaOjo = E.cat.length + '-' + nombres; $('catOjo').hidden = !mal || vistoOjo === marcaOjo || porNombrar().length > 0; $('catOjoT').textContent = `${E.cat.length} productos y solo ${nombres} nombres distintos: el Excel se leyó con la familia. ` + (puede('productos') ? 'Cárgalo de nuevo y revisa la columna del nombre.' : 'Avísale a un administrador.'); $('ojoVer').onclick = () => { herrTocada = true; herramienta('opExcel', true); $('vAgregar').scrollTop = 0; }; $('ojoNo').onclick = () => { try { localStorage.cartelesOjo = marcaOjo; } catch { } $('catOjo').hidden = true; };
   if (!hay) return; const r = filtrados(), con = new Set(E.items.filter(p => !p.demo).map(clave)), pf = puede('productos');
   const ch = [['', 'Todos', E.cat.length], ['*sin', 'Sin foto', E.cat.length - E.conFoto], ...[...E.cats].sort((a, b) => b[1] - a[1]).map(([c, n]) => [c, c, n])]; $('chips').replaceChildren(...ch.map(([v, t, n]) => { const b = document.createElement('button'); b.textContent = `${t} ${n}`; b.setAttribute('aria-pressed', v === E.catFiltro); b.onclick = () => { E.catFiltro = v; verCatalogo(); }; return b; }));
   $('catLista').replaceChildren(...r.slice(0, 40).map(p => {
@@ -448,7 +470,7 @@ $('sesion-b').onclick = () => { herrTocada = true; herramienta('opFotos', false)
     s.querySelector('input').onchange = e => { const f = e.target.files[0]; if (!f) return; i++; fotoProducto(p, f).then(ok => { ok ? hechas++ : avisar('No se pudo guardar la foto de ' + p.producto); }); ver(); }; const [a, b] = s.querySelectorAll('button'); a.onclick = () => { i++; ver(); }; b.onclick = () => { i = l.length; ver(); }; }; ver(); s.scrollIntoView({ block: 'center' }); };
 $('catTema').innerHTML = Object.entries(Motor.TEMAS).map(([k, t]) => `<option value="${k}">${t.nombre}</option>`).join('');
 $('catBuscar').oninput = verCatalogo;
-$('catOk').onclick = () => { const l = E.cat.filter(p => marcados.has(clave(p))).map(({ barra, categoria, ...p }) => ({ ...p, normal: Motor.ahorro(p) ? p.normal : '', desde: hoy(), ...($('catHasta').value ? { hasta: $('catHasta').value } : {}), estilo: $('catTema').value })); marcados.clear(); $('catBuscar').value = ''; sumar(l); verCatalogo(); };
+$('catOk').onclick = () => { const l = E.cat.filter(p => marcados.has(clave(p))).map(({ barra, categoria, incluye, caja, ...p }) => ({ ...p, normal: Motor.ahorro(p) ? p.normal : '', lista: p.precio, desde: hoy(), ...($('catHasta').value ? { hasta: $('catHasta').value } : {}), estilo: $('catTema').value })); marcados.clear(); $('catBuscar').value = ''; sumar(l); verCatalogo(); };
 $('irExcel').onclick = () => { ir('Agregar'); herramienta('opExcel', true); $('vAgregar').scrollTop = 0; };
 async function entregar(filename, data) {
   if (!window.claude && /\.jpg$/.test(filename) && matchMedia('(pointer:coarse)').matches) {    // en el teléfono abre WhatsApp y las demás apps
@@ -524,8 +546,10 @@ async function abrirZip(f) {
   try { await Exportar.guion('lib/jszip.min.js'); const z = await JSZip.loadAsync(f); abrirLote(Object.values(z.files).filter(x => !x.dir && FOTO.test(x.name) && !/(^|\/)(__MACOSX|\._)/.test(x.name)).map(x => ({ ruta: x.name, leer: async () => new Blob([await x.async('arraybuffer')], { type: 'image/' + x.name.split('.').pop().toLowerCase().replace('jpg', 'jpeg') }) }))); }
   catch { m.textContent = 'No se pudo abrir ese ZIP. Revisa que no tenga clave.'; }
 }
+/* Cambia solo ese ajuste: lee primero lo que hay en la nube para no borrar el resto. */
+const ajustar = async c => { if (N) E.ajustes = await N.ajustar(c); else { E.ajustes = { ...E.ajustes, ...c }; if (E.db) await E.db.doc('ajustes/general').set(E.ajustes); } };
 async function usarLogo(img) { E.logo = img; $('marca').src = img.src; E.version++; pintarLista(); }
-$('logoNuevo').onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; try { const r = await Recorte.quitar(await deBlob(f)), b = await aBlob(r.canvas); await fotoLocal('logo', b); await usarLogo(await deBlob(b)); if (E.assets && E.db) { const a = await E.assets.upload(b); E.ajustes = { ...E.ajustes, logo: a.id }; await E.db.doc('ajustes/general').set(E.ajustes); } avisar('Logo actualizado en todos los carteles'); } catch { avisar('No se pudo usar ese logo. Prueba con un PNG.'); } };
+$('logoNuevo').onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; try { const r = await Recorte.quitar(await deBlob(f)), b = await aBlob(r.canvas); await fotoLocal('logo', b); await usarLogo(await deBlob(b)); if (E.assets && E.db) { const a = await E.assets.upload(b); await ajustar({ logo: a.id }); } avisar('Logo actualizado en todos los carteles'); } catch { avisar('No se pudo usar ese logo. Prueba con un PNG.'); } };
 
 // ------------------------------------------------------------------ respaldo
 const aTexto = b => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = no; r.readAsDataURL(b); });
@@ -558,11 +582,11 @@ const PT = { chico: 'Recomendado para la distribuidora: como microempresa está 
 const sirve = p => !!(p.producto && p.precio);
 const elegidos = () => E.items.filter(sirve).flatMap(p => Array(E.sel.get(p.id) || 0).fill(p));
 function imprimir() {
-  const f = Motor.FORMATOS[E.formato]; E.items.forEach(p => E.sel.has(p.id) || E.sel.set(p.id, 1));
+  const f = Motor.FORMATOS[E.formato]; E.items.forEach(p => E.sel.has(p.id) || E.sel.set(p.id, vencida(p) ? 0 : 1));
   document.querySelectorAll('#formatos button').forEach(b => b.setAttribute('aria-pressed', b.dataset.f === E.formato)); document.querySelectorAll('#ppum button').forEach(b => b.setAttribute('aria-pressed', b.dataset.p === E.ppum)); $('ppumTxt').textContent = PT[E.ppum];
   const varios = !f.px && Motor.multiple(E.formato); $('opGuias').hidden = !!f.px; $('guias').disabled = !varios; $('guias').checked = varios && conGuias();
   $('guiasTxt').textContent = !varios ? 'Este formato usa la hoja completa, no hay nada que cortar.' : conGuias() ? 'Líneas punteadas, cruces en las esquinas y margen de 4 mm para que el corte no toque textos ni precios.' : 'Sin líneas ni margen: los carteles llegan limpios hasta el borde.';
-  $('cuales').replaceChildren(...E.items.map(p => { const n = sirve(p) ? E.sel.get(p.id) || 0 : 0, d = document.createElement('div'); d.className = 'linea'; d.innerHTML = '<label><input type="checkbox"><span></span></label><div class="cant"><button aria-label="Menos copias">−</button><b></b><button aria-label="Más copias">+</button></div>'; d.querySelector('span').textContent = `${p.producto || 'Sin nombre'} · ${sirve(p) ? Motor.TEMAS[p.estilo]?.nombre || '' : p.precio ? 'falta el nombre' : 'falta el precio, no se imprime'}`; if (!sirve(p)) d.querySelectorAll('input,button').forEach(x => x.disabled = true); d.querySelector('b').textContent = n; const c = d.querySelector('input'); c.checked = n > 0; const pon = v => { E.sel.set(p.id, Math.max(0, Math.min(99, v))); imprimir(); }; c.onchange = () => pon(c.checked ? 1 : 0); const [a, b] = d.querySelectorAll('button'); a.onclick = () => pon(n - 1); b.onclick = () => pon(n + 1); if (f.px) d.querySelector('.cant').hidden = true; return d; }));
+  $('cuales').replaceChildren(...E.items.map(p => { const n = sirve(p) ? E.sel.get(p.id) || 0 : 0, d = document.createElement('div'); d.className = 'linea'; d.innerHTML = '<label><input type="checkbox"><span></span></label><div class="cant"><button aria-label="Menos copias">−</button><b></b><button aria-label="Más copias">+</button></div>'; d.querySelector('span').textContent = `${p.producto || 'Sin nombre'} · ${sirve(p) ? Motor.TEMAS[p.estilo]?.nombre || '' : p.precio ? 'falta el nombre' : 'falta el precio, no se imprime'}${vencida(p) ? ' · venció el ' + dmy(p.hasta) : p.desde > hoy() ? ' · parte el ' + dmy(p.desde) : ''}`; if (!sirve(p)) d.querySelectorAll('input,button').forEach(x => x.disabled = true); d.querySelector('b').textContent = n; const c = d.querySelector('input'); c.checked = n > 0; const pon = v => { E.sel.set(p.id, Math.max(0, Math.min(99, v))); imprimir(); }; c.onchange = () => pon(c.checked ? 1 : 0); const [a, b] = d.querySelectorAll('button'); a.onclick = () => pon(n - 1); b.onclick = () => pon(n + 1); if (f.px) d.querySelector('.cant').hidden = true; return d; }));
   const l = elegidos(), un = new Set(l).size, hojas = f.px ? un : Math.ceil(l.length / (f.col * f.fil)); $('todos').textContent = l.length ? 'Ninguno' : 'Todos';
   $('descargar').disabled = !l.length; $('descargar').textContent = !l.length ? 'Elige al menos un cartel' : f.px ? (un === 1 ? 'Descargar imagen' : `Descargar ${un} imágenes`) : `Descargar PDF de ${hojas} ${hojas === 1 ? 'hoja' : 'hojas'}`; $('hojaTxt').textContent = f.px ? 'Primera imagen' : 'Primera hoja'; verHoja(l);
 }
@@ -576,7 +600,7 @@ async function verHoja(l) {
 $('formatos').onclick = e => { const b = e.target.closest('button'); if (b) { E.formato = b.dataset.f; guardarLocal(); imprimir(); } };
 $('guias').onchange = e => { E.guias = e.target.checked; guardarLocal(); imprimir(); };
 $('ppum').onclick = e => { const b = e.target.closest('button'); if (b) { E.ppum = b.dataset.p; guardarLocal(); imprimir(); pintarLista(); } };
-$('todos').onclick = () => { const v = elegidos().length ? 0 : 1; E.items.forEach(p => E.sel.set(p.id, v)); imprimir(); };
+$('todos').onclick = () => { const v = elegidos().length ? 0 : 1; E.items.forEach(p => E.sel.set(p.id, v && vencida(p) ? 0 : v)); imprimir(); };
 $('descargar').onclick = async () => {
   const l = elegidos().map((q => p => q.get(p) || q.set(p, conQR(p)).get(p))(new Map())), f = Motor.FORMATOS[E.formato], m = $('impMsg'), op = { formato: E.formato, ppum: E.ppum, logo: E.logo, fotos: fotosDe, vec: E.vec, fuentes: E.fuentes, guias: !f.px && conGuias(), avance: (a, b) => m.textContent = `Preparando cartel ${a} de ${b}` }; $('descargar').disabled = true;
   try {
@@ -640,7 +664,111 @@ $('fClave').onsubmit = async e => { e.preventDefault(); try { await N.cambiarCla
 $('salir').onclick = async () => { const f = E.items.filter(p => p.pend).length + E.catPend.size; if (f && !$('salir').dataset.s) { $('salir').dataset.s = 1; $('salir').textContent = `Hay ${f} cambios sin subir. Tocar para salir igual`; return; } const d = await idb; if (d) await new Promise(ok => { const t = d.transaction('f', 'readwrite'); t.objectStore('f').clear(); t.oncomplete = t.onerror = ok; }); await N.salir(); };
 function modoQR() { const m = $('a-modo').value; $('a-lbl').hidden = m === 'web'; $('a-t').textContent = m === 'wa' ? 'Número de WhatsApp, con código de país' : 'Enlace'; $('a-valor').placeholder = m === 'wa' ? '56912345678' : 'https://'; }
 $('a-modo').onchange = modoQR;
-$('a-ok').onclick = async () => { const modo = $('a-modo').value; let valor = $('a-valor').value.trim(); if (modo === 'wa') { valor = valor.replace(/\D/g, ''); if (valor.length === 9) valor = '56' + valor; if (valor.length < 10) return $('a-msg').textContent = 'Escribe el número completo, por ejemplo 56912345678'; } if (modo === 'link' && !/^https?:\/\/\S+\.\S+/.test(valor)) return $('a-msg').textContent = 'El enlace debe partir con https://'; E.ajustes = { ...E.ajustes, qr: { modo, valor: modo === 'web' ? '' : valor } }; $('a-msg').textContent = 'Guardando'; try { if (E.db) await E.db.doc('ajustes/general').set(E.ajustes); $('a-msg').textContent = 'Listo. Todos los carteles usan este QR.'; pintarLista(); } catch { $('a-msg').textContent = 'No se pudo guardar'; } };
+$('a-ok').onclick = async () => { const modo = $('a-modo').value; let valor = $('a-valor').value.trim(); if (modo === 'wa') { valor = valor.replace(/\D/g, ''); if (valor.length === 9) valor = '56' + valor; if (valor.length < 10) return $('a-msg').textContent = 'Escribe el número completo, por ejemplo 56912345678'; } if (modo === 'link' && !/^https?:\/\/\S+\.\S+/.test(valor)) return $('a-msg').textContent = 'El enlace debe partir con https://'; $('a-msg').textContent = 'Guardando'; try { await ajustar({ qr: { modo, valor: modo === 'web' ? '' : valor } }); $('a-msg').textContent = 'Listo. Todos los carteles usan este QR.'; pintarLista(); } catch { $('a-msg').textContent = 'No se pudo guardar. Revisa la conexión y prueba otra vez.'; } };
+
+// ------------------------------------------------------------------ 2.7: ventana común, consulta, nombres, precios y vigencia
+const nodo = (t, o = {}, ...h) => { const n = document.createElement(t); for (const [k, v] of Object.entries(o)) k in n && k !== 'list' ? n[k] = v : n.setAttribute(k, v); n.append(...h.filter(x => x !== null && x !== undefined && x !== false)); return n; };
+const boton = (t, fn, c = '') => nodo('button', { type: 'button', className: c, onclick: fn }, t);
+function ventana(titulo, ...h) { const d = $('ventana'); $('venTit').textContent = titulo; $('venCab').replaceChildren(); $('venCuerpo').replaceChildren(...h); $('venPie').replaceChildren(); $('venPie').hidden = true; if (!d.open) d.showModal(); $('venCuerpo').scrollTop = 0; return d; }
+const pieVentana = (...h) => { $('venPie').replaceChildren(...h); $('venPie').hidden = !h.length; };
+$('venNo').onclick = () => $('ventana').close();
+const valorDe = t => { const v = Motor.leerPrecio(t || ''); return v.valor || 0; };
+const dmy = f => f ? f.split('-').reverse().join('-') : '';
+const miniDe = p => { const im = new Image(); im.className = 'mini'; im.alt = ''; (p.foto ? verFoto(p.foto) : Promise.resolve(null)).then(v => v || Vectores.imagen(Vectores.de(p).icono)).then(v => im.src = v.src).catch(() => { }); return im; };
+
+/* Consulta: se escribe y los datos aparecen solos (lo que en Excel haría Worksheet_Change). */
+function datosProducto(p) {
+  const inc = +p.incluye || 1, caja = +p.caja || 0, v = /^\$ ?[\d.]+$/.test(p.precio || '') ? valorDe(p.precio) : 0, um = Motor.ppum(p), cs = E.items.filter(q => !q.demo && p.codigo && q.codigo === p.codigo), ult = cs.filter(q => !q.hasta || q.hasta >= hoy());
+  return [['SKU', p.codigo || 'Sin dato'], p.barra && ['Código de barras', p.barra], ['Descripción', p.producto], ['Formato', p.formato || 'Sin dato'],
+    ['Cantidad', p.incluye ? (inc > 1 ? `Display de ${inc} unidades` : '1 unidad') : 'Sin dato'], ['Unidades por caja', caja ? String(caja) : 'Sin dato'],
+    [inc > 1 ? 'Precio del display' : 'Precio', p.precio || 'Sin precio'], inc > 1 && v && ['Precio por unidad', Motor.pesos(v / inc)], caja && v && caja !== inc && ['Precio de la caja, calculado', Motor.pesos(v / inc * caja)],
+    um.texto && ['Precio por medida', um.texto.toLowerCase()], ['Categoría', catDe(p)], ['Carteles', !cs.length ? 'Ninguno' : ult.length ? `${ult.length} vigente${ult.length > 1 ? 's' : ''}, ${ult[0].precio}${ult[0].hasta ? ' hasta el ' + dmy(ult[0].hasta) : ''}` : 'Con fecha vencida']].filter(Boolean);
+}
+function consultar(texto = '') {
+  const bus = nodo('input', { type: 'search', id: 'conBus', placeholder: 'Nombre, marca o código', 'aria-label': 'Buscar un producto', autocomplete: 'off', enterkeyhint: 'search', value: texto }), n = nodo('p', { className: 'sua', role: 'status' }), res = nodo('div', { id: 'conRes' }); let tope = 30;
+  ventana('Consultar producto', n, res); $('venCab').replaceChildren(bus);
+  const uno = (p, varios) => { n.textContent = ''; res.replaceChildren(ficha(p, varios)); };
+  const ficha = (p, varios) => {
+    const f = nodo('div', { className: 'fichaP' }, nodo('div', { className: 'fCab' }, miniDe(p), nodo('div', {}, nodo('b', { className: 'fNom' }, p.producto), nodo('div', { className: 'fPre' }, p.precio || 'Sin precio', +p.incluye > 1 && nodo('small', {}, ` display de ${p.incluye}`)))),
+      nodo('dl', {}, ...datosProducto(p).flatMap(([a, b]) => [nodo('dt', {}, a), nodo('dd', {}, b)])));
+    pieVentana(...[varios && boton('Volver a la lista', ver), puede('carteles') && boton('Hacer cartel', () => { $('ventana').close(); cartelDe(p); }, 'pri'), boton('Copiar datos', async () => { try { await navigator.clipboard.writeText(datosProducto(p).filter(x => x[1] !== 'Sin dato').map(x => x.join(': ')).join('\n')); aviso('Datos copiados'); } catch { aviso('No se pudo copiar'); } }), puede('productos') && boton('Corregir', () => corregirProducto(p, q => { bus.value = q.codigo || q.producto; consultar(bus.value); }))].filter(Boolean));
+    return f;
+  };
+  const aviso = t => { n.textContent = t; setTimeout(() => { if (n.textContent === t) n.textContent = ''; }, 3000); };
+  function ver() {
+    const t = bus.value.trim(); pieVentana(); if (!E.cat.length) { n.textContent = 'Todavía no hay productos cargados.'; res.replaceChildren(); return; }
+    if (!t) { n.textContent = `Escribe un nombre, una marca o un código. Hay ${E.cat.length.toLocaleString('es-CL')} productos.`; res.replaceChildren(); return; }
+    const ex = E.cat.find(p => p.codigo && sinT(p.codigo) === sinT(t) || p.barra && p.barra === t.replace(/\D/g, '')), l = ex ? [ex] : buscarProductos(t); if (l.length === 1) return uno(l[0]);
+    n.textContent = l.length ? `${l.length} productos. Toca uno para ver sus datos.` : 'Ningún producto coincide. Prueba con menos letras.';
+    res.replaceChildren(...l.slice(0, tope).map(p => { const b = filaProducto(p, x => { document.activeElement?.blur?.(); uno(x, true); $('venCuerpo').scrollTop = 0; }); b.className = 'elige'; return b; }), ...(l.length > tope ? [Object.assign(boton('Mostrar más', () => { tope += 60; ver(); }), { style: 'width:100%;margin-top:10px' })] : []));
+  }
+  bus.oninput = () => { tope = 30; ver(); }; bus.onkeydown = e => { if (e.key === 'Enter') bus.blur(); }; ver(); if (!texto) bus.focus();
+}
+$('consultar').onclick = () => consultar();
+let ultimoToque = 0; const rebote = () => { const t = Date.now(), r = t - ultimoToque < 900; if (!r) ultimoToque = t; return r; };      // un doble toque no crea dos carteles
+function cartelDe(x) { if (rebote()) return; E.items = E.items.filter(p => !p.demo); const p = { id: nuevoId(), estilo: 'OFERTA', orden: Date.now(), desde: hoy() }; E.items.push(p); E.actual = p.id; completar(x); editar(p.id); avisar('Cartel creado'); }
+function corregirProducto(p, fin) {
+  const v = {}, campo = (k, t, o = {}) => { v[k] = nodo('input', { value: p[k] ?? '', autocomplete: 'off', ...o }); return nodo('label', { className: 'campo' + (o.ancho ? ' todo' : '') }, nodo('span', {}, t), v[k]); }, m = nodo('p', { className: 'sua todo', role: 'alert' });
+  const f = nodo('form', { className: 'form' }, campo('producto', 'Descripción', { ancho: 1, maxLength: 200 }), campo('formato', 'Formato', { placeholder: '250 g', maxLength: 80 }), campo('precio', 'Precio', { placeholder: '$ 1.990' }), campo('incluye', 'Unidades que incluye el precio', { inputMode: 'numeric', placeholder: '1' }), campo('caja', 'Unidades por caja', { inputMode: 'numeric' }), campo('categoria', 'Categoría', { ancho: 1, maxLength: 60 }), m, nodo('button', { className: 'pri todo' }, 'Guardar'));
+  f.onsubmit = async e => { e.preventDefault(); const n = v.producto.value.trim(), pr = precioDe(v.precio.value.trim()); if (!n) return m.textContent = 'Falta la descripción'; if (v.precio.value.trim() && !pr.t) return m.textContent = 'No entiendo ese precio. Escríbelo como 1.990';
+    const q = limpioP({ ...p, producto: n, formato: v.formato.value.trim(), precio: pr.t || '', incluye: +v.incluye.value.replace(/\D/g, '') || 1, caja: +v.caja.value.replace(/\D/g, '') || null, categoria: v.categoria.value.trim() }); q.foto = p.foto; const antes = clave(p); await registrar([q], clave(q) !== antes ? [antes] : []); verCatalogo(); pintarLista(); avisar('Producto corregido'); fin(q); };
+  ventana('Corregir producto', f);
+}
+
+/* Nombres completos: la lista maestra trae nombre, formato, cantidad y categoría de cada código. */
+let NOM = null; const porNombrar = () => NOM && puede('productos') ? E.cat.filter(p => NOM[p.codigo] && !p.incluye) : [];
+function avisoNombres() { const l = porNombrar().length; $('avNom').hidden = !l; if (l) $('avNomT').textContent = `Puedo completar ${l} ${l === 1 ? 'producto' : 'productos'} con su nombre completo, formato, cantidad y categoría.`; }
+function verNombres() {
+  const l = porNombrar().sort((a, b) => a.producto.localeCompare(b.producto, 'es') || a.codigo.localeCompare(b.codigo)).map(p => { const [n, f, inc, caja, cat, duda] = NOM[p.codigo]; return { p, n, f, inc, caja, cat, duda, si: true }; }); let solo = '', tope = 40;
+  const t = nodo('p', { className: 'sua' }), seg = nodo('div', { className: 'seg' }), li = nodo('div'); ventana('Completar nombres', t, seg, li);
+  const falso = l.filter(x => valorDe(x.p.normal) > valorDe(x.p.precio)).length; t.textContent = 'Revisa y aplica. Nada cambia hasta que toques Aplicar.' + (falso ? ` También se quita el "precio normal" que venía del Excel: en ${falso} productos mostraría un descuento que no es real.` : '');
+  const pie = () => { const n = l.filter(x => x.si).length, b = boton(n ? `Aplicar a ${n}` : 'Marca al menos uno', aplicar, 'pri crece'); b.disabled = !n; pieVentana(b); };
+  function ver() {
+    const pack = x => x.inc > 1, q = solo === 'duda' ? l.filter(x => x.duda) : solo === 'pack' ? l.filter(pack) : l;
+    seg.replaceChildren(...[['', `Todos ${l.length}`], ['duda', `Con dudas ${l.filter(x => x.duda).length}`], ['pack', `Por display ${l.filter(pack).length}`]].map(([k, tx]) => { const b = boton(tx, () => { solo = k; tope = 40; ver(); }); b.setAttribute('aria-pressed', k === solo); return b; }));
+    li.replaceChildren(...q.slice(0, tope).map(x => {
+      const c = nodo('input', { type: 'checkbox', checked: x.si, onchange: () => { x.si = c.checked; pie(); }, 'aria-label': 'Aplicar a ' + x.n }), nom = nodo('b', {}, x.n), det = nodo('small'), pinta = () => { nom.textContent = x.n; det.textContent = [x.f || 'sin formato', x.inc > 1 && `${x.p.precio} es el display de ${x.inc}`, x.caja && `caja de ${x.caja}`, x.cat].filter(Boolean).join(' · '); }; pinta();
+      const a = nodo('input', { value: x.n, 'aria-label': 'Nombre', oninput: () => { x.n = a.value.trim(); pinta(); } }), b = nodo('input', { value: x.f, 'aria-label': 'Formato', oninput: () => { x.f = b.value.trim(); pinta(); } }), ed = nodo('div', { className: 'form', hidden: true }, nodo('label', { className: 'campo todo' }, nodo('span', {}, 'Nombre'), a), nodo('label', { className: 'campo todo' }, nodo('span', {}, 'Formato'), b));
+      return nodo('div', { className: 'nomF' }, nodo('div', { className: 'linea', style: 'border:0' }, nodo('label', {}, c, nodo('span', {}, nodo('small', {}, `Antes: ${x.p.producto} · ${x.p.codigo}`), nom, det, x.duda && nodo('small', { className: 'duda' }, x.duda))), boton('Editar', () => { ed.hidden = !ed.hidden; if (!ed.hidden) a.focus(); })), ed);
+    }), ...(q.length > tope ? [Object.assign(boton(`Mostrar más (${q.length - tope})`, () => { tope += 80; ver(); }), { style: 'width:100%;margin-top:10px' })] : [])); pie();
+  }
+  async function aplicar() {
+    const s = l.filter(x => x.si && x.n), viejos = new Map(s.map(x => [x.p.codigo, x])); pieVentana(); await registrar(s.map(x => ({ ...x.p, producto: x.n, formato: x.f || x.p.formato || '', incluye: x.inc, caja: x.caja || null, categoria: x.cat, normal: '' })));
+    let k = 0; if (puede('carteles')) E.items.forEach(q => { const x = !q.demo && viejos.get(q.codigo); if (x && q.producto === x.p.producto) { q.producto = x.n; if (!q.formato) q.formato = x.f; if (q.normal && q.normal === x.p.normal) q.normal = ''; guardar(q); k++; } });
+    $('ventana').close(); E.catFiltro = ''; verCatalogo(); pintarLista(); if (E.vista === 'Editar') llenar(); avisar(`${s.length} productos completados` + (k ? ` y ${k} ${k === 1 ? 'cartel' : 'carteles'}` : ''));
+  }
+  ver();
+}
+$('nomVer').onclick = verNombres;
+
+/* Precios que cambiaron en la lista desde que se hizo el cartel. */
+let listaDe = null, listaM = new Map(); const enLista = c => { if (listaDe !== E.cat) { listaDe = E.cat; listaM = new Map(E.cat.filter(p => p.codigo).map(p => [p.codigo, p])); } return listaM.get(c); };
+const cambioPrecio = p => { const x = !p.demo && p.codigo && p.precio && enLista(p.codigo); return x && /^\$ [\d.]+$/.test(x.precio || '') && (p.lista ? p.lista !== x.precio : /^\$ ?[\d.]+$/.test(p.precio) && valorDe(p.precio) > valorDe(x.precio)) ? x : null; };
+/* Los carteles hechos antes de la 2.7 no recuerdan el precio de lista: si hoy coincide, se anota para detectar el próximo cambio. */
+const sembrar = () => { if (puede('carteles')) E.items.forEach(p => { if (!p.demo && !p.lista && p.codigo && p.precio && enLista(p.codigo)?.precio === p.precio) { p.lista = p.precio; guardar(p); } }); };
+function preciosNuevos() {
+  return E.cat.length ? E.items.map(p => [p, cambioPrecio(p)]).filter(x => x[1]).map(([p, x]) => ({ p, x, si: !p.lista || p.precio === p.lista })) : [];
+}
+function verPrecios() {
+  const l = preciosNuevos(); if (!l.length) return; const li = nodo('div'); ventana('Precios por actualizar', nodo('p', { className: 'sua' }, 'Tu lista cambió después de hacer estos carteles. Los marcados toman el precio nuevo; los demás conservan su oferta.'), li);
+  const pie = () => { const n = l.filter(x => x.si).length; pieVentana(boton(n ? `Actualizar ${n} e imprimir` : 'Conservar todos', () => {
+    l.forEach(x => { if (x.si) x.p.precio = x.x.precio; x.p.lista = x.x.precio; guardar(x.p); }); $('ventana').close(); pintarLista(); if (!n) return avisar('Los carteles conservan su precio');
+    E.items.forEach(q => E.sel.set(q.id, 0)); l.forEach(x => x.si && E.sel.set(x.p.id, 1)); ir('Imprimir'); avisar(`${n} ${n === 1 ? 'cartel actualizado' : 'carteles actualizados'}, listos para imprimir`); }, 'pri crece')); };
+  li.replaceChildren(...l.map(x => { const c = nodo('input', { type: 'checkbox', checked: x.si, onchange: () => { x.si = c.checked; pie(); } }); return nodo('div', { className: 'linea' }, nodo('label', {}, c, nodo('span', {}, nodo('b', {}, x.p.producto), nodo('small', {}, `Cartel ${x.p.precio} · lista ${x.p.lista ? x.p.lista + ' → ' : ''}${x.x.precio}`), !x.si && nodo('small', {}, 'Es una oferta distinta a la lista: se conserva')))); })); pie();
+}
+/* Ofertas vencidas o por vencer. */
+const enDias = n => { const d = new Date(hoy() + 'T12:00'); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); }, vencida = p => !!p.hasta && p.hasta < hoy();
+function verVigencia(que) {
+  const l = E.items.filter(p => !p.demo && (que === 'vencidas' ? vencida(p) : p.hasta >= hoy() && p.hasta <= enDias(3))).map(p => ({ p, si: true })); if (!l.length) return;
+  const f = nodo('input', { type: 'date', min: hoy(), value: enDias(7), 'aria-label': 'Nueva fecha' }), li = nodo('div'), pie = () => { const n = l.filter(x => x.si).length, a = boton(`Extender ${n}`, () => { if (!f.value || f.value < hoy()) return f.focus(); l.filter(x => x.si).forEach(x => { x.p.hasta = f.value; if (vencida({ hasta: x.p.desde })) x.p.desde = hoy(); guardar(x.p); E.sel.set(x.p.id, 1); }); fin(`${n} ${n === 1 ? 'oferta extendida' : 'ofertas extendidas'} hasta el ${dmy(f.value)}`); }, 'pri crece'), b = boton(`Eliminar ${n}`, () => { const q = l.filter(x => x.si).map(x => x.p); q.forEach(quitarCartel); fin(`${q.length} ${q.length === 1 ? 'cartel eliminado' : 'carteles eliminados'}`, 'Deshacer', () => { q.forEach(p => { E.borrados = E.borrados.filter(x => x !== p.id); delete p.base; E.items.push(p); guardar(p); }); E.items.sort((a, b) => (a.orden || 0) - (b.orden || 0)); pintarLista(); }); }, 'rojo crece'); a.disabled = b.disabled = !n; pieVentana(a, b); }, fin = (...a) => { $('ventana').close(); guardarLocal(); ir('Lista'); avisar(...a); };
+  li.append(...l.map(x => { const c = nodo('input', { type: 'checkbox', checked: true, onchange: () => { x.si = c.checked; pie(); } }); return nodo('div', { className: 'linea' }, nodo('label', {}, c, nodo('span', {}, nodo('b', {}, x.p.producto || 'Sin nombre'), nodo('small', {}, `${x.p.precio || ''} · ${que === 'vencidas' ? 'venció' : 'vence'} el ${dmy(x.p.hasta)}`)))); }));
+  ventana(que === 'vencidas' ? 'Ofertas vencidas' : 'Ofertas por vencer', nodo('label', { className: 'campo' }, nodo('span', {}, 'Extender hasta'), f), li); pie();
+}
+function quitarCartel(p) { const i = E.items.indexOf(p); if (i >= 0) E.items.splice(i, 1); E.sel.delete(p.id); clearTimeout(cola.get(p.id)); if (!p.demo) { E.borrados.push(p.id); quitarNube(p.id); } if (E.actual === p.id) E.actual = null; }
+let hAl = ''; function alertas() {
+  const v = E.items.filter(p => !p.demo && vencida(p)).length, w = E.items.filter(p => !p.demo && p.hasta >= hoy() && p.hasta <= enDias(3)).length, n = preciosNuevos().length, h = puede('carteles') ? `${n}|${v}|${w}` : ''; if (h === hAl) return; hAl = h; const s = (c, a, b) => `${c} ${c === 1 ? a : b}`;
+  $('alertas').replaceChildren(...(h ? [n && [s(n, 'cartel con precio por actualizar', 'carteles con precio por actualizar'), verPrecios], v && [s(v, 'oferta vencida', 'ofertas vencidas'), () => verVigencia('vencidas')], w && [s(w, 'oferta vence', 'ofertas vencen') + ' en 3 días o menos', () => verVigencia('porvencer')]] : []).filter(Boolean).map(([t, fn]) => { const b = boton(t, fn, 'alerta'); b.insertAdjacentHTML('beforeend', '<svg class="i"><path d="m9 6 6 6-6 6"/></svg>'); return b; }));
+}
 
 // ------------------------------------------------------------------ arranque
 async function nube() {
@@ -653,22 +781,22 @@ async function nube() {
   db.collection('carteles').onSnapshot(s => {
     if (s.metadata?.fromCache && !s.docs.length) return;
     E.db = db; const docs = new Map(s.docs.map(d => [d.id, d.data()])), mios = new Map(E.items.filter(p => !p.demo).map(p => [p.id, p])), sal = [];
-    for (const [id, d] of docs) { if (E.borrados.includes(id)) { quitarNube(id); continue; } const y = mios.get(id); if (y?.pend) sal.push(y); else if (y) { CAMPOS.forEach(c => delete y[c]); Object.assign(y, structuredClone(d)); sal.push(y); } else sal.push({ ...structuredClone(d), id }); }
+    for (const [id, d] of docs) { if (E.borrados.includes(id)) { quitarNube(id); continue; } const y = mios.get(id); if (y?.pend) sal.push(y); else if (y) { CAMPOS.forEach(c => delete y[c]); Object.assign(y, structuredClone(d)); y.base = structuredClone(d); sal.push(y); } else sal.push({ ...structuredClone(d), id, base: structuredClone(d) }); }
     for (const [id, p] of mios) if (!docs.has(id) && p.pend) sal.push(p);
     E.items = sal.length ? sal.sort((a, b) => (a.orden || 0) - (b.orden || 0)) : E.items.some(p => p.demo) ? E.items : DEMO.map(d => ({ ...d }));
-    if (primera) { primera = false; bajarCatalogo(); E.items.filter(p => p.pend).forEach(subir); } estado(E.items.some(p => p.pend) ? 'Guardando' : 'Todo guardado'); guardarLocal(); pintarLista();
+    if (primera) { primera = false; bajarCatalogo(); E.items.filter(p => p.pend).forEach(subir); } estado(textoNube()); guardarLocal(); pintarLista();
     if (E.vista === 'Editar') { if (!actual()) ir('Lista'); else if (!actual().pend) llenar(); } if (E.vista === 'Imprimir') imprimir();
   }, () => estado('Sin conexión, guardado en este equipo'));
   db.doc('ajustes/general').get().then(async s => { const id = s.exists && s.data().logo; if (s.exists) E.ajustes = s.data(); if (id) { const i = await verFoto({ id }); if (i) usarLogo(i); } }).catch(() => { });
 }
 (async () => {
   if (N) E.perfil = await N.entrar();
-  try { const g = JSON.parse(localStorage.getItem('dibi.v1') || '{}'); E.items = Array.isArray(g.items) ? g.items : []; E.borrados = g.borrados || []; if (Motor.FORMATOS[g.formato]) E.formato = g.formato; if (PT[g.medida2]) E.ppum = g.medida2; E.guias = g.guias !== false; } catch { }
+  try { let g = {}; try { g = JSON.parse(localStorage.getItem('dibi.v1') || '{}'); } catch { } const o = await fotoLocal('estado'); if (o?.t > (g.t || 0)) g = o; E.items = Array.isArray(g.items) ? g.items : []; E.borrados = g.borrados || []; if (Motor.FORMATOS[g.formato]) E.formato = g.formato; if (PT[g.medida2]) E.ppum = g.medida2; E.guias = g.guias !== false; } catch { }
   if (!E.items.length) E.items = DEMO.map(d => ({ ...d }));
   const cat = await fotoLocal('catalogo'); if (cat?.l) { E.cat = cat.l; E.catV = cat.v; E.catDesde = cat.desde || ''; E.catLocal = !!cat.pend; E.catPend = new Set(cat.pendientes || (N && !cat.desde ? cat.l.map(clave) : [])); E.catFuera = new Set(cat.fuera || []); }
   try { await Vectores.cargar(); contar(); for (const n of new Set(Object.values(Motor.TEMAS).flatMap(t => t.v || []))) E.vec[n] = await Vectores.imagen(n); } catch { }
-  nube();
-  try { [E.fuentes, E.logo] = await Promise.all([Motor.fuentes(), deUrl('img/logo.png?v=2.6.0')]); const b = await fotoLocal('logo'); if (b) { E.logo = await deBlob(b); $('marca').src = E.logo.src; } } catch (e) { estado('Faltó cargar parte de la app. Vuelve a abrirla.'); }
+  nube(); fetch('nombres.json').then(r => r.ok ? r.json() : null).then(j => { NOM = j; if (E.vista === 'Agregar') verCatalogo(); else avisoNombres(); }).catch(() => { });
+  try { [E.fuentes, E.logo] = await Promise.all([Motor.fuentes(), deUrl('img/logo.png?v=2.7.0')]); const b = await fotoLocal('logo'); if (b) { E.logo = await deBlob(b); $('marca').src = E.logo.src; } E.version++; } catch (e) { estado('Faltó cargar parte de la app. Vuelve a abrirla.'); }
   const h = location.hash.slice(1); $('cuenta-b').hidden = false; if (E.perfil) { const c = $('cuenta-t'); c.textContent = E.perfil.nombre.trim().split(/\s+/).slice(0, 2).map(x => x[0].toUpperCase()).join(''); c.hidden = false; $('cuenta-b').querySelector('svg').style.display = 'none'; $('cuenta-b').setAttribute('aria-label', `Cuenta de ${E.perfil.nombre} y administración`); } ir(h === 'imprimir' ? 'Imprimir' : h === 'agregar' ? 'Agregar' : 'Lista'); window.APP = E;
 })();
 }
