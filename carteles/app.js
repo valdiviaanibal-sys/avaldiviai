@@ -169,7 +169,7 @@ function ajustes(p) {
 }
 { const mover = v => { const r = $('f-alto'); r.value = v; r.dispatchEvent(new Event('input', { bubbles: true })); }; $('altoSube').onclick = () => mover(+$('f-alto').value + 10); $('altoBaja').onclick = () => mover(+$('f-alto').value - 10); $('altoCero').onclick = () => { mover(0); $('f-alto').focus({ preventScroll: true }); }; }
 function controles(p) {
-  document.querySelectorAll('#temas button').forEach(b => b.setAttribute('aria-pressed', b.dataset.t === p.estilo));
+  document.querySelectorAll('#temas button').forEach(b => b.setAttribute('aria-pressed', b.dataset.t === p.estilo)); { const m = Motor.TEMAS[p.estilo]?.muestra; if (m) $('cambiaDis').firstElementChild.style.background = `linear-gradient(115deg,${m[0]} 58%,${m[1]} 58%)`; }
   $('unidades').innerHTML = [['', 'Auto'], [1, '1'], [2, '2'], [3, '3']].map(([v, t]) => `<button data-u="${v}" aria-pressed="${(p.unidades || '') == v}">${t}</button>`).join('');
   const f = $('fotos'); f.replaceChildren();
   for (const c of ['foto', 'foto2']) if (p[c]) { const d = document.createElement('div'); d.className = 'foto'; f.append(d); verFoto(p[c]).then(i => { if (i) { const m = new Image(); m.src = i.src; m.alt = c === 'foto' ? 'Foto principal' : 'Segunda foto'; d.append(m); } else d.textContent = 'No cargó'; }); }
@@ -188,9 +188,16 @@ function dibujos(p) {
 $('ficha').addEventListener('input', e => { const p = actual(), c = e.target.id?.slice(2); if (!p || !e.target.id.startsWith('f-')) return; if (c === 'zoom') p.zoom = +e.target.value; else if (c === 'alto') p.alto = +e.target.value || ''; else p[c] = c === 'stock' ? e.target.value.replace(/\D/g, '') : e.target.value; const eraDemo = p.demo; guardar(p); if (eraDemo) E.actual = p.id; ajustes(p); refrescar(); });
 $('f-precio').onblur = $('f-normal').onblur = e => { const v = e.target.value.trim(); if (/^\d[\d.]*$/.test(v)) { e.target.value = '$ ' + (+v.replace(/\./g, '')).toLocaleString('es-CL', { useGrouping: 'always' }); e.target.dispatchEvent(new Event('input', { bubbles: true })); } };
 const cambiar = fn => { const p = actual(); if (!p) return; fn(p); guardar(p); E.actual = p.id; llenar(); };
-{ const b = $('temasTodos'), n = Object.keys(Motor.TEMAS).length, t = s => { $('temas').classList.toggle('abierto', s); b.setAttribute('aria-expanded', s); b.textContent = s ? 'Ver menos' : `Ver las ${n}`; }; t(false); b.onclick = () => t(b.getAttribute('aria-expanded') !== 'true'); }
+/* Todos los diseños, dibujados con el cartel que se está editando. */
+function verDisenos() {
+  const p = actual(); if (!p || !puede('carteles')) return; const g = nodo('div', { id: 'disenos' });
+  g.append(...Object.entries(Motor.TEMAS).map(([k, t]) => { const c = nodo('canvas'), b = nodo('button', { type: 'button', onclick: () => { const antes = p.estilo; $('ventana').close(); if (antes === k) return; E.actual = p.id; cambiar(q => q.estilo = k); const n = actual(); avisar('Diseño ' + t.nombre, 'Deshacer', () => { if (!E.items.includes(n)) return; n.estilo = antes; guardar(n); if (actual() === n && E.vista === 'Editar') llenar(); else pintarLista(); }); } }, c, nodo('span', {}, t.nombre)); b.dataset.t = k; b.setAttribute('aria-pressed', k === p.estilo); c._p = { ...p, estilo: k, sello: p.sello }; ojo.observe(c); return b; }));
+  ventana('Elige el diseño', g); g.querySelector('[aria-pressed=true]')?.scrollIntoView({ block: 'center' });
+}
+$('ventana').addEventListener('close', () => { $('venCuerpo').querySelectorAll('canvas').forEach(c => ojo.unobserve(c)); });
+$('temasTodos').textContent = `Ver los ${Object.keys(Motor.TEMAS).length} diseños`; $('temasTodos').onclick = $('cambiaDis').onclick = () => verDisenos();
 /* Vista previa que se puede minimizar para tener más espacio. */
-{ const b = $('previaMin'), t = s => { $('grande').hidden = !s; b.setAttribute('aria-expanded', s); b.querySelector('span').textContent = s ? 'Minimizar vista previa' : 'Mostrar vista previa'; try { localStorage.cartelesPrevia = s ? '' : 'no'; } catch { } }; let ini = true; try { ini = localStorage.cartelesPrevia !== 'no'; } catch { } t(ini); b.onclick = () => t($('grande').hidden); }
+{ const b = $('previaMin'), t = s => { $('grande').hidden = !s; b.setAttribute('aria-expanded', s); b.querySelector('span').textContent = s ? 'Minimizar' : 'Ver cartel'; try { localStorage.cartelesPrevia = s ? '' : 'no'; } catch { } }; let ini = true; try { ini = localStorage.cartelesPrevia !== 'no'; } catch { } t(ini); b.onclick = () => t($('grande').hidden); }
 
 // ------------------------------------------------------------------ elegir un producto y completar el cartel
 const datosDe = p => [[p.precio || 'Sin precio', 'b'], [p.formato, 'span'], [p.codigo && 'Cód. ' + p.codigo, 'span']].filter(x => x[0]).map(([t, e]) => { const n = document.createElement(e); n.textContent = t; return n; });
@@ -796,7 +803,7 @@ async function nube() {
   const cat = await fotoLocal('catalogo'); if (cat?.l) { E.cat = cat.l; E.catV = cat.v; E.catDesde = cat.desde || ''; E.catLocal = !!cat.pend; E.catPend = new Set(cat.pendientes || (N && !cat.desde ? cat.l.map(clave) : [])); E.catFuera = new Set(cat.fuera || []); }
   try { await Vectores.cargar(); contar(); for (const n of new Set(Object.values(Motor.TEMAS).flatMap(t => t.v || []))) E.vec[n] = await Vectores.imagen(n); } catch { }
   nube(); fetch('nombres.json').then(r => r.ok ? r.json() : null).then(j => { NOM = j; if (E.vista === 'Agregar') verCatalogo(); else avisoNombres(); }).catch(() => { });
-  try { [E.fuentes, E.logo] = await Promise.all([Motor.fuentes(), deUrl('img/logo.png?v=2.7.0')]); const b = await fotoLocal('logo'); if (b) { E.logo = await deBlob(b); $('marca').src = E.logo.src; } E.version++; } catch (e) { estado('Faltó cargar parte de la app. Vuelve a abrirla.'); }
+  try { [E.fuentes, E.logo] = await Promise.all([Motor.fuentes(), deUrl('img/logo.png?v=2.7.1')]); const b = await fotoLocal('logo'); if (b) { E.logo = await deBlob(b); $('marca').src = E.logo.src; } E.version++; } catch (e) { estado('Faltó cargar parte de la app. Vuelve a abrirla.'); }
   const h = location.hash.slice(1); $('cuenta-b').hidden = false; if (E.perfil) { const c = $('cuenta-t'); c.textContent = E.perfil.nombre.trim().split(/\s+/).slice(0, 2).map(x => x[0].toUpperCase()).join(''); c.hidden = false; $('cuenta-b').querySelector('svg').style.display = 'none'; $('cuenta-b').setAttribute('aria-label', `Cuenta de ${E.perfil.nombre} y administración`); } ir(h === 'imprimir' ? 'Imprimir' : h === 'agregar' ? 'Agregar' : 'Lista'); window.APP = E;
 })();
 }
