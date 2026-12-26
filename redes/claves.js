@@ -11,7 +11,10 @@ const PRACT = [
   ['per', '¿Cada persona entra con su propio usuario?', 'Crear un usuario para cada persona, sin cuentas compartidas.', 2],
   ['inv', '¿Los clientes usan un WiFi separado del negocio?', 'Separar el WiFi de visitas de la red del negocio.', 2],
   ['wpa', '¿El WiFi usa WPA2 o WPA3, con WPS apagado?', 'Configurar el WiFi en WPA2 o WPA3 y apagar WPS.', 2],
-  ['ges', '¿Guardan las claves en un gestor, y no en papel o WhatsApp?', 'Guardar las claves en un gestor de contraseñas.', 2]
+  ['ges', '¿Guardan las claves en un gestor, y no en papel o WhatsApp?', 'Guardar las claves en un gestor de contraseñas.', 2],
+  ['resp', '¿Hacen respaldo de la información importante?', 'Hacer respaldos periódicos y probar que se pueden restaurar. Es la mejor defensa ante un robo de información o un secuestro de datos.', 3],
+  ['act', '¿Windows y el antivirus están al día en los equipos?', 'Mantener Windows y el antivirus actualizados en todos los equipos.', 2],
+  ['vpn', '¿El acceso remoto, si lo hay, entra por VPN?', 'Si hay acceso remoto, que sea por VPN y no abriendo puertos a internet.', 2]
 ];
 const cl = t => (t.claves ||= [], t.pract ||= {}, t);
 const cargaFuerza = () => window.evaluaClave ? Promise.resolve() : new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'fuerza.js'; s.onload = ok; s.onerror = () => no(new Error('No se pudo cargar el evaluador. Conéctate una vez y vuelve a abrir la app.')); document.head.append(s); });

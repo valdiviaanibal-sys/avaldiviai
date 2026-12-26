@@ -36,7 +36,8 @@ textarea{min-height:92px;resize:vertical}input[type=checkbox]{width:26px;min-hei
 header{background:var(--azul);color:#fff;padding:calc(14px + env(safe-area-inset-top)) 16px 16px}
 header>div,main,nav>div{max-width:760px;margin:auto}
 header .top{display:flex;align-items:center;gap:8px;justify-content:space-between}
-header button{background:none;border:0;color:#fff;min-height:44px;min-width:44px;padding:0 6px;font-weight:700;margin-left:-6px}
+header button{background:none;border:0;color:#fff;min-height:44px;min-width:44px;padding:0 6px;font-weight:700;margin-left:-6px}.audbtn{display:flex;gap:12px;align-items:center;width:100%;text-align:left;min-height:72px;padding:12px 16px;margin-bottom:10px;border:2px solid var(--azul);border-radius:12px;background:var(--sup);color:var(--ink)}.audbtn small{color:var(--mut);font-weight:500}.audbtn svg{width:30px;height:30px;flex:none;stroke:var(--azul)}
+.score{display:flex;gap:16px;align-items:center;margin:6px 0 10px}.ring{width:92px;height:92px;flex:none;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--c) calc(var(--p)*3.6deg),var(--lin) 0)}.ring b{width:72px;height:72px;border-radius:50%;background:var(--bg);display:grid;place-items:center;font:700 26px/1 Barlow,sans-serif;font-variant-numeric:tabular-nums}.big{font-size:22px}.apaso{display:flex;gap:12px;align-items:flex-start}.chk{width:26px;height:26px;flex:none;border-radius:50%;border:2px solid var(--lin);display:grid;place-items:center;font-weight:700;color:#fff}.chk.si{background:var(--ok);border-color:var(--ok)}.apaso .b,.apaso .et{margin-top:8px}
 .vv{margin-left:auto;font-weight:700}#nueva{display:block;width:100%;border:0;border-radius:0;background:var(--nar);color:#1b0d03;min-height:52px;font-weight:700}
 header .top button:last-child{margin:0 -6px 0 auto}
 #est{font-size:14px;opacity:.95}main{padding:18px 16px calc(110px + env(safe-area-inset-bottom))}
@@ -96,6 +97,7 @@ input[type=range]{padding:0;border:0;accent-color:var(--azul)}
 <script src="auto.js"></script>
 <script src="claves.js"></script>
 <script src="recupera.js"></script>
+<script src="auditoria.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

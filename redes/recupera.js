@@ -50,10 +50,13 @@ function plan(t) {
   (t.claves || []).forEach(x => x.niv ? pon(x.niv, `Clave de ${x.cta}. ${accion(x)}`) : b.push(`La clave de ${x.cta} es segura.`));
   PRACT.forEach(q => { const v = t.pract?.[q[0]]; if (v === 'no') pon(q[3], q[2]); else if (v === 'si') b.push(PBIEN[q[0]]); });
   hallazgos(t).forEach(x => pon(x.r[0], `${x.r[1]} en ${x.ips.join(', ')}. ${x.r[3]}`));
+  if (typeof avisosEquipos === 'function') avisosEquipos(t).forEach(([n, x]) => pon(n, x));
+  const w = t.diag?.wifi;
+  if (w && w.seg) { if (w.seg === 'abierta') pon(3, 'El WiFi está abierto, sin clave. Poner una clave WPA2 o WPA3.'); else if (w.seg === 'wep') pon(3, 'El WiFi usa WEP, que es inseguro. Cambiar a WPA2 o WPA3.'); else if (w.seg === 'wpa') pon(2, 'El WiFi usa WPA antiguo. Cambiar a WPA2 o WPA3.'); else b.push('El WiFi usa cifrado actual (' + w.seg.toUpperCase() + ').'); if (w.wps) pon(2, 'El WiFi tiene WPS activo. Conviene apagarlo.'); }
   if ((t.recu || []).length && !t.pract?.ges) pon(2, 'Usar un gestor de contraseñas, para recordar una sola clave.');
   return { h: [...new Set(h)], s: [...new Set(s)], b: [...new Set(b)] };
 }
-const PBIEN = { fab: 'Las claves de fábrica ya fueron cambiadas.', dist: 'Cada cuenta tiene una clave distinta.', ex: 'Los exempleados ya no tienen acceso.', dos: 'El correo y el banco piden un segundo paso.', per: 'Cada persona tiene su propio usuario.', inv: 'El WiFi de clientes está separado.', wpa: 'El WiFi usa cifrado actual, sin WPS.', ges: 'Las claves se guardan en un gestor.' };
+const PBIEN = { fab: 'Las claves de fábrica ya fueron cambiadas.', dist: 'Cada cuenta tiene una clave distinta.', ex: 'Los exempleados ya no tienen acceso.', dos: 'El correo y el banco piden un segundo paso.', per: 'Cada persona tiene su propio usuario.', inv: 'El WiFi de clientes está separado.', wpa: 'El WiFi usa cifrado actual, sin WPS.', ges: 'Las claves se guardan en un gestor.', resp: 'Se hacen respaldos de la información.', act: 'Windows y el antivirus están al día.', vpn: 'El acceso remoto entra por VPN.' };
 const CONSEJOS = ['Usa una frase con palabras al azar, no nombres, fechas ni RUT.', 'Imagina la escena de la frase y escríbela varias veces el primer día.', 'Guarda tus claves en un gestor de contraseñas. Así memorizas una sola.', 'Mantén al día el teléfono y el correo de recuperación de tus cuentas.', 'No compartas claves ni códigos por WhatsApp, correo o teléfono, aunque digan ser del banco o de soporte.'];
 const planHtml = t => { const p = plan(t), l = (n, x, c) => x.length ? `<h3 class="${c}" style="margin-top:16px">${n}</h3><ul class="pl">${x.map(i => `<li>${esc(i)}</li>`).join('')}</ul>` : ''; return p.h.length + p.s.length + p.b.length ? `<h2>Plan de mejora</h2>${l('Hoy', p.h, 'ver3')}${l('Esta semana', p.s, 'ver2')}${l('Lo que está bien', p.b, 'ver0')}` : ''; };
 

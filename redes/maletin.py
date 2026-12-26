@@ -153,6 +153,27 @@ def nmap(args, desde, hasta, espera):
         os.unlink(f.name)
 
 
+def wifi_info():
+    """Seguridad del WiFi conectado (best-effort, necesita Termux:API)."""
+    try:
+        import json as J
+        if not shutil.which('termux-wifi-connectioninfo'):
+            return None
+        ci = J.loads(subprocess.run(['termux-wifi-connectioninfo'], capture_output=True, text=True, timeout=8).stdout or '{}')
+        ssid, bssid = ci.get('ssid') or '', (ci.get('bssid') or '').lower()
+        seg, wps = '', False
+        try:
+            sc = J.loads(subprocess.run(['termux-wifi-scaninfo'], capture_output=True, text=True, timeout=10).stdout or '[]')
+            cap = next((n.get('capabilities', '') for n in sc if (n.get('bssid') or '').lower() == bssid), '').upper()
+            seg = 'wpa3' if 'WPA3' in cap else 'wpa2' if 'WPA2' in cap else 'wpa' if 'WPA' in cap else 'wep' if 'WEP' in cap else 'abierta' if cap else ''
+            wps = 'WPS' in cap
+        except Exception:
+            pass
+        return {'ssid': ssid, 'seg': seg, 'wps': wps}
+    except Exception:
+        return None
+
+
 def trabajo(modo):
     despierto = shutil.which('termux-wake-lock')
     try:
@@ -162,6 +183,7 @@ def trabajo(modo):
         ip, red = interfaz()
         gw, seguro = router(red)
         res = {'ip': ip, 'red': str(red), 'router': gw, 'routerSeguro': seguro, 'f': int(time.time() * 1000)}
+        res['wifi'] = wifi_info()
         E.update(fase='Midiendo la conexión', pct=6)
         res['pr'] = ping(gw)
         E['pct'] = 12
