@@ -160,7 +160,7 @@ def perimetro():
         return {'error': 'Instala la app Termux:API (desde F-Droid) y enciende la ubicacion para ver las redes.'}
     import json as J
     ci = {}
-    try: ci = J.loads(subprocess.run(['termux-wifi-connectioninfo'], capture_output=True, text=True, timeout=8).stdout or '{}')
+    try: ci = J.loads(subprocess.run(['termux-wifi-connectioninfo'], capture_output=True, text=True, timeout=6).stdout or '{}')
     except Exception: pass
     try: sc = J.loads(subprocess.run(['termux-wifi-scaninfo'], capture_output=True, text=True, timeout=12).stdout or '[]')
     except Exception: sc = []
@@ -177,6 +177,8 @@ def perimetro():
         seg = 'wpa3' if ('WPA3' in cap or 'SAE' in cap) else 'wpa2' if ('WPA2' in cap or 'RSN' in cap) else 'wpa' if 'WPA' in cap else 'wep' if 'WEP' in cap else 'abierta'
         f = n.get('frequency') or n.get('frequency_mhz') or n.get('frequency_MHz') or 0
         redes.append({'ssid': n.get('ssid') or '', 'bssid': (n.get('bssid') or '').lower(), 'nivel': n.get('rssi', n.get('level', n.get('signal_strength', 0))), 'canal': canal(f), 'seg': seg, 'wps': 'WPS' in cap})
+    if not redes:
+        return {'error': 'No se detectaron redes. Revisa que la app Termux:API este instalada (desde F-Droid) y que la ubicacion este encendida.'}
     return {'ssid': ci.get('ssid') or '', 'bssid': (ci.get('bssid') or '').lower(), 'redes': redes}
 
 
@@ -248,7 +250,7 @@ def trabajo(modo, deep=False):
 class H(BaseHTTPRequestHandler):
     server_version = 'Maletin'
     sys_version = ''
-    timeout = 15
+    timeout = 30
 
     def log_message(self, *a):
         pass
