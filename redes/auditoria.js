@@ -18,7 +18,7 @@ function avisosEquipos(t) {
   return out;
 }
 // ¿Hay algo que auditar ya medido?
-const evaluado = t => !!(t.escaneos?.length || t.claves?.length || t.diag || Object.values(t.pract || {}).some(Boolean));
+const evaluado = t => !!(t.escaneos?.length || t.claves?.length || t.diag || t.expo || Object.values(t.pract || {}).some(Boolean));
 // Puntaje a partir del plan: cada acción de hoy pesa más que una de esta semana
 function puntaje(t) {
   const p = plan(t), s = Math.max(0, Math.min(100, 100 - 13 * p.h.length - 5 * p.s.length));
@@ -36,10 +36,19 @@ function tAud(t) {
   ${paso(esc0, '2. Revisar la red', esc0 ? `${[...t.escaneos].at(-1).hosts.length} equipos encontrados.` : 'Busca equipos y puertos inseguros.', au ? `<button class="b p w" data-a="revisar">${esc0 ? 'Revisar de nuevo' : 'Revisar la red ahora'}</button>` : '<span class="et n3">Falta la autorización</span>')}
   ${paso(t.claves?.length, '3. Revisar las claves', t.claves?.length ? `${t.claves.length} evaluadas.` : 'El cliente escribe sus claves y la app las evalúa.', '<button class="b w" data-a="tab" data-v="cla">Ir a Claves</button>')}
   ${paso(Object.values(t.pract || {}).some(Boolean), '4. Costumbres del negocio', 'Respaldos, accesos, dos pasos y más.', '<button class="b w" data-a="irPract">Responder</button>')}
+  ${paso(t.expo && !t.expo.error, '5. Exposición del dominio', 'Revisa si el correo del cliente se puede suplantar (SPF, DMARC) y qué hay publicado.', `<input id="expod" type="text" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="empresa.cl" value="${esc(t.expo?.dom || '')}"><button class="b w" data-a="revisarExpo" style="margin-top:8px">Revisar dominio</button>${expoPanel(t)}`)}
   ${ev ? `<h2>Resumen</h2>${resumenPlan(t)}<button class="b p w grande" data-a="tab" data-v="inf" style="margin-top:12px">Ver informe y enviarlo</button>` : ''}`;
 }
 const resumenPlan = t => { const p = plan(t), c = (n, l, cl) => l.length ? `<p class="${cl}"><b>${n}: ${l.length}</b></p>` : ''; return `${c('Hoy', p.h, 'ver3')}${c('Esta semana', p.s, 'ver2')}${c('Está bien', p.b, 'ver0')}` || '<p class="mut">Sin observaciones.</p>'; };
-const AA = { irPract() { const t = actual(); tab[t.id] = 'cla'; pintar(1); setTimeout(() => [...document.querySelectorAll('h2')].find(h => h.textContent.includes('Costumbres'))?.scrollIntoView(), 60); } };
+const AA = {
+  async revisarExpo(b) {
+    const d = document.querySelector('#expod')?.value || ''; if (!d.trim()) return aviso('Escribe el dominio del cliente, como empresa.cl');
+    b.textContent = 'Revisando…'; b.disabled = true; let e;
+    try { e = await expoDominio(d); } catch (x) { e = { error: 'No se pudo consultar. Revisa tu internet.' }; }
+    if (!DEK) return; const t = actual(); t.expo = e; await guardar('trabajos', t); if (ruta === 't-' + t.id) { pintar(1); document.querySelector('#expod') && null; }
+    if (e.error) aviso(e.error);
+  },
+  irPract() { const t = actual(); tab[t.id] = 'cla'; pintar(1); setTimeout(() => [...document.querySelectorAll('h2')].find(h => h.textContent.includes('Costumbres'))?.scrollIntoView(), 60); } };
 
 /* ---------- Revisión profunda (opcional): lee scripts NSE del XML ---------- */
 function leerVuln(xml) {
@@ -76,4 +85,45 @@ function interpretarVuln(scripts) {
 function vulnDe(t) {
   const sc = []; (t.escaneos || []).forEach(e => { if (e.vulnxml) sc.push(...leerVuln(e.vulnxml)); if (e.vuln) sc.push(...[]); });
   return interpretarVuln(sc);
+}
+
+/* ---------- Exposición del dominio: SPF, DMARC, MX y DNSSEC por DNS-over-HTTPS ---------- */
+async function doh(name, type) {
+  for (const u of ['https://dns.google/resolve?name=' + encodeURIComponent(name) + '&type=' + type, 'https://cloudflare-dns.com/dns-query?name=' + encodeURIComponent(name) + '&type=' + type]) {
+    try { const c = new AbortController(), t = setTimeout(() => c.abort(), 7000); const r = await fetch(u, { headers: { accept: 'application/dns-json' }, signal: c.signal }); clearTimeout(t); if (r.ok) return await r.json(); } catch (e) {}
+  }
+  return null;
+}
+const txts = j => (j?.Answer || []).map(a => String(a.data || '').replace(/^"|"$/g, '').replace(/" +"/g, ''));
+const limpiaDom = d => String(d || '').trim().toLowerCase().replace(/^https?:\/\//, '').replace(/\/.*$/, '').replace(/^www\./, '');
+async function expoDominio(dom) {
+  dom = limpiaDom(dom);
+  if (!/^[a-z0-9.-]+\.[a-z]{2,}$/.test(dom)) return { error: 'Escribe un dominio válido, como empresa.cl' };
+  const [spfJ, dmJ, mxJ] = await Promise.all([doh(dom, 'TXT'), doh('_dmarc.' + dom, 'TXT'), doh(dom, 'MX')]);
+  if (!spfJ && !dmJ && !mxJ) return { error: 'No se pudo consultar. Revisa tu internet y el nombre del dominio.' };
+  if (spfJ?.Status === 3 && mxJ?.Status === 3) return { error: 'El dominio no existe o está mal escrito. Revisa el nombre.' };
+  const spf = txts(spfJ).find(x => /^v=spf1/i.test(x)) || '', dm = txts(dmJ).find(x => /^v=DMARC1/i.test(x)) || '';
+  const pol = ((dm.match(/p=(\w+)/i) || [])[1] || '').toLowerCase();
+  const mx = (mxJ?.Answer || []).filter(a => a.type === 15).map(a => String(a.data).replace(/^\d+\s+/, '').replace(/\.$/, ''));
+  return { dom, f: Date.now(), spf: { ok: !!spf }, dmarc: { ok: !!dm, pol }, mx, dnssec: !!(spfJ?.AD || mxJ?.AD) };
+}
+// Problemas para el puntaje y el plan (solo los que suman al puntaje)
+function expoDe(t) {
+  const e = t.expo, r = []; if (!e || e.error) return r;
+  if (!e.spf.ok) r.push([2, `El correo de ${e.dom} no tiene SPF: otros pueden enviar correos haciéndose pasar por el cliente. Agregar un registro SPF.`]);
+  if (!e.dmarc.ok) r.push([2, `El correo de ${e.dom} no tiene DMARC. Agregarlo para frenar la suplantación.`]);
+  else if (e.dmarc.pol === 'none') r.push([2, `El DMARC de ${e.dom} solo observa (p=none). Subirlo a quarantine o reject.`]);
+  return r;
+}
+const si = b => b ? '<span class="ver0">✓</span>' : '<span class="ver3">✗</span>';
+function expoPanel(t) {
+  const e = t.expo; if (!e) return '';
+  if (e.error) return `<p class="ver2">${esc(e.error)}</p>`;
+  return `<div class="nota"><b>${esc(e.dom)}</b>
+  <p>${si(e.spf.ok)} SPF del correo ${e.spf.ok ? '(configurado)' : '(falta)'}</p>
+  <p>${si(e.dmarc.ok && e.dmarc.pol !== 'none')} DMARC ${e.dmarc.ok ? '(' + (e.dmarc.pol || 'sin política') + ')' : '(falta)'}</p>
+  <p>${si(e.dnssec)} DNSSEC ${e.dnssec ? '(activo)' : '(no detectado)'}</p>
+  <p>${si(e.mx.length > 0)} Correo propio ${e.mx.length ? '(' + e.mx.length + ' servidor' + (e.mx.length > 1 ? 'es' : '') + ')' : '(sin MX)'}</p>
+  <p><a href="https://crt.sh/?q=${encodeURIComponent(e.dom)}" target="_blank" rel="noopener">Ver subdominios publicados (crt.sh)</a></p>
+  <p class="mut ch">El vencimiento del certificado se revisa en Comandos → Dominio del cliente. Medido el ${fecha(e.f)}.</p></div>`;
 }

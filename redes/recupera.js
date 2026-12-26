@@ -52,6 +52,7 @@ function plan(t) {
   hallazgos(t).forEach(x => pon(x.r[0], `${x.r[1]} en ${x.ips.join(', ')}. ${x.r[3]}`));
   if (typeof avisosEquipos === 'function') avisosEquipos(t).forEach(([n, x]) => pon(n, x));
   if (typeof vulnDe === 'function') vulnDe(t).forEach(([n, x]) => pon(n, x));
+  if (typeof expoDe === 'function') { expoDe(t).forEach(([n, x]) => pon(n, x)); const e = t.expo; if (e && !e.error) { if (e.spf.ok && e.dmarc.ok && e.dmarc.pol && e.dmarc.pol !== 'none') b.push('El correo del dominio está protegido (SPF y DMARC).'); if (e.dnssec) b.push('El dominio usa DNSSEC.'); } }
   const w = t.diag?.wifi;
   if (w && w.seg) { if (w.seg === 'abierta') pon(3, 'El WiFi está abierto, sin clave. Poner una clave WPA2 o WPA3.'); else if (w.seg === 'wep') pon(3, 'El WiFi usa WEP, que es inseguro. Cambiar a WPA2 o WPA3.'); else if (w.seg === 'wpa') pon(2, 'El WiFi usa WPA antiguo. Cambiar a WPA2 o WPA3.'); else b.push('El WiFi usa cifrado actual (' + w.seg.toUpperCase() + ').'); if (w.wps) pon(2, 'El WiFi tiene WPS activo. Conviene apagarlo.'); }
   if ((t.recu || []).length && !t.pract?.ges) pon(2, 'Usar un gestor de contraseñas, para recordar una sola clave.');
