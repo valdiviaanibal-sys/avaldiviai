@@ -104,7 +104,14 @@ const ir = r => { if (location.hash === '#' + r) pintar(); else location.hash = 
 const cmdHtml = c => `<div class="cmd"><code>${esc(c)}</code><button data-a="copiar">Copiar</button></div>`;
 const todos = COMANDOS.flatMap(c => c[1]), porId = Object.fromEntries(todos.map(c => [c.id, c]));
 const limpio = (s, d) => String(s || '').replace(/[^\w.:\/,\- ]/g, '').trim().replace(/^-+/, '') || d;
-const texto = c => (c.c || (D.conf.so === 'l' ? c.l : c.w) || c.w || c.l).replace('{obj}', limpio(D.conf.obj, c.u ? '192.168.1.1' : '192.168.1.0/24').replace(/\s*,\s*/g, ' ')).replace('{dom}', limpio(D.conf.dom, 'google.com')).replace('{pto}', limpio(D.conf.pto, '443'));
+const SO = { w: 'Windows', l: 'Linux', m: 'Celular' };
+const para = (c, o) => o === 'm' ? c.m ?? c.c?.replace(/-oX (\S+)/, '-oX ~/storage/downloads/$1') : c.c || c[o];
+const texto = c => rellena(para(c, D.conf.so) || para(c, 'w') || para(c, 'l'), c.u);
+// Aviso cuando el comando no existe en el equipo elegido
+const solo = c => c.web || para(c, D.conf.so) ? '' : 'Solo ' + (para(c, 'w') && para(c, 'l') ? 'en notebook' : para(c, 'w') ? 'Windows' : 'Linux y celular');
+// Los comandos de un solo equipo usan la primera IP cuando arriba hay una red completa
+const unEquipo = () => { const o = limpio(D.conf.obj, '192.168.1.1').split(/[ ,]+/)[0], r = rango(o); return r && r[1] > r[0] ? nip(o.includes('/') && r[1] - r[0] > 1 ? r[0] + 1 : r[0]) : o; };
+const rellena = (s, u) => s.replace('{obj}', u ? unEquipo() : limpio(D.conf.obj, '192.168.1.0/24').replace(/\s*,\s*/g, ' ')).replace(/\{dom\}/g, limpio(D.conf.dom, 'google.com')).replace('{pto}', limpio(D.conf.pto, '443'));
 
 function pintar(mant) {
   const y = scrollY; ruta = location.hash.slice(1) || 'trabajos'; $('#est').textContent = '';
@@ -139,7 +146,7 @@ function vTrabajo(t) {
   <div>${{ guia: tGuia, aut: tAut, esc: tEsc, inf: tInf }[a](t, g)}</div>`;
   if (a === 'aut' && !autOk(t)) firma();
 }
-const paso = (t, k, s, id) => `<div class="paso"><label><input type="checkbox" data-c="paso" data-k="${k}"${t.pasos[k] ? ' checked' : ''}><span>${esc(s)}</span></label></div>${id ? cmdHtml(texto(porId[id])) : ''}`;
+const paso = (t, k, s, id) => `<div class="paso"><label><input type="checkbox" data-c="paso" data-k="${k}"${t.pasos[k] ? ' checked' : ''}><span>${esc(s)}</span></label></div>${id ? (solo(porId[id]) ? `<span class="et n">${solo(porId[id])}</span>` : '') + cmdHtml(texto(porId[id])) : ''}`;
 function tGuia(t, g) {
   return `${g ? `<h2>Pregunta por teléfono</h2>${g.tel.map((s, i) => paso(t, 'p' + i, s)).join('')}` : ''}
   <label for="prob">Qué te contó el cliente</label><textarea id="prob" data-f="prob">${esc(t.prob)}</textarea>
@@ -162,8 +169,8 @@ const jack = p => { const n = nivel(p), col = ['#2f9e63', '#5b7fb8', '#ff7a1a', 
 function tEsc(t) {
   const e = [...t.escaneos].sort((a, b) => b.f - a.f);
   return `${autOk(t) ? '' : `<p class="nota r">Este trabajo no tiene autorización firmada. Pídela antes de escanear.</p>`}
-  <h2>${e.length ? 'Agregar otro escaneo' : 'Escanea con el notebook y carga aquí el resultado'}</h2>
-  ${cmdHtml(texto(porId.nmred))}${cmdHtml(texto(porId.nmsv))}<p class="mut ch">Pasa el archivo .xml al celular o pega el texto que muestra Nmap.</p>
+  <h2>${e.length ? 'Agregar otro escaneo' : 'Escanea y carga aquí el resultado'}</h2>
+  ${so()}${cmdHtml(texto(porId.nmred))}${cmdHtml(texto(porId.nmsv))}<p class="mut ch">${D.conf.so === 'm' ? 'Pega el comando en Termux. El archivo queda en Descargas: cárgalo aquí abajo. <a href="#comandos">Preparar Termux</a>' : 'Pasa el archivo .xml al celular o pega el texto que muestra Nmap.'}</p>
   <div class="fila"><button class="b p" data-a="cargarX">Cargar archivo</button></div>
   <label for="pega">O pega el resultado</label><textarea id="pega" spellcheck="false" autocapitalize="off" placeholder="Nmap scan report for…"></textarea><button class="b" data-a="pegar">Leer lo pegado</button>
   ${e.map(x => `<h2>${x.hosts.length} ${x.hosts.length === 1 ? 'equipo' : 'equipos'} el ${fecha(x.f)} a las ${hora(x.f)}</h2>${x.cmd ? `<p class="mut ch"><code>${esc(x.cmd)}</code></p>` : ''}${x.hosts.some(h => h.ptos.length) ? '<p class="mut ch">Rojo: prioridad alta. Naranjo: media. Azul: baja. Verde: sin observación de la app.</p>' : ''}
@@ -199,17 +206,23 @@ function vCliente(c) {
   <div class="fila" style="margin-top:20px"><button class="b p" data-a="tDeCli">Nuevo trabajo</button><button class="b d" data-a="borraC">Eliminar cliente</button></div>`;
 }
 
-const so = () => `<div class="so" style="margin:10px 0">${[['w', 'Windows'], ['l', 'Linux']].map(x => `<button class="b" data-a="so" data-v="${x[0]}" aria-pressed="${D.conf.so === x[0]}">${x[1]}</button>`).join('')}</div>`;
+const so = () => `<div class="so" style="margin:10px 0">${Object.entries(SO).map(x => `<button class="b" data-a="so" data-v="${x[0]}" aria-pressed="${D.conf.so === x[0]}">${x[1]}</button>`).join('')}</div>`;
 function listaCmd() {
   const q = busca.toLowerCase(), sin = x => x.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-  const l = COMANDOS.map(([t, cs]) => [t, cs.filter(c => sin((t + c.t + c.d + (c.c || c.w + c.l)).toLowerCase()).includes(sin(q)))]).filter(x => x[1].length);
-  return l.map(([t, cs]) => `<h2>${t}</h2>${t.includes('Nmap') ? `<p class="mut ch">Se ejecutan en el notebook, solo en redes con autorización. Guardan un .xml que esta app puede leer.</p>` : ''}${cs.map(c => `<div class="it"><h3>${esc(c.t)}</h3>${c.x ? '<span class="et n">Hace cambios</span>' : ''}${!c.c && !(D.conf.so === 'l' ? c.l : c.w) ? '<span class="et n">Solo Windows</span>' : ''}${cmdHtml(texto(c))}<p class="mut ch">${esc(c.d)}</p></div>`).join('')}`).join('') || '<p class="mut">Ningún comando coincide. Prueba con otra palabra.</p>';
+  const l = COMANDOS.map(([t, cs]) => [t, cs.filter(c => sin((t + c.t + c.d + [c.c, c.w, c.l, c.m, c.web].join(' ')).toLowerCase()).includes(sin(q)))]).filter(x => x[1].length);
+  return l.map(([t, cs]) => `<h2>${t}</h2>${t.includes('Nmap') ? `<p class="mut ch">Solo en redes con autorización. Guardan un archivo .xml que esta app puede leer${D.conf.so === 'm' ? ' y que queda en Descargas' : ''}.</p>` : ''}${cs.map(c => `<div class="it"><h3>${esc(c.t)}</h3>${c.x ? '<span class="et n">Hace cambios</span>' : ''}${solo(c) ? `<span class="et n">${solo(c)}</span>` : ''}${c.web ? `<p><a href="${esc(encodeURI(rellena(c.web)))}" target="_blank" rel="noopener">Abrir en el navegador</a></p>` : cmdHtml(texto(c))}<p class="mut ch">${esc(c.d)}${D.conf.so === 'm' && c.dm ? ' ' + esc(c.dm) : ''}</p></div>`).join('')}`).join('') || '<p class="mut">Ningún comando coincide. Prueba con otra palabra.</p>';
 }
+const TERMUX = () => `<details class="nota"><summary><b>Preparar Termux la primera vez</b></summary>
+  <p>1. Descarga Termux desde <a href="https://f-droid.org/packages/com.termux/" target="_blank" rel="noopener">F-Droid</a>, no desde Google Play.</p>
+  <p>2. Ábrelo y dale acceso a tus archivos. Acepta el permiso.</p>${cmdHtml('termux-setup-storage')}
+  <p>3. Instala las herramientas.</p>${cmdHtml('pkg update && pkg install nmap dnsutils traceroute whois net-tools netcat-openbsd openssl-tool curl iperf3 termux-api')}
+  <p>4. Para medir WiFi, instala también <a href="https://f-droid.org/packages/com.termux.api/" target="_blank" rel="noopener">Termux:API</a>, siempre desde F-Droid.</p>
+  <p class="mut ch">Conéctate al WiFi del cliente antes de escanear. No hace falta desbloquear el teléfono (root), pero Android limita algunas pruebas: esas aparecen como "Solo en notebook".</p></details>`;
 function vComandos() {
   cab('Comandos listos'); const t = D.trabajos.get(ctx), k = D.conf;
   m.innerHTML = `${t ? `<p class="nota${autOk(t) ? '' : ' r'}">Para ${esc(nomT(t))}. ${autOk(t) ? 'Con autorización firmada.' : 'Sin autorización firmada: pídela antes de escanear.'} <a href="#t-${esc(t.id)}">Volver al trabajo</a></p>` : ''}
   <div class="par"><div><label for="kobj" style="margin-top:0">IP o red</label><input id="kobj" data-k="obj" value="${esc(k.obj)}" placeholder="192.168.1.0/24" autocapitalize="off" autocomplete="off" spellcheck="false"></div><div><label for="kdom">Dominio</label><input id="kdom" data-k="dom" value="${esc(k.dom)}" autocapitalize="off" autocomplete="off" inputmode="url"></div><div><label for="kpto">Puerto</label><input id="kpto" data-k="pto" value="${esc(k.pto)}" inputmode="numeric" autocomplete="off"></div></div>
-  ${so()}<input id="bus" data-c="busca" type="search" placeholder="Buscar: velocidad, VLAN, correo…" aria-label="Buscar comando" value="${esc(busca)}"><div id="lc">${listaCmd()}</div>`;
+  ${so()}<input id="bus" data-c="busca" type="search" placeholder="Buscar: velocidad, VLAN, correo…" aria-label="Buscar comando" value="${esc(busca)}">${k.so === 'm' ? TERMUX() : ''}<div id="lc">${listaCmd()}</div>`;
 }
 
 function calc() {

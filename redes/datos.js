@@ -21,44 +21,54 @@ const GUIAS = {
     ter: [['Compara la IP de la impresora con la configurada en el PC'], ['Haz ping a la impresora', 'ping'], ['Comprueba el puerto de impresión (9100)', 'puerto'], ['Reserva su IP en el DHCP para que no vuelva a cambiar', 'mkdhcp'], ['Borra los trabajos detenidos en la cola del PC'], ['Imprime una página de prueba desde cada equipo afectado']] }
 };
 
-// w = Windows, l = Linux. Si solo hay c, el comando es igual en todos.
+// w = Windows, l = Linux, m = celular con Termux (m: 0 = no funciona ahí). Si solo hay c, es igual en todos.
+// dm = aclaración solo para el celular. web = enlace para abrir en el navegador.
 const COMANDOS = [
   ['Escanear con Nmap', [
-    { id: 'nmred', t: 'Ver qué hay conectado', c: 'nmap -sn {obj} -oX equipos.xml', d: 'Lista los equipos encendidos, sin revisar puertos. Con permisos de administrador también muestra el fabricante.', n: 1 },
+    { id: 'nmred', m: 'nmap -sn -PS22,80,443,445,554,8080,9100 {obj} -oX ~/storage/downloads/equipos.xml', dm: 'Desde el celular algunos equipos pueden no aparecer, y no se ve el fabricante.', t: 'Ver qué hay conectado', c: 'nmap -sn {obj} -oX equipos.xml', d: 'Lista los equipos encendidos, sin revisar puertos. Con permisos de administrador también muestra el fabricante.', n: 1 },
     { id: 'nmsv', t: 'Puertos y programas de un equipo', c: 'nmap -sV {obj} -oX puertos.xml', d: 'Revisa los 1.000 puertos más usados y qué programa responde en cada uno.', n: 1 },
     { id: 'nmrap', t: 'Revisión rápida', c: 'nmap -F {obj} -oX rapido.xml', d: 'Solo los 100 puertos más comunes. Sirve para una primera mirada.', n: 1 },
     { id: 'nmpto', t: 'Un puerto en toda la red', c: 'nmap -p {pto} --open {obj} -oX puerto.xml', d: 'Muestra solo los equipos que tienen ese puerto abierto.', n: 1 },
     { id: 'nmtodo', t: 'Todos los puertos de un equipo', c: 'nmap -p- -T4 {obj} -oX todos.xml', d: 'Revisa los 65.535 puertos TCP. Puede tardar varios minutos por equipo.', n: 1 },
-    { id: 'nmudp', t: 'Puertos UDP comunes', c: 'sudo nmap -sU --top-ports 20 {obj} -oX udp.xml', d: 'DNS, DHCP, SNMP y otros. Es lento. En Windows, abre la consola como administrador y quita "sudo".', n: 1 },
-    { id: 'nmso', t: 'Adivinar el sistema operativo', c: 'sudo nmap -O {obj} -oX sistema.xml', d: 'El resultado es una estimación, no una certeza.', n: 1 },
+    { id: 'nmudp', m: 0, t: 'Puertos UDP comunes', c: 'sudo nmap -sU --top-ports 20 {obj} -oX udp.xml', d: 'DNS, DHCP, SNMP y otros. Es lento. En Windows, abre la consola como administrador y quita "sudo".', n: 1 },
+    { id: 'nmso', m: 0, t: 'Adivinar el sistema operativo', c: 'sudo nmap -O {obj} -oX sistema.xml', d: 'El resultado es una estimación, no una certeza.', n: 1 },
     { id: 'nmtls', t: 'Revisar certificado y cifrado web', c: 'nmap -p 443 --script ssl-cert,ssl-enum-ciphers {obj} -oX tls.xml', d: 'Muestra el vencimiento del certificado y los cifrados aceptados.', n: 1 },
     { id: 'nmsmb', t: 'Buscar SMB antiguo', c: 'nmap -p 445 --script smb-protocols {obj} -oX smb.xml', d: 'Detecta equipos que aún aceptan SMBv1 (NT LM 0.12), que conviene desactivar.', n: 1 },
-    { id: 'nmdhcp', t: 'Buscar servidores DHCP', c: 'sudo nmap --script broadcast-dhcp-discover', d: 'Muestra una respuesta DHCP y qué servidor la dio. Sirve para sospechar de un router mal conectado.', n: 1 }
+    { id: 'nmdhcp', m: 0, t: 'Buscar servidores DHCP', c: 'sudo nmap --script broadcast-dhcp-discover', d: 'Muestra una respuesta DHCP y qué servidor la dio. Sirve para sospechar de un router mal conectado.', n: 1 }
   ]],
   ['Conexión básica', [
-    { id: 'ip', t: 'Ver la configuración de red', w: 'ipconfig /all', l: 'ip a && ip route', d: 'IP, máscara, puerta de enlace y DNS.' },
-    { id: 'pinggw', t: 'Ping al router', w: 'ping -n 10 {obj}', l: 'ping -c 10 {obj}', d: 'Escribe arriba la IP del router. Si hay pérdida aquí, el problema es interno.', u: 1 },
-    { id: 'pingpub', t: 'Ping a internet', w: 'ping -n 10 1.1.1.1', l: 'ping -c 10 1.1.1.1', d: 'Si responde, hay salida a internet aunque las páginas no abran.' },
-    { id: 'ping', t: 'Ping a un equipo', w: 'ping {obj}', l: 'ping -c 4 {obj}', d: 'Algunos equipos bloquean el ping: que no responda no prueba que esté apagado.', u: 1 },
-    { id: 'ruta', t: 'Ver el camino', w: 'tracert -d {dom}', l: 'traceroute -n {dom}', d: 'Muestra cada salto hasta el destino.' },
-    { id: 'ruta2', t: 'Buscar pérdida en el camino', w: 'pathping -n {dom}', l: 'mtr -rwn -c 50 {dom}', d: 'Tarda unos minutos. Importa la pérdida que sigue hasta el último salto.' },
-    { id: 'renovar', t: 'Pedir una IP nueva', w: 'ipconfig /release && ipconfig /renew', l: 'sudo dhclient -r && sudo dhclient', d: 'Corta la conexión unos segundos. No lo uses si estás conectado a distancia.', x: 1 },
-    { id: 'arp', t: 'Ver IP y MAC vecinas', w: 'arp -a', l: 'ip neigh', d: 'Ayuda a encontrar direcciones repetidas.' },
-    { id: 'puerto', t: 'Probar un puerto', w: 'powershell Test-NetConnection {obj} -Port {pto}', l: 'nc -zv {obj} {pto}', d: 'Dice si un servicio está respondiendo.', u: 1 },
-    { id: 'conex', t: 'Ver conexiones del equipo', w: 'netstat -ano', l: 'ss -tulpn', d: 'Puertos en uso y el proceso que los ocupa.' },
-    { id: 'mtu', t: 'Probar el MTU', w: 'ping -f -l 1472 {dom}', l: 'ping -M do -s 1472 {dom}', d: 'Si pide fragmentar, baja el número hasta que responda y suma 28.' },
-    { id: 'winsock', t: 'Reiniciar la red de Windows', w: 'netsh winsock reset && netsh int ip reset', d: 'Como administrador. Borra las IP fijas: anótalas antes. Requiere reiniciar.', x: 1 }
+    { id: 'ip', m: 'ifconfig', dm: 'Android oculta parte de los datos. El router y el DNS se ven en Ajustes, WiFi, en los detalles de la red.', t: 'Ver la configuración de red', w: 'ipconfig /all', l: 'ip a && ip route', d: 'IP, máscara, puerta de enlace y DNS.' },
+    { id: 'pinggw', m: 'ping -c 10 {obj}', t: 'Ping al router', w: 'ping -n 10 {obj}', l: 'ping -c 10 {obj}', d: 'Escribe arriba la IP del router. Si hay pérdida aquí, el problema es interno.', u: 1 },
+    { id: 'pingpub', m: 'ping -c 10 1.1.1.1', t: 'Ping a internet', w: 'ping -n 10 1.1.1.1', l: 'ping -c 10 1.1.1.1', d: 'Si responde, hay salida a internet aunque las páginas no abran.' },
+    { id: 'ping', m: 'ping -c 4 {obj}', t: 'Ping a un equipo', w: 'ping {obj}', l: 'ping -c 4 {obj}', d: 'Algunos equipos bloquean el ping: que no responda no prueba que esté apagado.', u: 1 },
+    { id: 'ruta', m: 'traceroute -n {dom}', t: 'Ver el camino', w: 'tracert -d {dom}', l: 'traceroute -n {dom}', d: 'Muestra cada salto hasta el destino.' },
+    { id: 'ruta2', m: 0, t: 'Buscar pérdida en el camino', w: 'pathping -n {dom}', l: 'mtr -rwn -c 50 {dom}', d: 'Tarda unos minutos. Importa la pérdida que sigue hasta el último salto.' },
+    { id: 'renovar', m: 0, t: 'Pedir una IP nueva', w: 'ipconfig /release && ipconfig /renew', l: 'sudo dhclient -r && sudo dhclient', d: 'Corta la conexión unos segundos. No lo uses si estás conectado a distancia.', x: 1 },
+    { id: 'arp', m: 0, t: 'Ver IP y MAC vecinas', w: 'arp -a', l: 'ip neigh', d: 'Ayuda a encontrar direcciones repetidas.' },
+    { id: 'puerto', m: 'nc -zv {obj} {pto}', t: 'Probar un puerto', w: 'powershell Test-NetConnection {obj} -Port {pto}', l: 'nc -zv {obj} {pto}', d: 'Dice si un servicio está respondiendo.', u: 1 },
+    { id: 'conex', m: 0, t: 'Ver conexiones del equipo', w: 'netstat -ano', l: 'ss -tulpn', d: 'Puertos en uso y el proceso que los ocupa.' },
+    { id: 'mtu', m: 0, t: 'Probar el MTU', w: 'ping -f -l 1472 {dom}', l: 'ping -M do -s 1472 {dom}', d: 'Si pide fragmentar, baja el número hasta que responda y suma 28.' },
+    { id: 'winsock', m: 0, t: 'Reiniciar la red de Windows', w: 'netsh winsock reset && netsh int ip reset', d: 'Como administrador. Borra las IP fijas: anótalas antes. Requiere reiniciar.', x: 1 }
   ]],
   ['DNS', [
-    { id: 'dns', t: 'Consultar un dominio', w: 'nslookup {dom}', l: 'dig {dom} +short', d: 'Usa el DNS configurado en el equipo.' },
+    { id: 'dns', m: 'dig {dom} +short', dm: 'Termux trae su propio DNS. Para probar el del cliente, agrega @ y la IP del router al final.', t: 'Consultar un dominio', w: 'nslookup {dom}', l: 'dig {dom} +short', d: 'En el notebook usa el DNS configurado.' },
     { id: 'dns2', t: 'Comparar con otro DNS', c: 'nslookup {dom} 1.1.1.1', d: 'Si aquí funciona y con el DNS local no, falla el DNS del cliente.' },
-    { id: 'mx', t: 'Ver los servidores de correo', w: 'nslookup -type=mx {dom}', l: 'dig {dom} MX +short', d: 'Útil cuando el correo no llega.' },
-    { id: 'flush', t: 'Borrar la caché DNS', w: 'ipconfig /flushdns', l: 'sudo resolvectl flush-caches', d: 'Después de cambiar un registro o el DNS.' }
+    { id: 'mx', m: 'dig {dom} MX +short', t: 'Ver los servidores de correo', w: 'nslookup -type=mx {dom}', l: 'dig {dom} MX +short', d: 'Útil cuando el correo no llega.' },
+    { id: 'flush', m: 0, t: 'Borrar la caché DNS', w: 'ipconfig /flushdns', l: 'sudo resolvectl flush-caches', d: 'Después de cambiar un registro o el DNS.' }
+  ]],
+  ['Dominio del cliente', [
+    { id: 'spf', t: 'Correo: revisar SPF', w: 'nslookup -type=txt {dom}', l: 'dig {dom} TXT +short', m: 'dig {dom} TXT +short', d: 'Busca una sola línea que empiece con v=spf1. Si falta, otros pueden enviar correos a su nombre con más facilidad.' },
+    { id: 'dmarc', t: 'Correo: revisar DMARC', w: 'nslookup -type=txt _dmarc.{dom}', l: 'dig _dmarc.{dom} TXT +short', m: 'dig _dmarc.{dom} TXT +short', d: 'Debe responder v=DMARC1. Con p=none solo observa; con quarantine o reject protege.' },
+    { id: 'ns', t: 'Quién administra el DNS', w: 'nslookup -type=ns {dom}', l: 'dig {dom} NS +short', m: 'dig {dom} NS +short', d: 'Sirve para saber en qué panel hay que hacer los cambios.' },
+    { id: 'whois', t: 'Vencimiento del dominio', l: 'whois {dom}', m: 'whois {dom}', d: 'Muestra la fecha de vencimiento y dónde está registrado. Avisa al cliente con tiempo.' },
+    { id: 'cert', t: 'Vencimiento del certificado web', l: 'openssl s_client -connect {dom}:443 -servername {dom} </dev/null 2>/dev/null | openssl x509 -noout -issuer -dates', m: 'openssl s_client -connect {dom}:443 -servername {dom} </dev/null 2>/dev/null | openssl x509 -noout -issuer -dates', d: 'La línea notAfter es la fecha en que deja de servir.' },
+    { id: 'cab', t: 'Respuesta del sitio web', w: 'curl.exe -sIL https://{dom}', l: 'curl -sIL https://{dom}', m: 'curl -sIL https://{dom}', d: 'Muestra redirecciones, el servidor y si obliga a usar HTTPS (strict-transport-security).' },
+    { id: 'crt', t: 'Subdominios con certificado', web: 'https://crt.sh/?q={dom}', d: 'Lista pública de certificados emitidos. Ayuda a encontrar sitios olvidados del cliente. Tarda en cargar.' }
   ]],
   ['WiFi y velocidad', [
-    { id: 'wifi', t: 'Ver señal y canal', w: 'netsh wlan show interfaces', l: 'nmcli dev wifi list', d: 'Windows muestra la señal en porcentaje.' },
-    { id: 'wificanal', t: 'Ver redes vecinas y canales', w: 'netsh wlan show networks mode=bssid', l: 'nmcli -f SSID,CHAN,SIGNAL dev wifi list', d: 'Para elegir el canal menos ocupado.' },
-    { id: 'wlanrep', t: 'Historial de desconexiones', w: 'netsh wlan show wlanreport', d: 'Como administrador. Crea un informe con los cortes de los últimos 3 días.' },
+    { id: 'wifi', m: 'termux-wifi-connectioninfo', dm: 'Necesita la app Termux:API y el permiso de ubicación. Mira "rssi": bajo -70 es débil.', t: 'Ver señal y canal', w: 'netsh wlan show interfaces', l: 'nmcli dev wifi list', d: 'Windows muestra la señal en porcentaje.' },
+    { id: 'wificanal', m: 'termux-wifi-scaninfo', dm: 'Necesita la app Termux:API y el permiso de ubicación encendido.', t: 'Ver redes vecinas y canales', w: 'netsh wlan show networks mode=bssid', l: 'nmcli -f SSID,CHAN,SIGNAL dev wifi list', d: 'Para elegir el canal menos ocupado.' },
+    { id: 'wlanrep', m: 0, t: 'Historial de desconexiones', w: 'netsh wlan show wlanreport', d: 'Como administrador. Crea un informe con los cortes de los últimos 3 días.' },
     { id: 'iperfs', t: 'Medir la red interna: equipo 1', c: 'iperf3 -s', d: 'Déjalo abierto en un equipo conectado por cable.' },
     { id: 'iperfc', t: 'Medir la red interna: equipo 2', c: 'iperf3 -c {obj}', d: 'Escribe arriba la IP del equipo 1.', u: 1 }
   ]],
