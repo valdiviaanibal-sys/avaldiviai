@@ -120,6 +120,7 @@ const unEquipo = () => { const o = limpio(D.conf.obj, '192.168.1.1').split(/[ ,]
 const rellena = (s, u) => s.replace('{obj}', u ? unEquipo() : limpio(D.conf.obj, '192.168.1.0/24').replace(/\s*,\s*/g, ' ')).replace(/\{dom\}/g, limpio(D.conf.dom, 'google.com')).replace('{pto}', limpio(D.conf.pto, '443'));
 
 function pintar(mant) {
+  delete document.documentElement.dataset.auth;
   if (!DEK) return;
   const y = scrollY; ruta = location.hash.slice(1) || 'trabajos'; $('#est').textContent = '';
   const [k, id] = [ruta.slice(0, 2), ruta.slice(2)];

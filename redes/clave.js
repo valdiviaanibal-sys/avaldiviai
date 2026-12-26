@@ -25,26 +25,27 @@ async function adminSet(pass) { const salt = azar(16), iv = azar(12), k = await 
 async function adminOk(v, pass) { try { const k = await kdfAES(pass, u8(v.salt), Math.min(v.it, 5e6)); return dec.decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: u8(v.iv) }, k, u8(v.c))) === 'ok'; } catch (e) { return false; } }
 
 /* ---------- Pantallas ---------- */
-const sinMenu = t => { $('#tit').textContent = t; $('#top').innerHTML = `<span class="vv">v${VERSION}</span>`; pintaNueva(); $('#nav').innerHTML = ''; $('nav').hidden = true; $('#est').textContent = ''; scrollTo(0, 0); };
+const heroAuth = sub => `<div class="auth-hero"><div class="net"></div><div class="glow"></div><div class="z"><div class="badge">${typeof MARCA === 'string' ? MARCA : ''}</div><h1 class="auth-h">Maletín de Redes</h1><p class="auth-sub">${sub}</p></div></div>`;
+const sinMenu = t => { delete document.documentElement.dataset.auth; $('#tit').textContent = t; $('#top').innerHTML = `<span class="vv">v${VERSION}</span>`; pintaNueva(); $('#nav').innerHTML = ''; $('nav').hidden = true; $('#est').textContent = ''; scrollTo(0, 0); };
 const campo = (id, l, ac) => `<label for="${id}">${l}</label><input id="${id}" type="password" autocomplete="${ac}" autocapitalize="off" spellcheck="false" required>`;
 const ver = '<label style="display:flex;gap:12px;align-items:center;font-weight:500"><input type="checkbox" data-c="ver">Mostrar lo que escribo</label>';
 const usuario = '<input type="text" name="username" autocomplete="username" value="Maletín de Redes" hidden>';
 const malo = '<p class="n3" id="mal" role="alert"></p>';
 function vCrear(hay) {
-  sinMenu('Crea tu clave maestra');
-  m.innerHTML = `<div class="marca">${typeof MARCA==='string'?MARCA:''}</div><p>${hay ? 'Tus datos actuales se conservan y quedan cifrados con esta clave.' : 'Protege las fichas, firmas y escaneos de tus clientes en este equipo.'}</p>
-  <form data-form="crear">${usuario}${campo('p1', 'Clave maestra', 'new-password')}<p class="mut ch">Mínimo 10 caracteres. Sirve una frase corta que recuerdes, distinta de tus otras claves.</p>${campo('p2', 'Repite la clave', 'new-password')}${ver}${malo}<button class="b p w">Crear clave y entrar</button></form>`;
+  sinMenu('Crea tu clave maestra'); document.documentElement.dataset.auth = '1';
+  m.innerHTML = `<div class="auth">${heroAuth('Protege los datos de tus clientes')}<div class="auth-card"><h2>${hay ? 'Protege tus datos' : 'Crea tu clave maestra'}</h2><p class="mut ch">${hay ? 'Tus datos actuales se conservan y quedan cifrados con esta clave.' : 'Protege las fichas, firmas y escaneos de tus clientes en este equipo.'}</p>
+  <form data-form="crear">${usuario}${campo('p1', 'Clave maestra', 'new-password')}<p class="mut ch">Mínimo 10 caracteres. Sirve una frase corta que recuerdes, distinta de tus otras claves.</p>${campo('p2', 'Repite la clave', 'new-password')}${ver}${malo}<button class="b p w">Crear clave y entrar</button></form><p class="auth-ver">v${VERSION}</p></div></div>`;
 }
 function vEntrar() {
-  sinMenu('Maletín de Redes');
-  m.innerHTML = `<div class="marca">${typeof MARCA==='string'?MARCA:''}</div><form data-form="entrar">${usuario}${campo('p1', 'Clave maestra', 'current-password')}${ver}${malo}<button class="b p w">Entrar</button></form><p style="margin-top:22px"><button class="b w" data-a="olvide">Olvidé mi clave</button></p>`;
+  sinMenu('Maletín de Redes'); document.documentElement.dataset.auth = '1';
+  m.innerHTML = `<div class="auth">${heroAuth('Herramientas de red y seguridad')}<div class="auth-card"><p class="mut" style="margin:0 0 12px">Ingresa tu clave maestra para continuar.</p><form data-form="entrar">${usuario}${campo('p1', 'Clave maestra', 'current-password')}${ver}${malo}<button class="b p w">Entrar</button></form><button class="b auth-link" data-a="olvide">Olvidé mi clave</button><p class="auth-ver">v${VERSION}</p></div></div>`;
 }
 function vRecuperar() {
-  sinMenu('Recuperar acceso');
-  m.innerHTML = `<form data-form="recuperar">${usuario}<label for="cod">Código de recuperación</label><input id="cod" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX-XXXX-XXXX-XXXX" required>${campo('p1', 'Clave nueva', 'new-password')}${campo('p2', 'Repite la clave nueva', 'new-password')}${ver}${malo}<button class="b p w">Cambiar clave y entrar</button></form>
-  <p style="margin-top:22px"><button class="b w" data-a="volverE">Volver</button></p>
+  sinMenu('Recuperar acceso'); document.documentElement.dataset.auth = '1';
+  m.innerHTML = `<div class="auth">${heroAuth('Recuperar acceso')}<div class="auth-card"><form data-form="recuperar">${usuario}<label for="cod">Código de recuperación</label><input id="cod" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX-XXXX-XXXX-XXXX" required>${campo('p1', 'Clave nueva', 'new-password')}${campo('p2', 'Repite la clave nueva', 'new-password')}${ver}${malo}<button class="b p w">Cambiar clave y entrar</button></form>
+  <button class="b auth-link" data-a="volverE">Volver</button>
   <h2>Sin clave ni código</h2><p>Los datos de este equipo no se pueden recuperar. Puedes borrarlos, empezar de cero y restaurar un respaldo si recuerdas la clave con que lo hiciste.</p>
-  <label for="bor">Escribe BORRAR para confirmar</label><input id="bor" autocomplete="off" autocapitalize="characters"><p><button class="b d" data-a="deCero">Borrar todo en este equipo</button></p>`;
+  <label for="bor">Escribe BORRAR para confirmar</label><input id="bor" autocomplete="off" autocapitalize="characters"><p><button class="b d" data-a="deCero">Borrar todo en este equipo</button></p></div></div>`;
 }
 function vCodigo(c) {
   sinMenu('Guarda este código');
