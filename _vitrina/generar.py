@@ -4,8 +4,10 @@ Regla: ninguna página de la vitrina enlaza a las apps, al catálogo real ni a d
 from pathlib import Path
 from html import escape as e
 from urllib.parse import quote
+import sys; sys.path.insert(0, str(Path(__file__).resolve().parent))
+from escenas import escena
 R = Path(__file__).resolve().parent.parent
-WA = '56958749043'
+WA = '56975662920'
 SITIO = 'https://avaldiviai.cl/'
 
 APPS = [
@@ -75,40 +77,45 @@ def pagina(titulo, desc, og, url, busca, cuerpo, b, inicio):
 <link rel="stylesheet" href="{b}vitrina.css">
 </head><body>
 <a class="salto" href="#contenido">Ir al contenido</a>
-<header class="top"><a class="marca" href="{inicio}">Avaldivia</a><a class="btn chico" href="{wa("Hola, vi las apps en avaldiviai.cl y quiero saber más.")}">{WS}Escríbeme</a></header>
+<header class="top"><a class="marca" href="{inicio}">Avaldivia</a><a class="btn chico" href="#mensaje">{WS}Déjame un mensaje</a></header>
 <main id="contenido">{cuerpo}</main>
+<a class="btn flota no" href="#mensaje">{WS}<span>Déjame un mensaje</span></a>
 <footer><p>© 2026 Anibal Valdivia. Todos los derechos reservados.</p><p>Punta Arenas, Chile</p><p>Las pantallas usan clientes, precios y productos ficticios.</p></footer>
 <dialog id="visor" aria-label="Pantalla ampliada"><button type="button" class="cerrar">Cerrar</button><img alt=""></dialog>
-<script src="{b}vitrina.js"></script>
+<script defer src="{b}gsap.min.js"></script><script defer src="{b}ScrollTrigger.min.js"></script><script defer src="{b}vitrina.js"></script>
 </body></html>
 '''
 def lomo(a):
     i = a['g'][0][0]
-    return f'<a class="lomo{" ancha" if ancho(i) else ""}" href="apps/{a["id"]}.html" style="{var(a)}"><span class="tx"><b>{a["n"]}</b><small>{a["q"]}</small></span>{img(i,"","apps/",False)}</a>'
+    return f'<a class="lomo{" ancha" if ancho(i) else ""}{" abre" if a is APPS[0] else ""}" href="apps/{a["id"]}.html" style="{var(a)};view-transition-name:v-{a["id"]}"><span class="tx"><b>{a["n"]}</b><small>{a["q"]}</small></span>{img(i,"","apps/",False)}</a>'
 def capitulo(a):
-    g = a['g']; b = 'apps/'
-    if a['id'] == 'pos': v = f'<div class="esc duo">{img("pos-1",g[0][1],b)}{img("pos-3",g[2][1],b)}</div>'
-    elif a['id'] == 'carteleria': v = '<div class="esc muro">' + ''.join(img(i, 'Cartel de ejemplo', b) for i in a['m'][:6]) + '</div>'
-    else: v = '<div class="esc tres">' + ''.join(img(i, t, b) for i, t in g[:3]) + '</div>'
     return f'''<section class="cap" id="{a["id"]}" style="{var(a)}"><div class="in"><div class="dice"><p class="nom">{a["n"]}</p><h2>{a["h"]}</h2>
-<ul>{"".join(f"<li>{x}</li>" for x in a["p"])}</ul><p class="acc"><a class="btn" href="apps/{a["id"]}.html">Ver {a["n"]} por dentro</a><a class="lnk" href="{pedir(a)}">Pedir demostración</a></p></div>{v}</div></section>'''
-def cierre(t='¿Quieres verla funcionando con tus productos?', a=None):
-    u = pedir(a) if a else wa('Hola, vi las apps en avaldiviai.cl y quiero una demostración.')
-    return f'<section class="fin"><div class="in"><h2>{t}</h2><p>Escríbeme, cuéntame qué vendes y te muestro cómo quedaría en tu negocio.</p><a class="btn" href="{u}">{WS}Pedir demostración</a><p class="num">+56 9 5874 9043</p></div></section>'
+<ul>{"".join(f"<li>{x}</li>" for x in a["p"])}</ul><p class="acc"><a class="btn" href="apps/{a["id"]}.html">Ver {a["n"]} por dentro</a><a class="lnk" href="#mensaje" data-app="{a["n"]}">Pedir demostración</a></p></div>{escena(a["id"], "apps/img/")}</div></section>'''
+def mensaje(t, a=None):
+    ops = ''.join(f'<label class="op"><input type="checkbox" name="app" value="{x["n"]}"{" checked" if a and x["id"] == a["id"] else ""}><span>{x["n"]}</span></label>' for x in APPS)
+    hs = ''.join(f'<label class="op"><input type="radio" name="hora" value="{v}"{" checked" if k == 0 else ""}><span>{l}</span></label>' for k, (l, v) in enumerate([('A cualquier hora','a cualquier hora'),('En la mañana','en la mañana'),('En la tarde','en la tarde'),('Después de las 19:00','después de las 19:00')]))
+    return f'''<section class="fin" id="mensaje"><div class="in"><div class="izq"><h2>{t}</h2><p>Muchas veces ando en ruta y no alcanzo a contestar llamadas. Déjame un mensaje por WhatsApp con estos datos y te respondo cuando me desocupe.</p>
+<form id="fm" autocomplete="on"><label class="cp" for="f-nom">Tu nombre<input id="f-nom" name="name" autocomplete="name" maxlength="60" enterkeyhint="next"></label>
+<label class="cp" for="f-neg"><span>Tu negocio <em>(opcional)</em></span><input id="f-neg" name="organization" autocomplete="organization" maxlength="80" placeholder="Ej.: minimarket en Puerto Natales"></label>
+<fieldset><legend>¿Qué te interesa?</legend><div class="ops">{ops}</div></fieldset><fieldset><legend>¿Cuándo te acomoda que te responda?</legend><div class="ops">{hs}</div></fieldset>
+<label class="cp" for="f-msg"><span>Cuéntame qué necesitas <em>(opcional)</em></span><textarea id="f-msg" rows="3" maxlength="500"></textarea></label></form></div>
+<div class="prev"><p class="ptt">Así me llegará tu mensaje</p><div class="burb" id="burb" aria-live="off">Hola Anibal, vi tus apps en avaldiviai.cl y quiero una demostración.</div>
+<a class="btn" id="enviar" href="{pedir(a) if a else wa("Hola Anibal, vi tus apps en avaldiviai.cl y quiero una demostración.")}">{WS}Enviar por WhatsApp</a><p class="err" id="err" role="alert"></p>
+<p class="num">Se abre tu WhatsApp con el mensaje escrito. Esta página no guarda tus datos.<br>Mi número: <a href="{wa("Hola Anibal, vi tus apps en avaldiviai.cl.")}">+56 9 7566 2920</a></p></div></div></section>'''
 def ficha(a):
     b = ''; ix = APPS.index(a); s = APPS[(ix + 1) % len(APPS)]
     fig = ''.join(f'<figure class="{"ancha" if ancho(i) else ""}"><button type="button" class="ver" aria-label="Ampliar: {e(t)}">{img(i,t,b,k>1)}</button><figcaption>{t}</figcaption></figure>' for k, (i, t) in enumerate(a['g']))
     extra = f'<section class="plana"><div class="in"><h2>{a["w"][1]}</h2><button type="button" class="ver" aria-label="Ampliar">{img(a["w"][0],a["w"][1],b)}</button></div></section>' if a.get('w') else ''
     if a.get('m'): extra = '<section class="plana"><div class="in"><h2>Carteles hechos con la app</h2><div class="rej">' + ''.join(f'<button type="button" class="ver" aria-label="Ampliar cartel">{img(i,"Cartel de oferta de ejemplo",b)}</button>' for i in a['m']) + '</div></div></section>'
-    return f'''<article style="{var(a)}"><section class="cab"><div class="{"corta" if len(a["g"]) < 4 else ""}"><div class="in"><a class="volver" href="../index.html">Todas las apps</a><p class="nom">{a["n"]}, {a["q"][0].lower()+a["q"][1:]}</p><h1>{a["h"]}</h1><p class="baj">{a["d"]}</p>
-<p class="acc"><a class="btn" href="{pedir(a)}">{WS}Pedir demostración</a><button type="button" class="lnk" data-compartir="{SITIO}apps/{a["id"]}.html" data-titulo="{a["n"]}">Compartir esta ficha</button></p></div>
-<div class="tira" tabindex="0" role="region" aria-label="Pantallas de {a["n"]}">{fig}</div></div></section>
+    return f'''<article style="{var(a)}"><section class="cab" style="view-transition-name:v-{a["id"]}"><div class="{"corta" if len(a["g"]) < 4 else ""}"><div class="in"><a class="volver" href="../index.html">Todas las apps</a><p class="nom">{a["n"]}, {a["q"][0].lower()+a["q"][1:]}</p><h1>{a["h"]}</h1><p class="baj">{a["d"]}</p>
+<p class="acc"><a class="btn" href="#mensaje">{WS}Pedir demostración</a><button type="button" class="lnk" data-compartir="{SITIO}apps/{a["id"]}.html" data-titulo="{a["n"]}">Compartir esta ficha</button></p></div>
+{'<p class="flechas"><button type="button" data-mueve="-1" aria-label="Pantalla anterior"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><button type="button" data-mueve="1" aria-label="Pantalla siguiente"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button></p>' if len(a["g"]) > 3 else ''}<div class="tira" tabindex="0" role="region" aria-label="Pantallas de {a["n"]}">{fig}</div></div></section>
 {extra}<section class="datos"><div class="in"><dl>{"".join(f"<div><dt>{x}</dt><dd>{y}</dd></div>" for x, y in a["k"])}</dl></div></section></article>
-{cierre(a=a)}<a class="sig" style="{var(s)}" href="{s["id"]}.html"><span>Siguiente: <b>{s["n"]}</b></span><span>{s["q"]}</span></a>'''
+{mensaje('¿Quieres verla con tus productos?', a)}<a class="sig" style="{var(s)}" href="{s["id"]}.html"><span>Siguiente: <b>{s["n"]}</b></span><span>{s["q"]}</span></a>'''
 
 d = 'Seis herramientas para vender en ruta, recibir pedidos, atender la caja, controlar mercadería, hacer carteles y dar soporte de redes. Mira sus pantallas y pide una demostración.'
 inicio = f'''<section class="hero"><div class="in"><h1>Apps para vender, cobrar y recibir mercadería</h1><p>Las hago en Punta Arenas, desde el trabajo en terreno. Toca una para verla por dentro.</p></div>
-<nav class="libro" aria-label="Apps">{"".join(map(lomo, APPS))}</nav></section>{"".join(map(capitulo, APPS))}{cierre("¿Te sirve alguna para tu negocio?")}'''
+<nav class="libro" aria-label="Apps">{"".join(map(lomo, APPS))}</nav></section>{"".join(map(capitulo, APPS))}{mensaje("¿Te sirve alguna para tu negocio?")}'''
 (R/'index.html').write_text(pagina('Avaldivia: apps para ventas y comercio', d, 'og-inicio.jpg', SITIO, 'Vitrina o portafolio de seis apps para negocios chilenos: venta en ruta, catálogo con pedidos, punto de venta, recepción de cajas, carteles de oferta y soporte de redes. Se recorre como un libro de lomos de color, con pantallas de cada app y contacto para pedir demostración.', inicio, 'apps/', 'index.html'), encoding='utf8')
 for a in APPS:
     (R/'apps'/f'{a["id"]}.html').write_text(pagina(f'{a["n"]}: {a["q"][0].lower()+a["q"][1:]}', a['d'], f'og-{a["id"]}.jpg', f'{SITIO}apps/{a["id"]}.html', f'Ficha de {a["n"]}. {a["d"]} Muestra pantallas, qué incluye y qué se necesita, con contacto para pedir demostración.', ficha(a), '', '../index.html'), encoding='utf8')
