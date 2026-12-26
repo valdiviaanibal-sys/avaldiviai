@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="es-CL">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Avaldivia · Apps para venta en ruta y comercio</title>
+<meta name="description" content="Rumbo para la venta en ruta, catálogo de productos con pedido por WhatsApp y RUTA360 POS para la caja del local. Hechas en Punta Arenas.">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#0B4A39">
+<link rel="icon" href="../img/rumbo-icono.png">
+<style>
+:root{
+  --verde:#0B4A39; --verde-2:#0F6B52; --verde-3:#E7F3EE; --naranja:#F25C05; --naranja-2:#FFE9DC;
+  --tinta:#0E1A16; --gris:#5A6B65; --linea:#DCE6E2; --fondo:#F6F8F7; --blanco:#fff;
+  --r:22px; --sombra:0 1px 2px rgba(14,26,22,.06),0 18px 40px -24px rgba(14,26,22,.35);
+  --sans:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+}
+*{box-sizing:border-box;margin:0}
+html{scroll-behavior:smooth}
+body{font-family:var(--sans);color:var(--tinta);background:var(--fondo);line-height:1.55;-webkit-font-smoothing:antialiased;overflow-x:clip}
+a{color:inherit}
+img{display:block;max-width:100%}
+.wrap{width:min(1120px,100% - 40px);margin-inline:auto}
+.skip{position:absolute;left:-999px}.skip:focus{left:12px;top:12px;background:#fff;padding:8px 12px;border-radius:8px;z-index:9}
+
+/* barra */
+.top{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--verde) 94%,transparent);backdrop-filter:blur(10px);color:#fff}
+.top .wrap{display:flex;align-items:center;gap:14px;height:64px}
+.marca{display:flex;align-items:center;gap:10px;text-decoration:none;font-weight:800;letter-spacing:-.01em;font-size:1.12rem}
+.marca img{width:34px;height:34px;border-radius:10px}
+.top nav{margin-left:auto;display:flex;gap:4px}
+.top nav a{text-decoration:none;font-weight:600;font-size:.95rem;padding:8px 12px;border-radius:999px;opacity:.9}
+.top nav a:hover,.top nav a:focus-visible{background:rgba(255,255,255,.12);opacity:1}
+@media (max-width:640px){.top nav a:not(.cta-mini){display:none}}
+.cta-mini{background:var(--naranja);opacity:1!important}
+
+/* portada */
+.hero{background:radial-gradient(900px 500px at 85% 10%,#14805F 0%,transparent 60%),linear-gradient(160deg,var(--verde) 0%,#08372B 100%);color:#fff;overflow:hidden;position:relative}
+.hero::after{content:"";position:absolute;right:-180px;top:-120px;width:620px;height:620px;border-radius:50%;border:1px solid rgba(255,255,255,.08);box-shadow:0 0 0 70px rgba(255,255,255,.025),0 0 0 150px rgba(255,255,255,.02)}
+.hero .wrap{display:grid;grid-template-columns:1.05fr .95fr;gap:40px;align-items:center;padding:72px 0 0;position:relative;z-index:1}
+.eyebrow{display:inline-flex;align-items:center;gap:8px;font-size:.82rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#BFE6D6}
+.eyebrow::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--naranja);box-shadow:0 0 0 4px rgba(242,92,5,.25)}
+.hero h1{font-size:clamp(2.1rem,5.2vw,3.6rem);line-height:1.05;letter-spacing:-.03em;margin:16px 0 18px;font-weight:850;text-wrap:balance}
+.hero h1 em{font-style:normal;color:#FFB48A}
+.hero p.lead{font-size:clamp(1.02rem,1.6vw,1.18rem);color:#D6EDE4;max-width:34em}
+.acciones{display:flex;flex-wrap:wrap;gap:12px;margin:28px 0 56px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:50px;padding:0 22px;border-radius:999px;font-weight:700;text-decoration:none;border:0;cursor:pointer;font-size:1rem;transition:transform .15s,box-shadow .15s,background .15s}
+.btn:active{transform:scale(.97)}
+.btn-n{background:var(--naranja);color:#fff;box-shadow:0 10px 24px -10px rgba(242,92,5,.8)}
+.btn-n:hover{background:#DC5104}
+.btn-b{background:rgba(255,255,255,.1);color:#fff;box-shadow:inset 0 0 0 1px rgba(255,255,255,.25)}
+.btn-b:hover{background:rgba(255,255,255,.18)}
+.btn-v{background:var(--verde-2);color:#fff}
+.btn-v:hover{background:var(--verde)}
+.btn-l{background:var(--blanco);color:var(--tinta);box-shadow:inset 0 0 0 1px var(--linea)}
+.btn-l:hover{box-shadow:inset 0 0 0 1px var(--gris)}
+.btn svg{width:20px;height:20px;flex:none}
+.cifras{display:flex;gap:28px;flex-wrap:wrap;padding:0 0 56px;color:#BFE6D6;font-size:.9rem}
+.cifras b{display:block;color:#fff;font-size:1.5rem;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+
+/* teléfonos */
+.telefonos{position:relative;height:100%;min-height:560px;align-self:stretch}
+.tel{position:absolute;width:220px;border-radius:38px;background:#0A0F0D;padding:9px;box-shadow:0 40px 80px -30px rgba(0,0,0,.6),inset 0 0 0 1.5px #2C3A35}
+.tel img{border-radius:30px;width:100%;aspect-ratio:390/844;object-fit:cover;object-position:top}
+.tel.a{left:8%;top:110px;transform:rotate(-6deg);z-index:2}
+.tel.b{right:6%;top:50px;transform:rotate(5deg)}
+@media (max-width:900px){.hero .wrap{grid-template-columns:1fr;padding-top:44px;gap:0}.acciones{margin-bottom:32px}.cifras{padding-bottom:28px}.telefonos{height:330px;min-height:0;overflow:hidden;margin:0 -20px}.telefonos .tel{width:200px}.tel.b{left:calc(50% + 10px);right:auto;top:60px;bottom:auto;transform:rotate(6deg)}.tel.a{left:calc(50% - 190px);top:24px;bottom:auto;transform:rotate(-5deg)}}
+
+/* secciones */
+section{padding:88px 0}
+.hero{padding:0}
+.titulo{max-width:640px;margin-bottom:40px}
+.titulo span{font-weight:800;color:var(--verde-2);font-size:.82rem;letter-spacing:.08em;text-transform:uppercase}
+.titulo h2{font-size:clamp(1.7rem,3.4vw,2.5rem);letter-spacing:-.025em;line-height:1.12;margin:10px 0 12px;text-wrap:balance}
+.titulo p{color:var(--gris);font-size:1.06rem}
+
+.apps{display:grid;gap:24px}
+.app{display:grid;grid-template-columns:1.1fr .9fr;background:var(--blanco);border-radius:28px;box-shadow:var(--sombra);overflow:hidden;border:1px solid var(--linea)}
+.app .txt{padding:40px 40px 36px;display:flex;flex-direction:column}
+.app .cab{display:flex;align-items:center;gap:14px;margin-bottom:18px}
+.app .cab img,.app .cab .ic{width:56px;height:56px;border-radius:16px;flex:none}
+.app .cab .ic{display:grid;place-items:center;background:var(--h,var(--verde-3));color:var(--hc,var(--verde-2))}
+.app .cab .ic svg{width:30px;height:30px}
+.app h3{font-size:1.6rem;letter-spacing:-.02em;line-height:1.15}
+.etq{display:inline-block;font-size:.78rem;font-weight:700;padding:4px 10px;border-radius:999px;background:var(--verde-3);color:var(--verde-2);margin-top:4px}
+.etq.n{background:var(--naranja-2);color:#A93D00}
+.etq.g{background:#EEF1F0;color:var(--gris)}
+.app p.desc{color:var(--gris);font-size:1.03rem;margin-bottom:18px}
+.lista{list-style:none;padding:0;display:grid;gap:10px;margin-bottom:26px}
+.lista li{display:grid;grid-template-columns:22px 1fr;gap:10px;align-items:start}
+.lista li::before{content:"";width:22px;height:22px;border-radius:50%;margin-top:1px;background:var(--verde-3) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230F6B52' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 12.5 4 4 8-9'/%3E%3C/svg%3E") center/13px no-repeat}
+.app .btns{display:flex;flex-wrap:wrap;gap:10px;margin-top:auto}
+.app .vis{background:linear-gradient(160deg,var(--v1,#E7F3EE),var(--v2,#CFE6DC));position:relative;min-height:340px;display:flex;align-items:flex-end;justify-content:center;overflow:hidden}
+.app .vis .tel{position:absolute;width:210px;left:50%;top:40px;bottom:auto;transform:translateX(-50%) rotate(3deg)}
+.nota{font-size:.88rem;color:var(--gris);margin-top:14px}
+.nota b{color:var(--tinta)}
+@media (max-width:860px){.app{grid-template-columns:1fr}.app .vis{min-height:260px;order:-1}.app .vis .tel{width:180px;top:28px}.app .txt{padding:28px 24px}}
+
+/* POS visual */
+.pos-vis{--v1:#FFF1E7;--v2:#FFD9C2}
+.pantalla{width:min(380px,88%);aspect-ratio:16/10.5;margin-bottom:34px;border-radius:16px;background:#fff;box-shadow:0 30px 60px -24px rgba(120,40,0,.45),inset 0 0 0 1px #F3D3BF;display:grid;grid-template-columns:1fr 38%;overflow:hidden;font-size:10px}
+.pantalla .g{padding:10px;display:grid;grid-template-columns:repeat(3,1fr);gap:7px;align-content:start;background:#FBF7F4}
+.pantalla .g i{display:block;border-radius:8px;aspect-ratio:1;background:var(--c);position:relative}
+.pantalla .g i::after{content:"";position:absolute;left:6px;right:6px;bottom:6px;height:5px;border-radius:3px;background:rgba(255,255,255,.75)}
+.pantalla .c{border-left:1px solid #F1E3DA;padding:10px;display:flex;flex-direction:column;gap:6px}
+.pantalla .c s{display:block;height:7px;border-radius:4px;background:#EFE7E1;text-decoration:none}
+.pantalla .c s:nth-child(2n){width:70%}
+.pantalla .c b{margin-top:auto;display:block;height:26px;border-radius:8px;background:var(--naranja)}
+.pantalla .c em{display:block;height:12px;width:55%;border-radius:4px;background:#2B1A10;margin-top:4px}
+
+/* Gestor visual */
+.gc-vis{--v1:#EEF1F0;--v2:#DCE3E0}
+.candado{width:150px;height:150px;border-radius:40px;background:#fff;display:grid;place-items:center;margin:auto;box-shadow:var(--sombra)}
+.candado svg{width:72px;height:72px;color:var(--verde-2)}
+
+/* cómo */
+.pasos{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;counter-reset:p}
+.paso{background:var(--blanco);border:1px solid var(--linea);border-radius:var(--r);padding:26px}
+.paso::before{counter-increment:p;content:counter(p);display:grid;place-items:center;width:38px;height:38px;border-radius:12px;background:var(--verde);color:#fff;font-weight:800;margin-bottom:14px}
+.paso h3{font-size:1.12rem;margin-bottom:6px}
+.paso p{color:var(--gris)}
+@media (max-width:760px){.pasos{grid-template-columns:1fr}}
+
+/* contacto */
+.contacto{background:var(--verde);color:#fff;border-radius:32px;padding:56px 48px;display:grid;grid-template-columns:1.3fr auto;gap:28px;align-items:center;position:relative;overflow:hidden}
+.contacto::after{content:"";position:absolute;right:-90px;bottom:-140px;width:360px;height:360px;border-radius:50%;background:radial-gradient(circle,rgba(242,92,5,.35),transparent 65%)}
+.contacto h2{font-size:clamp(1.6rem,3vw,2.2rem);letter-spacing:-.02em;line-height:1.15;margin-bottom:10px}
+.contacto p{color:#D6EDE4}
+.contacto .btn{position:relative;z-index:1}
+@media (max-width:760px){.contacto{grid-template-columns:1fr;padding:40px 26px}}
+footer{padding:36px 0 48px;color:var(--gris);font-size:.9rem}
+footer .wrap{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between}
+:focus-visible{outline:3px solid var(--naranja);outline-offset:3px}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.btn{transition:none}}
+</style>
+</head>
+<body>
+<a class="skip" href="#apps">Saltar a las apps</a>
+<header class="top">
+  <div class="wrap">
+    <a class="marca" href="#"><img src="../img/rumbo-icono.png" alt="" width="34" height="34">Avaldivia</a>
+    <nav aria-label="Secciones">
+      <a href="#apps">Apps</a>
+      <a href="#como">Cómo empezar</a>
+      <a class="cta-mini" href="#contacto">Contacto</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+<section class="hero" aria-labelledby="h1">
+  <div class="wrap">
+    <div>
+      <span class="eyebrow">Hecho en Punta Arenas</span>
+      <h1 id="h1">Tu ruta y tu local, <em>bajo control</em> desde el teléfono.</h1>
+      <p class="lead">Apps creadas por un vendedor en ruta para el trabajo de todos los días: tomar pedidos sin señal, cuadrar la caja, compartir el catálogo con un QR y cobrar en el local.</p>
+      <div class="acciones">
+        <a class="btn btn-n" href="#apps">Ver las apps</a>
+        <a class="btn btn-b" href="https://rumbo.avaldiviai.cl/catalogo/">Ver el catálogo</a>
+      </div>
+      <div class="cifras" aria-label="En números">
+        <div><b>129</b>productos en el catálogo</div>
+        <div><b>Sin señal</b>funciona offline</div>
+        <div><b>3</b>apps listas para usar</div>
+      </div>
+    </div>
+    <div class="telefonos" aria-hidden="true">
+      <div class="tel b"><img src="../img/rumbo-mas.jpg" alt="" width="390" height="844" loading="eager"></div>
+      <div class="tel a"><img src="../img/rumbo-inicio.jpg" alt="" width="390" height="844" loading="eager"></div>
+    </div>
+  </div>
+</section>
+
+<section id="apps" aria-labelledby="h-apps">
+  <div class="wrap">
+    <div class="titulo">
+      <span>Las apps</span>
+      <h2 id="h-apps">Una herramienta para cada parte del negocio</h2>
+      <p>Se abren desde el navegador o se instalan como app. Tus datos quedan en tu teléfono o computador, con respaldo cuando lo eliges.</p>
+    </div>
+
+    <div class="apps">
+      <article class="app" aria-labelledby="a-rumbo">
+        <div class="txt">
+          <div class="cab"><img src="../img/rumbo-icono.png" alt="" width="56" height="56"><div><h3 id="a-rumbo">Rumbo</h3><span class="etq">Venta en ruta · venta y cobranza</span></div></div>
+          <p class="desc">La app del vendedor en terreno. Del check list del lunes al cierre de caja, todo en el bolsillo.</p>
+          <ul class="lista">
+            <li>Pedidos y factura térmica por Bluetooth, aunque no haya señal.</li>
+            <li>Clientes por día de visita, efectividad y bono de gestión al día.</li>
+            <li>Caja, cobranza, traspasos y abastecimiento a la central.</li>
+            <li>Vencimientos con aviso para pedir ofertas, flota y kilometraje.</li>
+          </ul>
+          <div class="btns">
+            <a class="btn btn-v" href="https://rumbo.avaldiviai.cl/">Abrir Rumbo</a>
+          </div>
+          <p class="nota">En Android: ábrela en Chrome y toca <b>Instalar app</b>.</p>
+        </div>
+        <div class="vis" aria-hidden="true"><div class="tel"><img src="../img/rumbo-inicio.jpg" alt="" width="390" height="844" loading="lazy"></div></div>
+      </article>
+
+      <article class="app" aria-labelledby="a-cat">
+        <div class="txt">
+          <div class="cab"><span class="ic" style="--h:#E5EDFF;--hc:#1E54E6"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6.6C10 5 7 4.4 3.4 4.9v13.6c3.6-.5 6.6.1 8.6 1.7 2-1.6 5-2.2 8.6-1.7V4.9C17 4.4 14 5 12 6.6z"/><path d="M12 6.6v13.6"/><path d="M15.6 5.1v4.6l1.4-1 1.4 1V4.9z" fill="#F25C05" stroke="none"/></svg></span><div><h3 id="a-cat">Catálogo de productos</h3><span class="etq n">Para tus clientes</span></div></div>
+          <p class="desc">Tus productos, precios y ofertas en una página. El cliente arma el pedido y te lo envía por WhatsApp.</p>
+          <ul class="lista">
+            <li>Un QR fijo: lo imprimes una vez y sirve siempre.</li>
+            <li>Precio por caja o por unidad, ofertas y productos sin stock marcados.</li>
+            <li>Se actualiza desde Rumbo con un toque.</li>
+          </ul>
+          <div class="btns">
+            <a class="btn btn-v" href="https://rumbo.avaldiviai.cl/catalogo/">Ver el catálogo</a>
+          </div>
+        </div>
+        <div class="vis" style="--v1:#E9EFFF;--v2:#C9D7FF" aria-hidden="true"><div class="tel"><img src="../img/catalogo.jpg" alt="" width="390" height="844" loading="lazy"></div></div>
+      </article>
+
+      <article class="app" aria-labelledby="a-pos">
+        <div class="txt">
+          <div class="cab"><img src="../img/ruta360-icono.png" alt="" width="56" height="56"><div><h3 id="a-pos">RUTA360 POS</h3><span class="etq n">Caja para locales · Windows · 1.9.0</span></div></div>
+          <p class="desc">Caja registradora para el local que funciona en cualquier PC con Windows, sin servidor y sin internet.</p>
+          <ul class="lista">
+            <li>Productos con foto, pantalla táctil y cobro en efectivo, tarjeta o transferencia.</li>
+            <li>Hasta varias cajas en red en el mismo local, con permisos por cajero.</li>
+            <li>Stock, compras a proveedores, panel de ventas y cierre con correo al dueño.</li>
+          </ul>
+          <div class="btns">
+            <a class="btn btn-n" id="pos-descarga" href="https://github.com/valdiviaanibal-sys/avaldiviai/releases/latest/download/RUTA360-POS-1.9.0-Windows.zip">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M4.5 19.5h15"/></svg>Descargar para Windows</a>
+            <a class="btn btn-l" href="../pos-guia.html">Guía de uso</a>
+          </div>
+          <p class="nota">Descarga un <b>.zip</b>: descomprímelo y abre <b>RUTA360 Enterprise.exe</b>. Windows puede mostrar «Windows protegió su PC»: toca <b>Más información → Ejecutar de todas formas</b>.</p>
+        </div>
+        <div class="vis pos-vis" aria-hidden="true" style="align-items:center">
+          <div class="pantalla"><div class="g"><i style="--c:#F25C05"></i><i style="--c:#0F6B52"></i><i style="--c:#1E54E6"></i><i style="--c:#E0A100"></i><i style="--c:#8B5CF6"></i><i style="--c:#D93F5C"></i><i style="--c:#14A37F"></i><i style="--c:#F28C3A"></i><i style="--c:#3D7BF0"></i></div><div class="c"><s></s><s></s><s></s><s></s><em></em><b></b></div></div>
+        </div>
+      </article>
+
+      <article class="app" aria-labelledby="a-gc">
+        <div class="txt">
+          <div class="cab"><span class="ic" style="--h:#EEF1F0;--hc:#5A6B65"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4.4" y="10.4" width="15.2" height="10.6" rx="2.6"/><path d="M8 10.4V7.6a4 4 0 0 1 8 0v2.8"/><circle cx="12" cy="15.6" r="1.6" fill="#F25C05" stroke="none"/></svg></span><div><h3 id="a-gc">Gestor C89</h3><span class="etq g">Acceso privado</span></div></div>
+          <p class="desc">Herramienta interna de gestión de ruta: guías de despacho, stock por ruta, cobranza y dashboard de ventas.</p>
+          <ul class="lista">
+            <li>Solo para usuarios autorizados de la ruta.</li>
+            <li>Se entra con usuario y clave.</li>
+          </ul>
+          <div class="btns"><a class="btn btn-l" href="https://valdiviaanibal-sys.github.io/Gestor89/gestorc89.html" rel="nofollow">Entrar</a></div>
+        </div>
+        <div class="vis gc-vis" aria-hidden="true" style="align-items:center"><div class="candado"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="4.4" y="10.4" width="15.2" height="10.6" rx="2.6"/><path d="M8 10.4V7.6a4 4 0 0 1 8 0v2.8"/><circle cx="12" cy="15.6" r="1.6" fill="#F25C05" stroke="none"/></svg></div></div>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section id="como" aria-labelledby="h-como" style="padding-top:0">
+  <div class="wrap">
+    <div class="titulo"><span>Cómo empezar</span><h2 id="h-como">En tres pasos, sin instalar nada raro</h2></div>
+    <div class="pasos">
+      <div class="paso"><h3>Elige la app</h3><p>Rumbo para la ruta, el catálogo para tus clientes y el POS para la caja del local.</p></div>
+      <div class="paso"><h3>Carga tus datos</h3><p>Productos, precios y clientes desde Excel. Hay datos de ejemplo para probar antes.</p></div>
+      <div class="paso"><h3>Trabaja tranquilo</h3><p>Funciona sin señal y guarda todo en el equipo, con respaldo en la nube si lo activas.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="contacto" aria-labelledby="h-contacto" style="padding-top:0">
+  <div class="wrap">
+    <div class="contacto">
+      <div><h2 id="h-contacto">¿Quieres usarlas en tu ruta o en tu local?</h2><p>Escríbeme y te ayudo a dejarlas listas con tus productos y clientes.</p></div>
+      <a class="btn btn-n" href="https://wa.me/56958749043?text=Hola%2C%20vi%20las%20apps%20en%20avaldiviai.cl">
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.2a9.8 9.8 0 0 0-8.4 14.8L2.3 21.8l4.9-1.3A9.8 9.8 0 1 0 12 2.2zm0 17.8a8 8 0 0 1-4.1-1.1l-.3-.2-2.9.8.8-2.8-.2-.3A8 8 0 1 1 12 20zm4.4-6c-.2-.1-1.4-.7-1.7-.8-.2-.1-.4-.1-.5.1l-.8.9c-.1.2-.3.2-.5.1a6.6 6.6 0 0 1-3.3-2.9c-.2-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.5-.4h-.5a.9.9 0 0 0-.6.3 2.7 2.7 0 0 0-.8 2c0 1.2.9 2.3 1 2.5.1.1 1.7 2.6 4.1 3.7 1.5.6 2.1.7 2.9.6.5-.1 1.4-.6 1.6-1.1.2-.6.2-1 .1-1.1l-.4-.4z"/></svg>Escribir por WhatsApp</a>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer><div class="wrap"><span>© 2026 Avaldivia · Punta Arenas, Chile</span><span>avaldiviai.cl</span></div></footer>
+</body>
+</html>
