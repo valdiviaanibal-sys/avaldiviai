@@ -31,9 +31,19 @@
   enviar.addEventListener('click', e => { if (!$('#f-nom').value.trim()) { e.preventDefault(); $('#err').textContent = 'Escribe tu nombre para saber quién eres.'; $('#f-nom').focus(); } });
   addEventListener('pageshow', escribir);
 
+  /* ---------- videos ---------- */
+  $$('.vid').forEach(v => { const m = v.querySelector('video'); m.controls = false; v.querySelector('.play').onclick = () => m.play().catch(() => { }); m.addEventListener('play', () => { v.classList.add('on'); m.controls = true; $$('video').forEach(o => { if (o !== m) o.pause(); }); }); m.addEventListener('ended', () => { v.classList.remove('on'); m.controls = false; m.load(); }); });
+  const hitos = $$('[data-seg]'), pelicula = $('.accion video');
+  if (pelicula) {
+    pelicula.addEventListener('timeupdate', () => { let k = -1; hitos.forEach((b, i) => { if (pelicula.currentTime + .05 >= b.dataset.seg) k = i; }); hitos.forEach((b, i) => b.classList.toggle('on', i === k && !pelicula.paused)); });
+    hitos.forEach(b => { b.onclick = () => { const ir = () => { pelicula.currentTime = +b.dataset.seg; }; if (pelicula.readyState) ir(); else pelicula.addEventListener('loadedmetadata', ir, { once: true }); pelicula.play().catch(() => { }); if (innerWidth < 860) $('.accion .vid').scrollIntoView({ block: 'center' }); }; });
+  }
+  const cine = $('#cine');
+  if (cine) { const m = cine.querySelector('video'); $('#abreVideo').onclick = () => { cine.showModal(); m.currentTime = 0; m.play().catch(() => { }); }; cine.addEventListener('click', e => { if (e.target === cine || e.target.closest('.cerrar')) cine.close(); }); cine.addEventListener('close', () => m.pause()); }
+
   /* ---------- botón flotante ---------- */
   const fl = $('.flota'), ve = new Set(), io = new IntersectionObserver(l => { l.forEach(x => ve[x.isIntersecting ? 'add' : 'delete'](x.target)); fl.classList.toggle('no', ve.size > 0); });
-  [$('.top'), $('.hero') || $('.cab .acc'), $('.prueba'), $('#mensaje')].forEach(x => x && io.observe(x));
+  [$('.top'), $('.hero') || $('.cab .acc'), $('.prueba'), $('.accion'), $('#mensaje')].forEach(x => x && io.observe(x));
 
   /* ---------- marcadores del libro ---------- */
   const caps = $$('.cap'), mar = $('.marcas');

@@ -9,3 +9,4 @@
 - Contacto: WhatsApp +56 9 7566 2920. El formulario solo arma el mensaje; no guarda datos.
 - Marca Avaldivia: letra A de tres tapas de libro (verde, naranjo, amarillo): `apps/img/marca.svg`. Verde WhatsApp solo en botones que abren el mensaje.
 - Muestras interactivas por ficha en `apps/pruebas.js`: independientes de las apps reales, sin conexión a datos.
+- Videos en `apps/video/` (1080x1920, música propia sintetizada). Fuentes en `_vitrina/video/`: `f2.py`/`f3.py` graban las apps con datos ficticios, `guion.py` define textos y tiempos, `filmar.py` filma, `sonido.py` crea la música. `videos.json` guarda los tiempos de cada parte.

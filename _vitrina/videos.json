@@ -1,0 +1,168 @@
+{
+ "rumbo": {
+  "dur": 23,
+  "c": [
+   [
+    2.2,
+    "Parte el día sabiendo a quién visitar"
+   ],
+   [
+    4.5,
+    "Elige al cliente y mira lo que debe"
+   ],
+   [
+    6.2,
+    "Agrega productos con un toque"
+   ],
+   [
+    9.6,
+    "Revisa que todo vaya en el camión"
+   ],
+   [
+    11.9,
+    "Cobra como te paguen"
+   ],
+   [
+    14.5,
+    "Venta guardada, con señal o sin ella"
+   ],
+   [
+    16.5,
+    "Y la meta del día avanza sola"
+   ]
+  ]
+ },
+ "catalogo": {
+  "dur": 20,
+  "c": [
+   [
+    2.2,
+    "Tu cliente abre el catálogo con un enlace o un QR"
+   ],
+   [
+    4.6,
+    "Elige y el total se suma solo"
+   ],
+   [
+    9.5,
+    "Revisa su pedido antes de enviarlo"
+   ],
+   [
+    11.7,
+    "Pone sus datos una sola vez"
+   ],
+   [
+    13.2,
+    "Y te llega escrito por WhatsApp"
+   ]
+  ]
+ },
+ "pos": {
+  "dur": 22,
+  "c": [
+   [
+    2.2,
+    "Toca los productos o pasa el lector"
+   ],
+   [
+    6.9,
+    "El total siempre a la vista"
+   ],
+   [
+    8.5,
+    "Cobra y mira el vuelto al instante"
+   ],
+   [
+    13.0,
+    "Revisa cómo van las ventas"
+   ],
+   [
+    15.4,
+    "Y qué comprar antes de que falte"
+   ]
+  ]
+ },
+ "agroscan": {
+  "dur": 21,
+  "c": [
+   [
+    2.2,
+    "Escanea la etiqueta de cada caja"
+   ],
+   [
+    4.5,
+    "Toma el peso exacto"
+   ],
+   [
+    6.8,
+    "Suma los kilos contra la factura"
+   ],
+   [
+    8.9,
+    "Si una caja se repite, te avisa"
+   ],
+   [
+    11.3,
+    "Sigue hasta la última caja"
+   ],
+   [
+    13.0,
+    "Y cuadra con la factura"
+   ],
+   [
+    15.8,
+    "Exporta todo a Excel"
+   ]
+  ]
+ },
+ "carteleria": {
+  "dur": 21,
+  "c": [
+   [
+    2.2,
+    "Carteles de oferta listos en minutos"
+   ],
+   [
+    4.4,
+    "Escribe el producto"
+   ],
+   [
+    7.4,
+    "Pon el precio"
+   ],
+   [
+    9.8,
+    "Elige entre 20 campañas"
+   ],
+   [
+    14.7,
+    "Y queda listo para imprimir"
+   ]
+  ]
+ },
+ "redes": {
+  "dur": 20,
+  "c": [
+   [
+    2.2,
+    "Un cliente llama: internet lento"
+   ],
+   [
+    4.6,
+    "La guía te dice qué preguntar"
+   ],
+   [
+    8.5,
+    "Marca en color lo que hay que revisar"
+   ],
+   [
+    11.5,
+    "Explica el riesgo y cómo corregirlo"
+   ],
+   [
+    14.3,
+    "Y arma el informe en PDF"
+   ]
+  ]
+ }
+}
