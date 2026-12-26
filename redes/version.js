@@ -1,7 +1,7 @@
 'use strict';
 /* Al publicar: cambiar VERSION aquí, en version.json y en sw.js (los tres iguales). */
-const VERSION = '2.0', VFECHA = '26-12-2026';
-const CAMBIOS = ['WhatsApp seguro del cliente en las costumbres del negocio.', 'Exposición del dominio: SPF, DMARC y DNSSEC con un toque.', 'Logo propio en la app y en el informe.', 'Avisos por tipo de equipo, no solo por marca.', 'Revisión profunda de vulnerabilidades, opcional.', 'Auditoría de seguridad: puntaje, pasos e informe completo.', 'La versión se ve arriba en todas las pantallas.', 'La app se actualiza sola al entrar.', 'Clave olvidada, con sitios oficiales y frases fáciles de recordar.', 'Plan de mejora y envío del informe por WhatsApp o correo.'];
+const VERSION = '2.1', VFECHA = '26-12-2026';
+const CAMBIOS = ['Diseño renovado: barra con vidrio esmerilado, tarjetas con profundidad y transiciones suaves.', 'WhatsApp seguro del cliente en las costumbres del negocio.', 'Exposición del dominio: SPF, DMARC y DNSSEC con un toque.', 'Logo propio en la app y en el informe.', 'Avisos por tipo de equipo, no solo por marca.', 'Revisión profunda de vulnerabilidades, opcional.', 'Auditoría de seguridad: puntaje, pasos e informe completo.', 'La versión se ve arriba en todas las pantallas.', 'La app se actualiza sola al entrar.', 'Clave olvidada, con sitios oficiales y frases fáciles de recordar.', 'Plan de mejora y envío del informe por WhatsApp o correo.'];
 let NUEVAV = false, REG = null;
 const esPWA = () => 'serviceWorker' in navigator && !!document.querySelector('link[rel=manifest]');
 // Sin sesión abierta ni nada escrito, se recarga sola. Si estás trabajando, espera tu toque.

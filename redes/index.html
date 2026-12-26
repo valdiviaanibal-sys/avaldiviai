@@ -89,6 +89,26 @@ input[type=range]{padding:0;border:0;accent-color:var(--azul)}
 <button id="nueva" data-a="recargaV" hidden>Hay una versión nueva. Tocar para actualizar</button>
 <main id="m"><p>Abriendo tus datos…</p></main>
 <nav aria-label="Principal"><div id="nav"></div></nav>
+<style id="glass">
+/* Liquid glass, versión de terreno: vidrio solo donde no resta legibilidad */
+header{background:linear-gradient(140deg,#0e5bc8,#0a3f92);box-shadow:0 2px 14px rgba(5,20,45,.18)}
+nav{background:light-dark(rgba(255,255,255,.72),rgba(12,22,40,.72));-webkit-backdrop-filter:blur(18px) saturate(150%);backdrop-filter:blur(18px) saturate(150%);border-top:1px solid light-dark(rgba(12,26,48,.08),rgba(255,255,255,.10));border-radius:20px 20px 0 0;box-shadow:0 -6px 26px rgba(5,20,45,.12)}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){nav{background:var(--bg)}}
+nav>div{padding:4px 6px 0}
+nav a{border-radius:14px;margin:4px 3px;transition:background .22s ease,color .22s ease}
+nav a[aria-current]{color:var(--link);background:color-mix(in srgb,var(--azul) 14%,transparent);box-shadow:inset 0 3px var(--nar)}
+@media(hover:hover){nav a:hover{background:color-mix(in srgb,var(--azul) 8%,transparent)}}
+.nota{border:1px solid light-dark(rgba(12,26,48,.08),rgba(255,255,255,.08));box-shadow:0 2px 12px rgba(5,20,45,.05)}
+.audbtn{box-shadow:0 3px 14px rgba(11,79,179,.12)}
+.sint button{box-shadow:0 5px 16px rgba(11,79,179,.22)}
+.b.p{box-shadow:0 5px 16px rgba(255,122,26,.28)}
+.score{background:light-dark(rgba(255,255,255,.55),rgba(255,255,255,.04));border:1px solid light-dark(rgba(12,26,48,.08),rgba(255,255,255,.08));border-radius:16px;padding:14px;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+#aviso{-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);box-shadow:0 10px 34px rgba(5,20,45,.34);background:light-dark(rgba(12,26,48,.92),rgba(20,36,64,.92))}
+#m>*{animation:subir .24s ease both}
+@keyframes subir{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.marca svg{filter:drop-shadow(0 6px 16px rgba(11,79,179,.3))}
+@media(prefers-reduced-motion:reduce){#m>*{animation:none}}
+</style>
 <div id="aviso" role="status" aria-live="polite"></div>
 <input type="file" id="archivo" hidden>
 <script src="logo.js"></script>
