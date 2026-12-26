@@ -2,8 +2,8 @@
 /* Revisión con un botón. La app le habla al ayudante instalado en Termux, dentro del mismo celular. */
 const AYU = 'http://127.0.0.1:8765', LINEA = 'curl -fsSL https://avaldiviai.cl/redes/instalar.sh | bash';
 let AUTO = null, volverA = null; // AUTO: revisión en marcha { tid, id, fase, pct }
-async function ayu(ruta, post) {
-  const c = new AbortController(), t = setTimeout(() => c.abort(), post ? 8000 : 5000);
+async function ayu(ruta, post, ms) {
+  const c = new AbortController(), t = setTimeout(() => c.abort(), ms || (post ? 8000 : 5000));
   try {
     const r = await fetch(AYU + ruta, { method: post ? 'POST' : 'GET', headers: post ? { 'X-Maletin': '1' } : {}, signal: c.signal, cache: 'no-store' }), j = await r.json();
     if (!r.ok && r.status !== 409) throw new Error(j.error); return { ...j, cod: r.status };

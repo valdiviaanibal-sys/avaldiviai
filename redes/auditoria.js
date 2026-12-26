@@ -226,9 +226,11 @@ Object.assign(AA, {
     const h = await hola(); if (!DEK) return;
     if (!h || h.negado) { conectar(ruta); if (h?.negado) setTimeout(negado, 100); return; }
     b.disabled = true; b.textContent = 'Buscando redes…';
-    let r; try { r = await ayu('/perimetro'); } catch (e) { r = null; }
+    let r; try { r = await ayu('/perimetro', 0, 25000); } catch (e) { r = null; }
     if (!DEK) return;
-    if (!r || r.error || r.cod >= 400) { b.disabled = false; b.textContent = 'Ver redes del perímetro'; return aviso(r?.error || 'No se pudo leer el WiFi. Enciende la ubicación y abre Termux.'); }
+    b.disabled = false; b.textContent = 'Ver redes del perímetro';
+    if (!r || r.cod >= 400) return aviso('El ayudante no respondió. Suele ser una versión vieja: en Termux pega otra vez la línea de instalación y vuelve a intentar.');
+    if (r.error) return aviso(r.error);
     const t = actual(); t.perimetro = { f: Date.now(), ssid: r.ssid, bssid: r.bssid, redes: r.redes || [] }; await guardar('trabajos', t);
     if (ruta === 't-' + t.id) { pintar(1); aviso(`${(r.redes || []).length} redes detectadas.`); }
   }
