@@ -458,13 +458,14 @@ const Motor = (() => {
     c.fillStyle = lineal(c, 0, y, 0, y + h, [0, 'rgba(255,255,255,.30)'], [.5, 'rgba(255,255,255,.04)'], [1, 'rgba(0,0,0,.12)']); redondo(c, x, y, w, h, r); c.fill();
     c.strokeStyle = rgba(tinta, .55); c.lineWidth = .9; redondo(c, x + 2, y + 2, w - 4, h - 4, Math.max(2, r - 2)); c.stroke();
   }
-  function bloquePrecio(c, tema, p, x, y, w, h, o) {
+  /* tope: altura máxima de los números. Con solo = true mide sin dibujar. */
+  function bloquePrecio(c, tema, p, x, y, w, h, o, tope = 999, solo = false) {
     const T = TEMAS[tema], K = alto(c, F.precio), pr = leerPrecio(p.precio), ah = ahorro(p);
     const um = o.ppum === 'no' ? {} : ppum(p), legal = o.ppum !== 'chico';
     if (ah) {                                             // precio normal tachado
-      const s = 'Normal ' + ah.normal + (pr.cant ? ' c/u' : ''), t = 15, sw = ancho(c, s, F.chica, t), sx = x + (w - sw) / 2;
+      if (!solo) { const s = 'Normal ' + ah.normal + (pr.cant ? ' c/u' : ''), t = 15, sw = ancho(c, s, F.chica, t), sx = x + (w - sw) / 2;
       plano(c, o, s, sx, y + 12, F.chica, t, T.normal);
-      const q = ancho(c, 'Normal ', F.chica, t); (o.trazos ? o.trazos : (o.trazos = [])).push([sx + q - 1, y + 7.4, sw - q + 2, 1.5, T.precio.cara[1] === T.normal ? '#FFFFFF' : tema === 'OFERTA' ? '#D90429' : T.normal]);
+      const q = ancho(c, 'Normal ', F.chica, t); (o.trazos ? o.trazos : (o.trazos = [])).push([sx + q - 1, y + 7.4, sw - q + 2, 1.5, T.precio.cara[1] === T.normal ? '#FFFFFF' : tema === 'OFERTA' ? '#D90429' : T.normal]); }
       y += 17; h -= 17;
     }
     let capUM = 0, tUM = 0;
@@ -478,7 +479,7 @@ const Motor = (() => {
     const e = T.precio; let cp, yP = y + 3;
     c.save();
     if (pr.libre !== undefined) {
-      const r = ajustar(c, pr.libre || ' ', F.precio, w - 14, hP, 200, 2, 1.12); cp = r.t * K;
+      const r = ajustar(c, pr.libre || ' ', F.precio, w - 14, hP, Math.min(200, tope / K), 2, 1.12); cp = r.t * K; if (solo) { c.restore(); return cp; }
       const total = cp + (r.l.length - 1) * r.t * 1.12;
       letras3D(c, r.l.map((s, i) => ({ s, t: r.t, x: x + (w - ancho(c, s, F.precio, r.t)) / 2, y: yP + (hP - total) / 2 + cp + i * r.t * 1.12 })), cp, e);
     } else {
@@ -486,7 +487,7 @@ const Motor = (() => {
       const uM = ancho(c, pr.monto, F.precio, 1) / K, uS = ancho(c, '$', F.precio, .52) / K, uC = pr.cant ? .98 : 0;
       const post = pr.despues ? ancho(c, pr.despues, F.precio, .26) / K + .06 : 0;
       const unidad = uC + (uC ? .13 : 0) + uS + .05 + uM + post + .14;
-      cp = Math.min(hP, w / unidad);
+      cp = Math.min(hP, w / unidad, tope); if (solo) { c.restore(); return cp; }
       let q = x + (w - (unidad - .14) * cp) / 2; const b = yP + (hP + cp) / 2;
       if (T.giro) { c.translate(x + w / 2, b - cp / 2); c.rotate(T.giro * Math.PI / 180); c.translate(-x - w / 2, -b + cp / 2); }
       if (pr.antes) { const t = 15 / K; c.save(); fuente(c, F.precio, t); const aw = c.measureText(pr.antes).width; c.fillStyle = T.cant[0]; poli(c, [[q - 7, b - cp - 24], [q + aw + 12, b - cp - 24], [q + aw + 7, b - cp - 3], [q - 7, b - cp - 3]]); sombra(c, 'rgba(0,0,0,.3)', 4, 0, 2); c.fill(); sinSombra(c); c.fillStyle = T.cant[1]; c.textAlign = 'left'; c.fillText(pr.antes, q + 1, b - cp - 6.5); c.restore(); }
@@ -537,15 +538,15 @@ const Motor = (() => {
     const M = 18, pie = 24, legal = vigencia(p), cod = p.codigo ? 'Cód. ' + p.codigo : '';
     let g, sello, logo, col, medidas;
     /* v va de 0 a 1: cuánto espacio le ceden la foto y el precio al nombre. */
-    const reparto = v => {
+    const reparto = (v, u = 0) => {      // u: de 0 a 1, cuánto espacio toma el precio cuando se agranda a mano
       if (!vertical) {
-        const L = W * .435;
+        const L = W * .435, baja = 7 * Math.max(v > .4 ? 1 : 0, u);      // al ensancharse, el nombre baja para no tocar la etiqueta
         sello = [M - 2, 12, L - M + 4, 96];
-        const X0 = L + 14, A0 = W - M - X0, q = p.qr ? 54 : 0, X = X0 - W * .1 * v, A = W - M - X, mas = 50 * v;
+        const X0 = L + 14, A0 = W - M - X0, q = p.qr ? 54 : 0, X = X0 - W * Math.max(.1 * v, .17 * u), A = W - M - X, mas = 50 * v - (14 + 30 * v) * u;
         g = { px: M + (X - 14 - M) / 2, pw: X - 14 - M, base: H - pie - 36, ph: H - pie - 36 - 112, baja: 13 };
-        logo = [X0, 10, A0 - (q ? q + 10 : 0), 92]; col = { x: X, w: A, nombre: [108, 60 + mas], pildora: 174 + mas, precio: [203 + mas, H - pie - 9 - 203 - mas], qr: [W - M - q, 14, q] };
+        logo = [X0, 10, A0 - (q ? q + 10 : 0), 92]; col = { x: X, w: A, nombre: [108 + baja, 60 + mas - baja], pildora: 174 + mas, precio: [203 + mas, H - pie - 9 - 203 - mas], qr: [W - M - q, 14, q] };
       } else {
-        const corto = H / W < 1.45, alt = Math.min(H * .165, 100), bajo = corto ? H * .345 : 176, y0 = H - pie - bajo;
+        const corto = H / W < 1.45, alt = Math.min(H * .165, 100), bajo = (corto ? H * .345 : 176) * (1 + .3 * u), y0 = H - pie - bajo;
         sello = [M - 4, 12, W * .56, alt]; logo = [W * .6, 10, W * .4 - M, alt];
         if (corto) {
           const m = W * (.56 - .13 * v), a = y0 - 14 - (alt + 22);
@@ -567,9 +568,18 @@ const Motor = (() => {
     const auto = vertical ? [0, .2, .4, .6] : [0, .2, .35];
     let el = busca(32, 38, auto, [F.nombre]);
     if (el.n.t < 26) { const b = busca(28, 28, auto, [F.chica]); if (b.n.t > el.n.t * 1.1) el = b; }
+    const autoT = el.n.t, autoV = el.v;
     if (pct < 1) { const t = el.n.t * pct; el = busca(t, t, [0, el.v], [el.f]); }
     else if (pct > 1) { const t = el.n.t * pct; el = busca(t * .99, t, [el.v, .6, .8, 1].filter((v, i) => !i || v > el.v), [F.nombre, F.chica]); }
-    reparto(el.v); fn = el.f; const nom = el.n;
+    reparto(el.v); fn = el.f; let nom = el.n;
+    /* Precio: el tamaño elegido se mide contra el automático. Si no cabe, le pide espacio a la foto y al nombre. */
+    const pctP = Math.max(50, Math.min(200, +p.numeros || 100)) / 100, mideP = max => bloquePrecio(c, tema, p, col.x, col.precio[0], col.w, col.precio[1], o, max, true);
+    let topeP = 999, logroP = 1;
+    if (pctP !== 1) {
+      reparto(autoV); const antes = mideP(999); reparto(el.v); const ya = mideP(999); topeP = antes * pctP;      // siempre contra el tamaño automático, aunque la letra esté agrandada
+      if (pctP > 1) { let mejor = [Math.min(ya, topeP), 0]; for (const u of [0, .2, .4, .6, .8, 1]) { reparto(el.v, u); const t = mideP(topeP); if (t > mejor[0] * 1.01) mejor = [t, u]; if (t >= topeP * .99) break; } reparto(el.v, mejor[1]); logroP = mejor[0] / antes;
+        const cabeN = f => ajustar(c, NOM, f, col.nw || col.w, col.nombre[1], el.n.t, col.nx ? 5 : vertical ? 4 : 3); nom = cabeN(fn); if (nom.t < el.n.t * .9 && fn !== F.chica) { const b = cabeN(F.chica); if (b.t > nom.t * 1.1) { nom = b; fn = F.chica; } } }
+    }
     const base0 = g.base; g.base += 14; g.ph += 14; g.py = g.base - g.ph * .5;          // sin tarima, el producto baja hasta el suelo
     const nx = col.nx || col.x, nw = col.nw || col.w;
     fondo(c, W, H, { px: dx + g.px * z, py: dy + g.py * z, base: dy + g.base * z, pw: g.pw * z, ph: g.ph * z, movido: +p.alto > 0 }, T, o.vec, [dx + nx * z, dy + col.nombre[0] * z, nw * z, (H - pie - col.nombre[0]) * z]);
@@ -579,7 +589,7 @@ const Motor = (() => {
     c.textBaseline = 'alphabetic'; const st = (p.sello || T.sello).toUpperCase().trim() || T.sello; (FORMAS[T.forma] || FORMAS.chapa)(c, sello[2], sello[3], st, T); c.restore();
     logotipo(c, tema, o.logo, ...logo, o);
     const chico = col.nx || !vertical;
-    insigniaAhorro(c, tema, p, chico ? g.px + g.pw / 2 - 24 : W - M - 40, chico ? g.base - g.ph + 24 : base0 - 20, chico ? 32 : 40);
+    const cede = chico && pctP > 1; insigniaAhorro(c, tema, p, chico ? g.px + g.pw / 2 - (cede ? 30 : 24) : W - M - 40, chico ? g.base - g.ph + 24 : base0 - 20, cede ? 27 : chico ? 32 : 40);
     // nombre
     const kn = alto(c, fn), tot = kn * nom.t + (nom.l.length - 1) * nom.t * 1.04;
     nom.l.forEach((s, i) => plano(c, o, s, nx + nw / 2, col.nombre[0] + (col.nombre[1] - tot) / 2 + kn * nom.t + i * nom.t * 1.04, fn, nom.t, T.texto, 'center'));
@@ -589,7 +599,7 @@ const Motor = (() => {
       c.save(); etiqueta(c, nx + (nw - aw) / 2, col.pildora, aw, 23, 11.5, T.pildora); c.restore();
       plano(c, o, s, nx + nw / 2, col.pildora + 11.5 + t * alto(c, F.chica) / 2, F.chica, t, T.pildora[1], 'center');
     }
-    medidas = bloquePrecio(c, tema, p, col.x, col.precio[0], col.w, col.precio[1], o);
+    medidas = bloquePrecio(c, tema, p, col.x, col.precio[0], col.w, col.precio[1], o, topeP);
     if (p.qr) codigoQR(c, o, p.qr, ...col.qr);
     // pie: vigencia, stock y código
     c.fillStyle = T.pie[0]; c.fillRect(-dx / z, H - pie, W / z, pie + dy / z + 1); c.fillStyle = 'rgba(255,255,255,.35)'; c.fillRect(-dx / z, H - pie, W / z, .9);
@@ -599,7 +609,7 @@ const Motor = (() => {
     if (!o.textos) (o.trazos || []).forEach(r => { c.fillStyle = r[4]; c.fillRect(r[0], r[1], r[2] + .04, r[3] + .04); });
     c.restore();
     if (mar && o.textos) { o.textos.forEach(t => { t.x = dx + t.x * z; t.y = dy + t.y * z; t.t *= z; }); (o.trazos || []).forEach(r => { r[0] = dx + r[0] * z; r[1] = dy + r[1] * z; r[2] *= z; r[3] *= z; }); }
-    return { ...medidas, nombre: nom.t, escala: z };
+    return { ...medidas, nombre: nom.t, escala: z, llenoN: pct > 1 && el.n.t < autoT * pct * .97, llenoP: pctP > 1 && logroP < pctP * .97 };
   }
 
   const FORMATOS = {

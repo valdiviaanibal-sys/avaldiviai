@@ -2,7 +2,7 @@
 {
 const $ = id => document.getElementById(id), hoy = () => { const d = new Date(); return new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10); };
 const nuevoId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
-const CAMPOS = ['codigo', 'producto', 'formato', 'precio', 'normal', 'estilo', 'sello', 'desde', 'hasta', 'stock', 'medida', 'qr', 'unidades', 'zoom', 'alto', 'letra', 'foto', 'foto2', 'orden', 'sinqr', 'web', 'lista'];
+const CAMPOS = ['codigo', 'producto', 'formato', 'precio', 'normal', 'estilo', 'sello', 'desde', 'hasta', 'stock', 'medida', 'qr', 'unidades', 'zoom', 'alto', 'letra', 'numeros', 'foto', 'foto2', 'orden', 'sinqr', 'web', 'lista'];
 const DEMO = ['OFERTA', 'MAYORISTA', 'FUTURO', 'LIQUIDACION', 'FRESCO', 'FIESTAS'].map((estilo, i) => ({ id: 'demo' + i, demo: true, orden: i, codigo: 'SANREMO', producto: 'Salsa San Remo', formato: '200 g', precio: '2 X $ 850', estilo, foto: { url: 'img/sanremo.jpg' } })).concat([['ASADO', 'Longaniza de campo', '1 kg', '$ 5.990'], ['LIMPIEZA', 'Detergente líquido', '3 L', '$ 6.990'], ['ESCOLAR', 'Cuaderno universitario', '100 hojas', '3 X $ 2.500']].map(([estilo, producto, formato, precio], i) => ({ id: 'demo' + (i + 6), demo: true, orden: i + 6, producto, formato, precio, estilo })));
 const E = { items: [], actual: null, vista: 'Lista', formato: 'media', ppum: 'chico', sel: new Map(), logo: null, fuentes: null, db: null, assets: null, bajar: null, claude: null, vec: {}, ajustes: {}, perfil: null };
 const N = window.NUBE || null, puede = q => !N || !!E.perfil && (E.perfil.admin || q === 'ver' || !!E.perfil['p_' + q]);
@@ -96,7 +96,7 @@ function revisar(p) {
 async function pintar(cv, p, formato = 'media', ancho = 560) {
   const z = Motor.lienzo(formato), ficha = cv._t = {}, fotos = await fotosDe(p); if (cv._t !== ficha) return;
   cv.width = Math.round(ancho); cv.height = Math.round(ancho * z.H / z.W);
-  Motor.dibujar(cv.getContext('2d'), conQR(p), { W: z.W, H: z.H, s: cv.width / z.W, logo: E.logo, fotos, ppum: E.ppum, vec: E.vec });
+  return Motor.dibujar(cv.getContext('2d'), conQR(p), { W: z.W, H: z.H, s: cv.width / z.W, logo: E.logo, fotos, ppum: E.ppum, vec: E.vec });
 }
 const ojo = new IntersectionObserver(es => es.forEach(e => { const c = e.target; if (e.isIntersecting) { if (!c._listo && c._p) { c._listo = true; pintar(c, c._p); } } else if (c._listo) { c._listo = false; c._t = null; c.width = c.height = 1; } }), { rootMargin: '500px' });
 const nodos = new Map();
@@ -188,18 +188,23 @@ let relojT; function avisar(t, accion, fn) { const c = $('tostada'); c.textConte
 $('temas').innerHTML = Object.entries(Motor.TEMAS).map(([k, t]) => `<button data-t="${k}"><i style="background:linear-gradient(115deg,${t.muestra[0]} 58%,${t.muestra[1]} 58%)"></i>${t.nombre}</button>`).join('');
 const TXT = ['producto', 'formato', 'precio', 'normal', 'codigo', 'desde', 'hasta', 'stock', 'sello', 'medida', 'qr'];
 let cuadro = 0;
-function refrescar() { cancelAnimationFrame(cuadro); cuadro = requestAnimationFrame(() => { const p = actual(); if (!p) return; const g = $('grande'), f = Motor.FORMATOS[E.formato] ? E.formato : 'media', z = Motor.lienzo(f), alto = Math.min(innerHeight * .42, 460), w = Math.min($('vEditar').clientWidth - 32, alto * z.W / z.H); g.style.width = w + 'px'; pintar(g, p, f, w * Math.min(2, devicePixelRatio || 1)); revision(p); pintarLista(); }); }
+function refrescar() { cancelAnimationFrame(cuadro); cuadro = requestAnimationFrame(() => { const p = actual(); if (!p) return; const g = $('grande'), f = Motor.FORMATOS[E.formato] ? E.formato : 'media', z = Motor.lienzo(f), alto = Math.min(innerHeight * .42, 460), w = Math.min($('vEditar').clientWidth - 32, alto * z.W / z.H); g.style.width = w + 'px'; pintar(g, p, f, w * Math.min(2, devicePixelRatio || 1)).then(r => { if (r && actual() === p) { lleno = { N: r.llenoN, P: r.llenoP }; ajustes(p); } }); revision(p); pintarLista(); }); }
 function revision(p) { botonProducto(p); $('resCamp').textContent = Motor.TEMAS[p.estilo]?.nombre || ''; const v = revisar(p), um = Motor.ppum(p); $('avisos').replaceChildren(...[...v, ...(um.texto ? ['Precio por medida calculado: ' + um.texto.toLowerCase()] : []), ...(v.length ? [] : ['Listo para imprimir'])].map(t => { const l = document.createElement('li'); l.textContent = t; return l; })); }
 function llenar() {
   const p = actual(); if (!p) return ir('Lista');
-  for (const c of TXT) if (document.activeElement !== $('f-' + c)) $('f-' + c).value = p[c] ?? ''; $('f-zoom').value = p.zoom || 100; $('f-alto').value = p.alto || 0; $('f-letra').value = p.letra || 100; ajustes(p); $('f-sello').placeholder = Motor.TEMAS[p.estilo]?.sello || '';
+  for (const c of TXT) if (document.activeElement !== $('f-' + c)) $('f-' + c).value = p[c] ?? ''; $('f-zoom').value = p.zoom || 100; $('f-alto').value = p.alto || 0; $('f-letra').value = p.letra || 100; $('f-numeros').value = p.numeros || 100; ajustes(p); $('f-sello').placeholder = Motor.TEMAS[p.estilo]?.sello || '';
   $('elegirProd').hidden = !E.cat.length; $('f-sinqr').value = p.sinqr || ''; $('f-web').value = p.web || ''; controles(p); refrescar();
 }
+/* Lo que el último dibujo informó: si el nombre o el precio ya llegaron a lo más grande que cabe. */
+let lleno = {}; const pctTxt = (n, tope) => n === 100 ? 'Automático' : n + ' %' + (tope ? ', es lo máximo que cabe' : '');
 function ajustes(p) {
   const a = +p.alto || 0; $('altoTxt').textContent = a ? `${a > 0 ? 'Arriba' : 'Abajo'} ${Math.abs(a)} %` : 'Normal'; $('zoomTxt').textContent = `${p.zoom || 100} %`;
-  const le = +p.letra || 100; $('letraTxt').textContent = le === 100 ? 'Automático' : le + ' %'; $('letraCero').style.visibility = le === 100 ? 'hidden' : ''; $('letraMenos').disabled = le <= 60; $('letraMas').disabled = le >= 200;
+  const le = +p.letra || 100; $('letraTxt').textContent = pctTxt(le, lleno.N); $('letraCero').style.visibility = le === 100 ? 'hidden' : ''; $('letraMenos').disabled = le <= 60; $('letraMas').disabled = le >= 200 || lleno.N;
+  const nu = +p.numeros || 100; $('numTxt').textContent = pctTxt(nu, lleno.P); $('numCero').style.visibility = nu === 100 ? 'hidden' : ''; $('numMenos').disabled = nu <= 50; $('numMas').disabled = nu >= 200 || lleno.P;
   $('altoCero').style.visibility = a ? '' : 'hidden'; $('altoBaja').disabled = a <= -100; $('altoSube').disabled = a >= 100;
 }
+const ponNum = v => { const r = $('f-numeros'); r.value = v; r.dispatchEvent(new Event('input', { bubbles: true })); };
+$('numMas').onclick = () => ponNum(+$('f-numeros').value + 10); $('numMenos').onclick = () => ponNum(+$('f-numeros').value - 10); $('numCero').onclick = () => { ponNum(100); $('f-numeros').focus({ preventScroll: true }); };
 const ponLetra = v => { const r = $('f-letra'); r.value = v; r.dispatchEvent(new Event('input', { bubbles: true })); };
 $('letraMas').onclick = () => ponLetra(+$('f-letra').value + 10); $('letraMenos').onclick = () => ponLetra(+$('f-letra').value - 10); $('letraCero').onclick = () => { ponLetra(100); $('f-letra').focus({ preventScroll: true }); };
 { const mover = v => { const r = $('f-alto'); r.value = v; r.dispatchEvent(new Event('input', { bubbles: true })); }; $('altoSube').onclick = () => mover(+$('f-alto').value + 10); $('altoBaja').onclick = () => mover(+$('f-alto').value - 10); $('altoCero').onclick = () => { mover(0); $('f-alto').focus({ preventScroll: true }); }; }
@@ -220,7 +225,7 @@ function dibujos(p) {
   const g = Vectores.grupos(), c = $('dibCat'); if (!c.options.length) Object.keys(g).forEach(k => c.append(new Option(k, k))); c.value = g[Vectores.de(p).categoria] ? Vectores.de(p).categoria : 'Más dibujos';
   const ver = () => { $('dibLista').replaceChildren(...[...g[c.value]].map(n => { const b = document.createElement('button'), i = new Image(); i.alt = n.replace(/-/g, ' '); Vectores.imagen(n).then(v => i.src = v.src); b.append(i); b.onclick = () => { $('dibujos').hidden = true; cambiar(q => { q.foto = { v: n }; delete q.foto2; }); }; return b; })); }; c.onchange = ver; ver();
 }
-$('ficha').addEventListener('input', e => { const p = actual(), c = e.target.id?.slice(2); if (!p || !e.target.id.startsWith('f-')) return; if (c === 'zoom') p.zoom = +e.target.value; else if (c === 'letra') p.letra = +e.target.value === 100 ? '' : +e.target.value; else if (c === 'alto') p.alto = +e.target.value || ''; else p[c] = c === 'stock' ? e.target.value.replace(/\D/g, '') : e.target.value; const eraDemo = p.demo; guardar(p); if (eraDemo) E.actual = p.id; ajustes(p); refrescar(); });
+$('ficha').addEventListener('input', e => { const p = actual(), c = e.target.id?.slice(2); if (!p || !e.target.id.startsWith('f-')) return; if (c === 'zoom') p.zoom = +e.target.value; else if (c === 'numeros') p.numeros = +e.target.value === 100 ? '' : +e.target.value; else if (c === 'letra') p.letra = +e.target.value === 100 ? '' : +e.target.value; else if (c === 'alto') p.alto = +e.target.value || ''; else p[c] = c === 'stock' ? e.target.value.replace(/\D/g, '') : e.target.value; const eraDemo = p.demo; guardar(p); if (eraDemo) E.actual = p.id; ajustes(p); refrescar(); });
 $('f-precio').onblur = $('f-normal').onblur = e => { const v = e.target.value.trim(); if (/^\d[\d.]*$/.test(v)) { e.target.value = '$ ' + (+v.replace(/\./g, '')).toLocaleString('es-CL', { useGrouping: 'always' }); e.target.dispatchEvent(new Event('input', { bubbles: true })); } };
 const cambiar = fn => { const p = actual(); if (!p) return; fn(p); guardar(p); E.actual = p.id; llenar(); };
 /* Todos los diseños, dibujados con el cartel que se está editando. */
@@ -712,8 +717,8 @@ $('a-ok').onclick = async () => { const modo = $('a-modo').value; let valor = $(
 // ------------------------------------------------------------------ 2.8: visor con zoom
 /* Muestra el trabajo terminado en pantalla completa. Al acercar se vuelve a dibujar, así la letra se ve nítida. */
 const Lupa = (() => {
-  const d = $('lupa'), z = $('lupaZona'), cv = $('lupaCv'); let k = 1, base = 0, o = null, reloj, dedos = null, ult = 0;
-  const pinta = () => { clearTimeout(reloj); reloj = setTimeout(() => d.open && o.pinta(cv, Math.round(Math.min(2600, base * k * Math.min(3, devicePixelRatio || 1)))), 120); };
+  const d = $('lupa'), z = $('lupaZona'), cv = $('lupaCv'); let k = 1, base = 0, o = null, reloj, dedos = null, ult = 0, tapa = {};
+  const pinta = () => { clearTimeout(reloj); reloj = setTimeout(() => d.open && o.pinta(cv, Math.round(Math.min(2600, base * k * Math.min(3, devicePixelRatio || 1))))?.then?.(r => { if (r && o.letra) { tapa = { N: r.llenoN, P: r.llenoP }; letra(); } }), 120); };
   const mide = () => { base = Math.min(z.clientWidth - 24, (z.clientHeight - 24) * o.razon); cv.style.width = base * k + 'px'; cv.style.height = base * k / o.razon + 'px'; $('lupaPct').textContent = Math.round(k * 100) + ' %'; $('lupaMenos').disabled = k <= 1; $('lupaMas').disabled = k >= 6; };
   const a = (n, x, y) => { n = Math.max(1, Math.min(6, n)); const r = z.getBoundingClientRect(), b = cv.getBoundingClientRect(); x ??= r.left + r.width / 2; y ??= r.top + r.height / 2; const u = (x - b.left) / b.width, w = (y - b.top) / b.height; k = n; mide(); const q = cv.getBoundingClientRect(); z.scrollLeft += q.left + u * q.width - x; z.scrollTop += q.top + w * q.height - y; pinta(); };
   const dos = t => [Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY), (t[0].clientX + t[1].clientX) / 2, (t[0].clientY + t[1].clientY) / 2];
@@ -724,9 +729,11 @@ const Lupa = (() => {
   z.addEventListener('wheel', e => { if (e.ctrlKey) { e.preventDefault(); a(k * (e.deltaY < 0 ? 1.15 : .87), e.clientX, e.clientY); } }, { passive: false });
   $('lupaMas').onclick = () => a(k * 1.4); $('lupaMenos').onclick = () => a(k / 1.4 < 1.05 ? 1 : k / 1.4); $('lupaPct').onclick = () => a(1); $('lupaNo').onclick = () => d.close();
   d.addEventListener('close', () => { clearTimeout(reloj); cv._t = null; cv.width = cv.height = 1; }); addEventListener('resize', () => { if (d.open) { mide(); pinta(); } });
-  const letra = () => { const p = actual(), v = +p?.letra || 100; $('lupaLetraTxt').textContent = v === 100 ? 'Automática' : v + ' %'; $('lupaA').disabled = v <= 60; $('lupaB').disabled = v >= 200; };
+  const letra = () => { const p = actual(), v = +p?.letra || 100; $('lupaLetraTxt').textContent = v === 100 ? 'Automático' : v + ' %' + (tapa.N ? ', máximo' : ''); $('lupaA').disabled = v <= 60; $('lupaB').disabled = v >= 200 || tapa.N;
+    const u = +p?.numeros || 100; $('lupaNumTxt').textContent = u === 100 ? 'Automático' : u + ' %' + (tapa.P ? ', máximo' : ''); $('lupaC').disabled = u <= 50; $('lupaD').disabled = u >= 200 || tapa.P; };
+  const mueveN = n => { ponNum((+actual().numeros || 100) + n); letra(); pinta(); }; $('lupaC').onclick = () => mueveN(-10); $('lupaD').onclick = () => mueveN(10);
   const mueve = n => { ponLetra((+actual().letra || 100) + n); letra(); pinta(); }; $('lupaA').onclick = () => mueve(-10); $('lupaB').onclick = () => mueve(10);
-  return op => { o = op; k = 1; $('lupaTit').textContent = o.titulo; $('lupaLetra').hidden = !o.letra; if (o.letra) letra(); if (!d.open) d.showModal(); mide(); z.scrollTo(0, 0); pinta(); };
+  return op => { o = op; k = 1; $('lupaTit').textContent = o.titulo; $('lupaLetra').hidden = $('lupaNum').hidden = !o.letra; tapa = {}; if (o.letra) letra(); if (!d.open) d.showModal(); mide(); z.scrollTo(0, 0); pinta(); };
 })();
 const verGrande = () => { const f = Motor.FORMATOS[E.formato] ? E.formato : 'media', l = Motor.lienzo(f); if (actual()) Lupa({ titulo: actual().producto || 'Cartel', razon: l.W / l.H, letra: puede('carteles'), pinta: (c, w) => pintar(c, actual(), f, w) }); };
 $('grande').onclick = $('ampliar').onclick = verGrande;
@@ -863,7 +870,7 @@ async function nube() {
   const cat = await fotoLocal('catalogo'); if (cat?.l) { E.cat = cat.l; E.catV = cat.v; E.catDesde = cat.desde || ''; E.catLocal = !!cat.pend; E.catPend = new Set(cat.pendientes || (N && !cat.desde ? cat.l.map(clave) : [])); E.catFuera = new Set(cat.fuera || []); }
   try { await Vectores.cargar(); contar(); for (const n of new Set(Object.values(Motor.TEMAS).flatMap(t => t.v || []))) E.vec[n] = await Vectores.imagen(n); } catch { }
   nube(); fetch('nombres.json').then(r => r.ok ? r.json() : null).then(j => { NOM = j; if (E.vista === 'Agregar') verCatalogo(); else avisoNombres(); }).catch(() => { });
-  try { [E.fuentes, E.logo] = await Promise.all([Motor.fuentes(), deUrl('img/logo.png?v=2.8.0')]); const b = await fotoLocal('logo'); if (b) { E.logo = await deBlob(b); $('marca').src = E.logo.src; } E.version++; } catch (e) { estado('Faltó cargar parte de la app. Vuelve a abrirla.'); }
+  try { [E.fuentes, E.logo] = await Promise.all([Motor.fuentes(), deUrl('img/logo.png?v=2.9.0')]); const b = await fotoLocal('logo'); if (b) { E.logo = await deBlob(b); $('marca').src = E.logo.src; } E.version++; } catch (e) { estado('Faltó cargar parte de la app. Vuelve a abrirla.'); }
   const h = location.hash.slice(1); $('cuenta-b').hidden = false; if (E.perfil) { const c = $('cuenta-t'); c.textContent = E.perfil.nombre.trim().split(/\s+/).slice(0, 2).map(x => x[0].toUpperCase()).join(''); c.hidden = false; $('cuenta-b').querySelector('svg').style.display = 'none'; $('cuenta-b').setAttribute('aria-label', `Cuenta de ${E.perfil.nombre} y administración`); } ir(h === 'imprimir' ? 'Imprimir' : h === 'agregar' ? 'Agregar' : 'Lista'); window.APP = E;
 })();
 }
