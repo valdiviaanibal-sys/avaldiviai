@@ -144,3 +144,54 @@ Object.assign(AA, {
     else { b.disabled = false; b.textContent = 'Desbloquear'; aviso('Clave de administrador incorrecta.'); }
   }
 });
+
+/* ---------- Autoprueba: verifica el motor de detección sobre un caso conocido ---------- */
+let PRUEBA = null;
+async function autoprueba() {
+  await cargaFuerza();
+  const X = '<?xml version="1.0"?><nmaprun start="1"><host><status state="up"/><address addr="10.0.0.1" addrtype="ipv4"/><address addr="AA:BB:CC:DD:EE:01" addrtype="mac" vendor="Routerboard.com"/><ports><port protocol="tcp" portid="23"><state state="open"/><service name="telnet"/></port></ports></host><host><status state="up"/><address addr="10.0.0.2" addrtype="ipv4"/><ports><port protocol="tcp" portid="445"><state state="open"/><service name="microsoft-ds"/></port></ports></host></nmaprun>';
+  const V = '<?xml version="1.0"?><nmaprun start="1"><host><status state="up"/><address addr="10.0.0.2" addrtype="ipv4"/><ports><port portid="445"><script id="smb-vuln-ms17-010" output="VULNERABLE"/></port></ports></host></nmaprun>';
+  const t = { escaneos: [{ id: 'p', f: Date.now(), hosts: leerNmap(X).hosts, vulnxml: V }], diag: { wifi: { seg: 'wep', wps: true } }, claves: [], pract: { resp: 'no' }, expo: { dom: 'prueba.cl', f: Date.now(), spf: { ok: false }, dmarc: { ok: false, pol: '' }, mx: [], dnssec: false } };
+  const txt = plan(t).h.concat(plan(t).s).join(' | ');
+  return [
+    ['Detecta puertos inseguros (Telnet)', hallazgos(t).some(x => x.n === 23)],
+    ['Detecta vulnerabilidad crítica (EternalBlue)', /EternalBlue/i.test(txt)],
+    ['Detecta equipo con clave de fábrica', avisosEquipos(t).length > 0],
+    ['Detecta WiFi inseguro (WEP/WPS)', /WEP|WPS/i.test(txt)],
+    ['Detecta dominio sin SPF/DMARC', /SPF|DMARC/i.test(txt)],
+    ['Detecta falta de respaldo', /respaldo/i.test(txt)],
+    ['Rechaza una clave muy débil', juzgar('123456', []).niv === 3],
+    ['Aprueba una clave fuerte', juzgar('Gato-azul-corre-7431-globos', []).niv === 0]
+  ];
+}
+const pruebaHtml = () => { if (!PRUEBA) return ''; const bien = PRUEBA.filter(x => x[1]).length; return `<div class="nota"><b class="${bien === PRUEBA.length ? 'ver0' : 'ver3'}">${bien} de ${PRUEBA.length} detecciones correctas</b>${PRUEBA.map(x => `<p class="ch">${x[1] ? '<span class="ver0">✓</span>' : '<span class="ver3">✗</span>'} ${esc(x[0])}</p>`).join('')}<p class="mut ch">Prueba el motor en este equipo con un caso conocido. No toca ninguna red.</p></div>`; };
+
+/* ---------- Comparación antes/después: cambios desde la revisión anterior ---------- */
+function baselineDe(t) {
+  const sc = [...(t.escaneos || [])].sort((a, b) => a.f - b.f);
+  if (sc.length >= 2) return sc[sc.length - 2];
+  if (t.cli) { const o = [...D.trabajos.values()].filter(x => x.id !== t.id && x.cli === t.cli && x.escaneos?.length && x.f < t.f).sort((a, b) => b.f - a.f)[0]; if (o) return [...o.escaneos].sort((a, b) => a.f - b.f).at(-1); }
+  return null;
+}
+function comparar(act, base) {
+  const setIp = s => new Set(s.hosts.map(h => h.ip)), pmap = s => { const m = new Map(); s.hosts.forEach(h => m.set(h.ip, new Set((h.ptos || []).map(p => p.n)))); return m; };
+  const A = setIp(act), B = setIp(base), ma = pmap(act), mb = pmap(base), pn = [], pc = [];
+  A.forEach(ip => { if (!B.has(ip)) return; const a = ma.get(ip), b = mb.get(ip); a.forEach(p => { if (!b.has(p)) pn.push(ip + ':' + p); }); b.forEach(p => { if (!a.has(p)) pc.push(ip + ':' + p); }); });
+  return { nuevos: [...A].filter(x => !B.has(x)), idos: [...B].filter(x => !A.has(x)), pn, pc };
+}
+function cambiosDe(t) {
+  const sc = [...(t.escaneos || [])].sort((a, b) => a.f - b.f), base = baselineDe(t); if (!sc.length || !base) return null;
+  return { f: base.f, ...comparar(sc.at(-1), base) };
+}
+function panelCambios(t) {
+  const c = cambiosDe(t); if (!c) return '';
+  const fila = (cl, et, l) => l.length ? `<p class="${cl}"><b>${et}:</b> ${l.map(esc).join(', ')}</p>` : '';
+  const hay = c.nuevos.length || c.idos.length || c.pn.length || c.pc.length;
+  return `<div class="nota"><b>Cambios desde la revisión del ${fecha(c.f)}</b>
+  ${fila('ver3', 'Equipos nuevos (revisar)', c.nuevos)}${fila('ver3', 'Puertos nuevos abiertos (revisar)', c.pn)}
+  ${fila('ver0', 'Puertos que se cerraron', c.pc)}${fila('mut', 'Equipos que ya no están', c.idos)}
+  ${hay ? '<p class="mut ch">Un equipo o puerto nuevo que el cliente no reconozca puede ser una intrusión.</p>' : '<p class="ver0">Sin cambios respecto a la vez anterior.</p>'}</div>`;
+}
+Object.assign(AA, {
+  async autoprueba(b) { b.disabled = true; b.textContent = 'Probando…'; try { PRUEBA = await autoprueba(); } catch (e) { aviso('No se pudo correr la prueba.'); } if (DEK) pintar(1); }
+});

@@ -118,7 +118,7 @@ let ultimo = Date.now(); const activo = () => ultimo = Date.now();
 for (const x of ['pointerdown', 'keydown', 'input']) addEventListener(x, () => { if (!vencido()) activo(); }, true);
 const vencido = () => DEK && Date.now() - ultimo > D.conf.bloqueo * 6e4;
 async function bloquear() {
-  if (!DEK) return; await vaciar(); await cola; DEK = null; D.clientes.clear(); D.trabajos.clear(); Object.assign(D.conf, structuredClone(CONF0)); AUTO = null; olvidaHue(); ULT = NUEVA = PDFL = null; ctx = null; adminUnlocked = false; filtro = busca = ''; tab = {}; RESP = null; $('#aviso').textContent = ''; vEntrar();
+  if (!DEK) return; await vaciar(); await cola; DEK = null; D.clientes.clear(); D.trabajos.clear(); Object.assign(D.conf, structuredClone(CONF0)); AUTO = null; olvidaHue(); ULT = NUEVA = PDFL = PRUEBA = null; ctx = null; adminUnlocked = false; filtro = busca = ''; tab = {}; RESP = null; $('#aviso').textContent = ''; vEntrar();
 }
 setInterval(() => vencido() && bloquear(), 10000);
 document.addEventListener('visibilitychange', () => !document.hidden && vencido() && bloquear());

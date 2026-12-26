@@ -185,6 +185,7 @@ function tEsc(t) {
   <details class="nota"><summary><b>Hacerlo con el notebook</b></summary>${so()}${cmdHtml(texto(porId.nmred))}${cmdHtml(texto(porId.nmsv))}
   <p class="mut ch">Pasa el archivo .xml al celular o pega el texto que muestra Nmap.</p><button class="b w" data-a="cargarX">Cargar archivo</button>
   <label for="pega">O pega el resultado</label><textarea id="pega" spellcheck="false" autocapitalize="off" placeholder="Nmap scan report for…"></textarea><button class="b" data-a="pegar">Leer lo pegado</button></details>
+  ${panelCambios(t)}
   ${e.map(x => `<h2>${x.hosts.length} ${x.hosts.length === 1 ? 'equipo' : 'equipos'} el ${fecha(x.f)} a las ${hora(x.f)}</h2>${x.cmd ? `<p class="mut ch"><code>${esc(x.cmd)}</code></p>` : ''}${x.hosts.some(h => h.ptos.length) ? '<p class="mut ch">Rojo: prioridad alta. Naranjo: media. Azul: baja. Verde: sin observación de la app.</p>' : ''}
    ${x.hosts.slice(0, 256).map(h => `<div class="host"><span class="ip">${esc(h.ip)}</span> <b>${esc(h.nom)}</b>${autOk(t) && fuera(h.ip, t.aut.alc) ? '<div class="et n3">Fuera del alcance autorizado</div>' : ''}<div class="mut ch">${esc([h.fab, h.mac, h.so].filter(Boolean).join(' · '))}</div>${h.ptos.length ? `<div class="jacks">${h.ptos.map(jack).join('')}</div>` : ''}</div>`).join('') || '<p>Ningún equipo respondió. Revisa el rango o prueba agregando -Pn.</p>'}
    ${x.hosts.length > 256 ? '<p class="mut">Se muestran los primeros 256.</p>' : ''}<button class="b d" data-a="borraE" data-v="${esc(x.id)}" style="margin-top:12px">Eliminar este escaneo</button>`).join('')}`;
@@ -259,6 +260,7 @@ function vAjustes() {
   ${RESP ? `<form data-form="resp" class="nota"><b>Ese respaldo usa otra clave</b>${usuario}${campo('pr', 'Clave o código del respaldo', 'off')}${malo}<button class="b p w">Abrir respaldo</button></form>` : ''}
   <p class="mut ch">El archivo va cifrado con tu clave actual. Sin esa clave o tu código de recuperación no se puede abrir. Restaurar suma lo que falta y deja la versión más nueva de cada ficha. También sirve para pasar los datos al notebook.</p>
   ${ajClave()}
+  <h2>Autoprueba</h2><p class="mut">Verifica que la detección funciona en este equipo, con un caso de prueba. No toca ninguna red.</p><button class="b w" data-a="autoprueba">Probar la app</button>${pruebaHtml()}
   ${versionHtml()}
   ${[...D.clientes.keys()].includes('ejemplo') ? '<h2>Ejemplo</h2><button class="b d" data-a="sinEjemplo">Quitar datos de ejemplo</button>' : ''}`;
   compara();
@@ -311,6 +313,8 @@ async function pdf(t, soloArchivo) {
   if (t.recom) { h('Recomendaciones'); p(t.recom); }
   const eq = new Map(); [...t.escaneos].sort((a, b) => a.f - b.f).forEach(e => e.hosts.forEach(x => { const o = eq.get(x.ip) || { ...x, ps: new Set() }; o.nom = x.nom || o.nom; o.fab = x.fab || o.fab; x.ptos.forEach(q => o.ps.add(q.n + (q.s ? ' ' + q.s : ''))); eq.set(x.ip, o); }));
   if (eq.size) { h(`Equipos encontrados (${eq.size})`); eq.forEach(o => { cabe(10); p([o.ip, o.nom, o.fab, autOk(t) && fuera(o.ip, t.aut.alc) ? 'Fuera del alcance autorizado' : ''].filter(Boolean).join('  |  '), { z: 10, b: 1 }); if (o.ps.size) p('Puertos abiertos: ' + [...o.ps].join(', '), { z: 10 }); y += 1.5; }); }
+  const camb = typeof cambiosDe === 'function' && cambiosDe(t);
+  if (camb && (camb.nuevos.length || camb.pn.length || camb.pc.length || camb.idos.length)) { h('Cambios desde la revisión anterior'); if (camb.nuevos.length) p('Equipos nuevos (revisar): ' + camb.nuevos.join(', '), { b: 1, col: [179, 20, 29] }); if (camb.pn.length) p('Puertos nuevos abiertos (revisar): ' + camb.pn.join(', '), { b: 1, col: [179, 20, 29] }); if (camb.pc.length) p('Puertos que se cerraron: ' + camb.pc.join(', '), { col: [11, 107, 58] }); if (camb.idos.length) p('Equipos que ya no están: ' + camb.idos.join(', '), { col: [74, 90, 116] }); }
   if (t.fotos.length) { h('Fotos'); let col = 0, alto = 0; t.fotos.forEach((f, i) => { const w = 86, hh = Math.min(100, w * f.h / f.w), ww = hh * f.w / f.h; if (!col) { alto = Math.max(hh, t.fotos[i + 1] ? Math.min(100, w * t.fotos[i + 1].h / t.fotos[i + 1].w) : 0); cabe(alto + 4); } d.addImage(f.src, 'JPEG', X + col * 94, y, ww, hh); if (col || i === t.fotos.length - 1) y += alto + 6; col = 1 - col; }); }
   if (autOk(t)) { const a = t.aut; cabe(68); h('Autorización del cliente'); p(`${a.nom}${a.cargo ? ', ' + a.cargo : ''}, autorizó el ${fecha(a.f)} a las ${hora(a.f)} la revisión y el escaneo de: ${partes(a.alc).join(', ')}.`); cabe(32); d.addImage(a.firma, 'PNG', X, y, 60, 60 * a.prop); y += 60 * a.prop + 3; }
   const n = d.getNumberOfPages(); for (let i = 1; i <= n; i++) { d.setPage(i).setFontSize(9).setFont('helvetica', 'normal').setTextColor(74, 90, 116); d.text(`Página ${i} de ${n}`, W - X, 272, { align: 'right' }); }
