@@ -20,12 +20,12 @@ a{color:inherit}button{font:inherit;color:inherit;cursor:pointer;touch-action:ma
 
 /* Portada: los lomos del libro */
 .hero .in{padding:clamp(18px,3.5vw,44px) 0 clamp(22px,3vw,38px);display:grid;gap:14px}
-.hero h1{font-size:calc(clamp(33px,6.3vw,98px)/var(--zt));line-height:.98;letter-spacing:-.035em;font-stretch:118%}.hero p{color:var(--sua);max-width:60ch;font-size:clamp(18px,1.5vw,21px)}
+.hero h1{font-size:calc(clamp(47px,8.2vw,120px)/var(--zt));line-height:.96;letter-spacing:-.04em;font-stretch:118%}.hero p{color:var(--sua);max-width:60ch;font-size:clamp(18px,1.5vw,21px)}
 .lomo{position:relative;display:flex;background:var(--f);color:var(--t);text-decoration:none;overflow:hidden}
 .lomo b{display:block;font-weight:800;font-stretch:112%;font-size:calc(23px/var(--zt));letter-spacing:-.02em;line-height:1.1}.lomo small{font-size:calc(16px/var(--zt));line-height:1.2;display:inline-block;opacity:.92}
 .lomo:focus-visible{outline-offset:-6px;outline-color:var(--t)}
 @media (max-width:859px){.lomo{height:104px;align-items:center;padding-left:20px}.lomo .tx{max-width:56%}.lomo img{position:absolute;right:20px;top:18px;width:118px;border-radius:12px 12px 0 0;box-shadow:0 10px 30px #0006}.lomo.ancha img{width:150px;border-radius:7px 0 0 0;right:0}}
-@media (min-width:860px){.libro{display:flex;height:clamp(396px,calc(100svh - 29.4vw),640px)}
+@media (min-width:860px){.libro{display:flex;height:clamp(396px,calc(100svh - 230px - min(8.2vw,120px)),680px)}
 .lomo{flex:1 1 0;transition:flex-grow .45s cubic-bezier(.2,.8,.2,1)}
 .lomo .tx{position:absolute;left:22px;bottom:24px;writing-mode:vertical-rl;rotate:180deg;display:flex;flex-direction:column;gap:5px;align-items:flex-start;white-space:nowrap}
 .lomo b{font-size:calc(30px/var(--zt))}.lomo img{position:absolute;left:104px;top:34px;width:270px;max-width:none;border-radius:20px 20px 0 0;box-shadow:0 24px 60px #0007;opacity:0;transition:opacity .3s}
@@ -90,6 +90,7 @@ dialog img{max-width:96vw;max-height:calc(96dvh - 60px);width:auto;border-radius
 
 /* Páginas que se tapan una a otra, como un libro */
 @media (min-width:860px) and (min-height:640px){.cap{position:sticky;top:0;min-height:100svh;display:grid;align-items:center}.esc{width:min(100%,calc((100svh - 130px)*1.071));justify-self:center}}
+
 
 /* Videos */
 .btn.osc{background:var(--ink);color:var(--bg)}.hero .acc{margin-top:4px}@media (min-width:860px){.hero .in{grid-template-columns:minmax(0,1fr) auto}.hero h1{grid-column:1/-1}.hero .acc{align-self:center;margin:0}}

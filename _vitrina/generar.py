@@ -45,7 +45,7 @@ APPS = [
   k=[('Para quién','Supermercados, distribuidoras y locales que cambian ofertas seguido.'),('Qué incluye','Carga desde Excel, ilustraciones, fotos con fondo removido, varios formatos de impresión y catálogos en PDF.'),('Qué necesitas','Un teléfono o computador, y una impresora para los carteles.'),('Quién la usa','Cada persona entra con su clave y tú decides qué puede hacer.')]),
  dict(id='redes', n='Maletín de Redes', q='Soporte de redes', f='#0b4fb3', t='#fff', a='#ffb27a',
   h='Un cliente llama sin internet y la respuesta está a mano',
-  d='La herramienta con la que atiendo trabajos de redes: guías por problema, ficha del cliente, autorización firmada, revisión de equipos e informe en PDF.',
+  d='Todo lo que un técnico necesita cuando suena el teléfono: guías por problema, ficha del cliente, autorización firmada, revisión de equipos e informe en PDF.',
   p=['Guías para resolver mientras hablas', 'Marca en color los riesgos de cada equipo', 'Informe en PDF para el cliente'],
   g=[('redes-1','Se parte por el problema del cliente'),('redes-2','Equipos encontrados y sus puertos, por prioridad'),('redes-3','Comandos listos para copiar'),('redes-4','Cada trabajo guarda guía, autorización, escaneo e informe')],
   k=[('Para quién','Técnicos y administradores de redes, y empresas que necesitan ese servicio.'),('Qué incluye','Diagnóstico guiado, fichas, calculadora de subredes, lectura de escaneos y PDF.'),('Qué necesitas','Un teléfono. Funciona sin internet.'),('Seguridad','Los datos de clientes se guardan cifrados con una clave maestra.')]),
@@ -96,7 +96,7 @@ def capitulo(a):
 def mensaje(t, a=None):
     ops = ''.join(f'<label class="op"><input type="checkbox" name="app" value="{x["n"]}"{" checked" if a and x["id"] == a["id"] else ""}><span>{x["n"]}</span></label>' for x in APPS)
     hs = ''.join(f'<label class="op"><input type="radio" name="hora" value="{v}"{" checked" if k == 0 else ""}><span>{l}</span></label>' for k, (l, v) in enumerate([('A cualquier hora','a cualquier hora'),('En la mañana','en la mañana'),('En la tarde','en la tarde'),('Después de las 19:00','después de las 19:00')]))
-    return f'''<section class="fin" id="mensaje"><div class="in"><div class="izq"><h2>{t}</h2><p>Muchas veces ando en ruta y no alcanzo a contestar llamadas. Déjame un mensaje por WhatsApp con estos datos y te respondo cuando me desocupe.</p>
+    return f'''<section class="fin" id="mensaje"><div class="in"><div class="izq"><h2>{t}</h2><p>Cuéntame qué te está haciendo perder tiempo o plata y te muestro la app funcionando con tus propios productos. Deja tu mensaje a cualquier hora y te respondo por WhatsApp.</p>
 <form id="fm" autocomplete="on"><label class="cp" for="f-nom">Tu nombre<input id="f-nom" name="name" autocomplete="name" maxlength="60" enterkeyhint="next"></label>
 <label class="cp" for="f-neg"><span>Tu negocio <em>(opcional)</em></span><input id="f-neg" name="organization" autocomplete="organization" maxlength="80" placeholder="Ej.: minimarket en Puerto Natales"></label>
 <fieldset><legend>¿Qué te interesa?</legend><div class="ops">{ops}</div></fieldset><fieldset><legend>¿Cuándo te acomoda que te responda?</legend><div class="ops">{hs}</div></fieldset>
@@ -125,8 +125,8 @@ def ficha(a):
 {enaccion(a)}{prueba(a)}{extra}<section class="datos"><div class="in"><dl>{"".join(f"<div><dt>{x}</dt><dd>{y}</dd></div>" for x, y in a["k"])}</dl></div></section></article>
 {mensaje('¿Quieres verla con tus productos?', a)}<a class="sig" style="{var(s)}" href="{s["id"]}.html"><span>Siguiente: <b>{s["n"]}</b></span><span>{s["q"]}</span></a>'''
 
-d = 'Seis herramientas para vender en ruta, recibir pedidos, atender la caja, controlar mercadería, hacer carteles y dar soporte de redes. Mira sus pantallas y pide una demostración.'
-inicio = f'''<section class="hero"><div class="in"><h1><span class="oc">A</span>{LETRA}pps para vender, cobrar y recibir mercadería</h1><p>Las hago en Punta Arenas, desde el trabajo en terreno. Abre una y pruébala aquí mismo, sin instalar nada.</p><p class="acc"><button type="button" class="btn osc" id="abreVideo"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M7 4.500v15l13-7.500z"/></svg>Ver el video de 33 segundos</button></p></div>
+d = 'Adiós al cuaderno. Seis apps que ponen a la vista tus pedidos, cobros, stock y mercadería antes de que un olvido te cueste plata. Pruébalas en línea.'
+inicio = f'''<section class="hero"><div class="in"><h1><span class="oc">A</span>{LETRA}diós al cuaderno</h1><p>Pedidos, cobros, stock y mercadería a la vista, antes de que un olvido te cueste plata. Prueba las seis apps aquí mismo.</p><p class="acc"><button type="button" class="btn osc" id="abreVideo"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M7 4.500v15l13-7.500z"/></svg>Míralas en 33 segundos</button></p></div>
 <nav class="marcas" aria-label="Ir a una app">{"".join(f'<a href="#{a["id"]}" style="{var(a)}"><span>{a["n"]}</span></a>' for a in APPS)}</nav><nav class="libro" aria-label="Apps">{"".join(map(lomo, APPS))}</nav></section>{"".join(map(capitulo, APPS))}{mensaje("¿Te sirve alguna para tu negocio?")}<dialog id="cine" aria-label="Video de presentación"><button type="button" class="cerrar">Cerrar</button>{video("todas", "apps/", 33)}</dialog>'''
 (R/'index.html').write_text(pagina('Avaldivia: apps para ventas y comercio', d, 'og-inicio.jpg', SITIO, 'Vitrina o portafolio de seis apps para negocios chilenos: venta en ruta, catálogo con pedidos, punto de venta, recepción de cajas, carteles de oferta y soporte de redes. Se recorre como un libro de lomos de color, con pantallas de cada app y contacto para pedir demostración.', inicio, 'apps/', 'index.html'), encoding='utf8')
 for a in APPS:
