@@ -257,14 +257,13 @@ function vCalcular() {
 }
 function vAjustes() {
   cab('Respaldo y datos', 'trabajos'); const k = D.conf;
-  m.innerHTML = `<h2 style="margin-top:0">Tus datos en el informe</h2><label for="ktec">Tu nombre o empresa</label><input id="ktec" data-k="tec" value="${esc(k.tec)}" autocomplete="name"><label for="kfono">Tu teléfono</label><input id="kfono" data-k="fono" type="tel" value="${esc(k.fono)}" autocomplete="tel">
+  m.innerHTML = `${versionHtml()}<h2>Tus datos en el informe</h2><label for="ktec">Tu nombre o empresa</label><input id="ktec" data-k="tec" value="${esc(k.tec)}" autocomplete="name"><label for="kfono">Tu teléfono</label><input id="kfono" data-k="fono" type="tel" value="${esc(k.fono)}" autocomplete="tel">
   <h2>Respaldo</h2><p>${D.clientes.size} clientes y ${D.trabajos.size} trabajos, guardados solo en este equipo. ${k.respaldo ? 'Último respaldo: ' + fecha(k.respaldo) + ' ' + hora(k.respaldo) + '.' : 'Aún no hay respaldo.'}</p>
   <div class="fila"><button class="b p" data-a="exportar">Descargar respaldo</button><button class="b" data-a="importar">Restaurar respaldo</button></div>
   ${RESP ? `<form data-form="resp" class="nota"><b>Ese respaldo usa otra clave</b>${usuario}${campo('pr', 'Clave o código del respaldo', 'off')}${malo}<button class="b p w">Abrir respaldo</button></form>` : ''}
   <p class="mut ch">El archivo va cifrado con tu clave actual. Sin esa clave o tu código de recuperación no se puede abrir. Restaurar suma lo que falta y deja la versión más nueva de cada ficha. También sirve para pasar los datos al notebook.</p>
   ${ajClave()}
   <h2>Autoprueba</h2><p class="mut">Verifica que la detección funciona en este equipo, con un caso de prueba. No toca ninguna red.</p><button class="b w" data-a="autoprueba">Probar la app</button>${pruebaHtml()}
-  ${versionHtml()}
   ${[...D.clientes.keys()].includes('ejemplo') ? '<h2>Ejemplo</h2><button class="b d" data-a="sinEjemplo">Quitar datos de ejemplo</button>' : ''}`;
   compara();
 }

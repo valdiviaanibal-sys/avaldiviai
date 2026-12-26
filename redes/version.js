@@ -1,7 +1,7 @@
 'use strict';
 /* Al publicar: cambiar VERSION aquí, en version.json y en sw.js (los tres iguales). */
-const VERSION = '2.7', VFECHA = '26-12-2026';
-const CAMBIOS = ['Puntaje de seguridad rediseñado (panel con nivel y conteos) y títulos con acento de marca; insignia de puntaje en el PDF.', 'Nuevo diseño de acceso: pantalla de inicio más profesional, con el escudo y la marca.', 'Arreglo: el perímetro WiFi ahora espera lo suficiente a que el ayudante lea las redes.', 'Perímetro WiFi: ve las redes vecinas y detecta posibles redes falsas (evil twin).', 'Autoprueba del motor de detección.', 'Comparación antes/después: equipos y puertos nuevos o cerrados.', 'Modo administrador: una segunda clave protege la revisión profunda.', 'Diseño renovado: barra con vidrio esmerilado, tarjetas con profundidad y transiciones suaves.', 'WhatsApp seguro del cliente en las costumbres del negocio.', 'Exposición del dominio: SPF, DMARC y DNSSEC con un toque.', 'Logo propio en la app y en el informe.', 'Avisos por tipo de equipo, no solo por marca.', 'Revisión profunda de vulnerabilidades, opcional.', 'Auditoría de seguridad: puntaje, pasos e informe completo.', 'La versión se ve arriba en todas las pantallas.', 'La app se actualiza sola al entrar.', 'Clave olvidada, con sitios oficiales y frases fáciles de recordar.', 'Plan de mejora y envío del informe por WhatsApp o correo.'];
+const VERSION = '2.8', VFECHA = '26-12-2026';
+const CAMBIOS = ['Botón "Actualizar ahora" al abrir Respaldo y datos, con la versión instalada y la publicada.', 'Puntaje de seguridad rediseñado (panel con nivel y conteos) y títulos con acento de marca; insignia de puntaje en el PDF.', 'Nuevo diseño de acceso: pantalla de inicio más profesional, con el escudo y la marca.', 'Arreglo: el perímetro WiFi ahora espera lo suficiente a que el ayudante lea las redes.', 'Perímetro WiFi: ve las redes vecinas y detecta posibles redes falsas (evil twin).', 'Autoprueba del motor de detección.', 'Comparación antes/después: equipos y puertos nuevos o cerrados.', 'Modo administrador: una segunda clave protege la revisión profunda.', 'Diseño renovado: barra con vidrio esmerilado, tarjetas con profundidad y transiciones suaves.', 'WhatsApp seguro del cliente en las costumbres del negocio.', 'Exposición del dominio: SPF, DMARC y DNSSEC con un toque.', 'Logo propio en la app y en el informe.', 'Avisos por tipo de equipo, no solo por marca.', 'Revisión profunda de vulnerabilidades, opcional.', 'Auditoría de seguridad: puntaje, pasos e informe completo.', 'La versión se ve arriba en todas las pantallas.', 'La app se actualiza sola al entrar.', 'Clave olvidada, con sitios oficiales y frases fáciles de recordar.', 'Plan de mejora y envío del informe por WhatsApp o correo.'];
 let NUEVAV = false, REG = null;
 const esPWA = () => 'serviceWorker' in navigator && !!document.querySelector('link[rel=manifest]');
 // Sin sesión abierta ni nada escrito, se recarga sola. Si estás trabajando, espera tu toque.
@@ -16,17 +16,17 @@ if (esPWA()) {
   navigator.serviceWorker.addEventListener('controllerchange', () => { if (habia) hayNueva(); habia = true; });
   navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(r => { REG = r; const ver = () => r.update().catch(() => {}); ver(); document.addEventListener('visibilitychange', () => document.hidden || ver()); setInterval(ver, 18e5); }).catch(() => {});
 }
-const versionHtml = () => `<h2 id="ver">Versión</h2><dl><dt>Instalada</dt><dd>${VERSION}</dd><dt>Publicada</dt><dd id="vpub">Buscando…</dd><dt>Fecha</dt><dd>${VFECHA}</dd></dl><p id="vmsg" role="status"></p>
-  <button class="b p w" data-a="buscaV">Buscar actualización</button><p><button class="b w" data-a="reparaV">Descargar la app de nuevo</button></p><p class="mut ch">Ninguna de las dos opciones borra tus clientes ni trabajos.</p>
+const versionHtml = () => `<h2 id="ver" style="margin-top:0">Actualizar la app</h2><dl><dt>Instalada</dt><dd>${VERSION}</dd><dt>Publicada</dt><dd id="vpub">Buscando…</dd><dt>Fecha</dt><dd>${VFECHA}</dd></dl><p id="vmsg" role="status"></p>
+  <button class="b p w" data-a="buscaV">Actualizar ahora</button><p><button class="b w" data-a="reparaV">Descargar la app de nuevo</button></p><p class="mut ch">Ninguna de las dos opciones borra tus clientes ni trabajos.</p>
   <details class="nota"><summary><b>Qué trae la ${VERSION}</b></summary><ul class="pl">${CAMBIOS.map(x => `<li>${x}</li>`).join('')}</ul></details>`;
 async function compara() {
   const p = await publicada(), a = document.querySelector('#vpub'), g = document.querySelector('#vmsg'); if (!a) return p;
-  a.textContent = p || 'Sin conexión'; g.className = p === VERSION ? 'ver0' : 'ver2'; g.textContent = !p ? 'Conéctate a internet para comprobar.' : p === VERSION ? 'Tienes la última versión.' : `Falta instalar la ${p}. Toca Buscar actualización.`; return p;
+  a.textContent = p || 'Sin conexión'; g.className = p === VERSION ? 'ver0' : 'ver2'; g.textContent = !p ? 'Conéctate a internet para comprobar.' : p === VERSION ? 'Tienes la última versión.' : `Falta instalar la ${p}. Toca Actualizar ahora.`; return p;
 }
 const AV = {
   irVersion() { ir('ajustes'); setTimeout(() => document.querySelector('#ver')?.scrollIntoView(), 60); },
   async buscaV(b) {
-    b.textContent = 'Buscando…'; const p = await compara(); b.textContent = 'Buscar actualización';
+    b.textContent = 'Buscando…'; const p = await compara(); b.textContent = 'Actualizar ahora';
     if (!p || p === VERSION) return; if (NUEVAV) return AV.recargaV(); await vaciar(); await cola;
     try { await REG?.update(); } catch (e) {} document.querySelector('#vmsg').textContent = `Descargando la ${p}…`;
     setTimeout(() => { const g = document.querySelector('#vmsg'); if (NUEVAV) AV.recargaV(); else if (g) g.textContent = 'No se instaló. GitHub puede tardar unos minutos; si sigue igual, toca "Descargar la app de nuevo".'; }, 9000);
