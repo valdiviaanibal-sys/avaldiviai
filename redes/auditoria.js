@@ -25,7 +25,7 @@ function puntaje(t) {
   const n = s >= 85 ? ['Buena', 0] : s >= 65 ? ['Aceptable', 2] : s >= 45 ? ['Débil', 2] : ['Crítica', 3];
   return { s, txt: n[0], niv: n[1], p };
 }
-const anillo = pz => { const c = pz.niv === 0 ? 'var(--ok)' : pz.niv === 3 ? 'var(--alta)' : 'var(--media)'; return `<div class="score"><div class="ring" style="--c:${c};--p:${pz.s}"><b>${pz.s}</b></div><div><b class="ver${pz.niv} big">${esc(pz.txt)}</b><p class="mut ch">Puntaje de seguridad, de 0 a 100</p></div></div>`; };
+const anillo = pz => { const c = pz.niv === 0 ? 'var(--ok)' : pz.niv === 3 ? 'var(--alta)' : 'var(--media)'; const pp = pz.p || { h: [], s: [], b: [] }; const pill = (n, l, cl) => `<span class="pz-pill ${cl}"><b>${n}</b> ${l}</span>`; return `<div class="score niv${pz.niv}"><div class="ring" style="--c:${c};--p:${pz.s}"><b>${pz.s}</b></div><div class="score-d"><b class="ver${pz.niv} big">${esc(pz.txt)}</b><p class="mut ch">Puntaje de seguridad, de 0 a 100</p><div class="pz-pills">${pill(pp.h.length, 'hoy', 'a3')}${pill(pp.s.length, 'esta semana', 'a2')}${pill(pp.b.length, 'bien', 'a0')}</div></div></div>`; };
 
 function tAud(t) {
   const au = autOk(t) || t.permiso, ev = evaluado(t), pz = ev ? puntaje(t) : null, esc0 = t.escaneos?.length;

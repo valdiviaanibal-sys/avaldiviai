@@ -125,6 +125,26 @@ html[data-auth] #m>*{animation:none}
 .auth-link{display:block;width:100%;background:none;color:var(--link);min-height:46px;font-weight:700;margin-top:8px}
 .auth-ver{text-align:center;color:var(--mut);font-size:13px;margin-top:24px}
 </style>
+<style id="pulido">
+/* Acento de marca en los títulos de sección */
+main h2{position:relative;padding-left:14px}
+main h2::before{content:"";position:absolute;left:0;top:.2em;bottom:.2em;width:5px;border-radius:3px;background:var(--nar)}
+.auth-card h2{padding-left:0}.auth-card h2::before{display:none}
+/* Puntaje tipo panel: anillo grande, fondo con tinte por nivel y píldoras */
+.score{align-items:center}
+.score.niv0{background:linear-gradient(135deg,color-mix(in srgb,var(--ok) 15%,transparent),transparent 65%),light-dark(rgba(255,255,255,.6),rgba(255,255,255,.04))}
+.score.niv2{background:linear-gradient(135deg,color-mix(in srgb,var(--media) 17%,transparent),transparent 65%),light-dark(rgba(255,255,255,.6),rgba(255,255,255,.04))}
+.score.niv3{background:linear-gradient(135deg,color-mix(in srgb,var(--alta) 17%,transparent),transparent 65%),light-dark(rgba(255,255,255,.6),rgba(255,255,255,.04))}
+.ring{width:106px;height:106px;box-shadow:0 6px 18px rgba(5,20,45,.12)}
+.ring b{width:84px;height:84px;font-size:30px}
+.score-d{flex:1}
+.pz-pills{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px}
+.pz-pill{font-size:12.5px;font-weight:700;padding:4px 10px;border-radius:999px;background:var(--sup);color:var(--mut)}
+.pz-pill b{font-variant-numeric:tabular-nums}
+.pz-pill.a3{background:color-mix(in srgb,var(--alta) 16%,transparent);color:var(--alta)}
+.pz-pill.a2{background:color-mix(in srgb,var(--media) 16%,transparent);color:var(--media)}
+.pz-pill.a0{background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok)}
+</style>
 <div id="aviso" role="status" aria-live="polite"></div>
 <input type="file" id="archivo" hidden>
 <script src="logo.js"></script>
