@@ -1,0 +1,41 @@
+'use strict';
+/* Al publicar: cambiar VERSION aquí, en version.json y en sw.js (los tres iguales). */
+const VERSION = '1.6', VFECHA = '26-12-2026';
+const CAMBIOS = ['La versión se ve arriba en todas las pantallas.', 'La app se actualiza sola al entrar.', 'Clave olvidada, con sitios oficiales y frases fáciles de recordar.', 'Plan de mejora y envío del informe por WhatsApp o correo.'];
+let NUEVAV = false, REG = null;
+const esPWA = () => 'serviceWorker' in navigator && !!document.querySelector('link[rel=manifest]');
+// Sin sesión abierta ni nada escrito, se recarga sola. Si estás trabajando, espera tu toque.
+function hayNueva() {
+  NUEVAV = true; const libre = !DEK && ![...document.querySelectorAll('input')].some(i => i.type !== 'hidden' && !i.hidden && i.type !== 'checkbox' && i.value);
+  if (libre) return location.reload(); pintaNueva();
+}
+const pintaNueva = () => { const b = document.querySelector('#nueva'); if (b) b.hidden = !NUEVAV; };
+const publicada = async () => { try { const r = await fetch('version.json', { cache: 'no-store' }); return r.ok ? (await r.json()).version : null; } catch (e) { return null; } };
+if (esPWA()) {
+  let habia = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (habia) hayNueva(); habia = true; });
+  navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(r => { REG = r; const ver = () => r.update().catch(() => {}); ver(); document.addEventListener('visibilitychange', () => document.hidden || ver()); setInterval(ver, 18e5); }).catch(() => {});
+}
+const versionHtml = () => `<h2 id="ver">Versión</h2><dl><dt>Instalada</dt><dd>${VERSION}</dd><dt>Publicada</dt><dd id="vpub">Buscando…</dd><dt>Fecha</dt><dd>${VFECHA}</dd></dl><p id="vmsg" role="status"></p>
+  <button class="b p w" data-a="buscaV">Buscar actualización</button><p><button class="b w" data-a="reparaV">Descargar la app de nuevo</button></p><p class="mut ch">Ninguna de las dos opciones borra tus clientes ni trabajos.</p>
+  <details class="nota"><summary><b>Qué trae la ${VERSION}</b></summary><ul class="pl">${CAMBIOS.map(x => `<li>${x}</li>`).join('')}</ul></details>`;
+async function compara() {
+  const p = await publicada(), a = document.querySelector('#vpub'), g = document.querySelector('#vmsg'); if (!a) return p;
+  a.textContent = p || 'Sin conexión'; g.className = p === VERSION ? 'ver0' : 'ver2'; g.textContent = !p ? 'Conéctate a internet para comprobar.' : p === VERSION ? 'Tienes la última versión.' : `Falta instalar la ${p}. Toca Buscar actualización.`; return p;
+}
+const AV = {
+  irVersion() { ir('ajustes'); setTimeout(() => document.querySelector('#ver')?.scrollIntoView(), 60); },
+  async buscaV(b) {
+    b.textContent = 'Buscando…'; const p = await compara(); b.textContent = 'Buscar actualización';
+    if (!p || p === VERSION) return; if (NUEVAV) return AV.recargaV(); await vaciar(); await cola;
+    try { await REG?.update(); } catch (e) {} document.querySelector('#vmsg').textContent = `Descargando la ${p}…`;
+    setTimeout(() => { const g = document.querySelector('#vmsg'); if (NUEVAV) AV.recargaV(); else if (g) g.textContent = 'No se instaló. GitHub puede tardar unos minutos; si sigue igual, toca "Descargar la app de nuevo".'; }, 9000);
+  },
+  async recargaV() { await vaciar(); await cola; location.reload(); },
+  async reparaV(b) {
+    b.textContent = 'Descargando…'; if (!await publicada()) { b.textContent = 'Descargar la app de nuevo'; return aviso('Necesitas internet para esto.'); }
+    await vaciar(); await cola; // solo se borran archivos de la app; los datos están en otro lugar
+    for (const k of await caches.keys()) if (k.startsWith('maletin-')) await caches.delete(k);
+    await REG?.unregister(); location.reload();
+  }
+};

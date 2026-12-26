@@ -19,7 +19,7 @@ async function cifrar(o, k = DEK) { if (!k) throw new Error('bloqueada'); const 
 async function descifrar(r, k = DEK) { return JSON.parse(dec.decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: r.iv }, k, r.c))); }
 
 /* ---------- Pantallas ---------- */
-const sinMenu = t => { $('#tit').textContent = t; $('#top').innerHTML = ''; $('#nav').innerHTML = ''; $('nav').hidden = true; $('#est').textContent = ''; scrollTo(0, 0); };
+const sinMenu = t => { $('#tit').textContent = t; $('#top').innerHTML = `<span class="vv">v${VERSION}</span>`; pintaNueva(); $('#nav').innerHTML = ''; $('nav').hidden = true; $('#est').textContent = ''; scrollTo(0, 0); };
 const campo = (id, l, ac) => `<label for="${id}">${l}</label><input id="${id}" type="password" autocomplete="${ac}" autocapitalize="off" spellcheck="false" required>`;
 const ver = '<label style="display:flex;gap:12px;align-items:center;font-weight:500"><input type="checkbox" data-c="ver">Mostrar lo que escribo</label>';
 const usuario = '<input type="text" name="username" autocomplete="username" value="Maletín de Redes" hidden>';

@@ -105,7 +105,7 @@ const cli = t => D.clientes.get(t?.cli);
 const nomS = t => GUIAS[t.sint]?.t || { red: 'Revisión de red', claves: 'Revisión de claves', olvido: 'Clave olvidada' }[t.sint] || 'Trabajo';
 const nomT = t => cli(t)?.nom || 'Cliente sin asignar';
 const autOk = t => !!t?.aut?.firma;
-const cab = (tit, atras) => { $('#tit').textContent = tit; $('#top').innerHTML = (atras ? `<button data-ir="${atras}">‹ Volver</button>` : '') + '<button data-ir="ajustes">Respaldo y datos</button>'; };
+const cab = (tit, atras) => { $('#tit').textContent = tit; $('#top').innerHTML = (atras ? `<button data-ir="${atras}">‹ Volver</button>` : '') + `<button data-a="irVersion" aria-label="Versión ${VERSION}, ver detalles">v${VERSION}</button><button data-ir="ajustes">Respaldo y datos</button>`; pintaNueva(); };
 const ir = r => { if (location.hash === '#' + r) pintar(); else location.hash = r; };
 const cmdHtml = c => `<div class="cmd"><code>${esc(c)}</code><button data-a="copiar">Copiar</button></div>`;
 const todos = COMANDOS.flatMap(c => c[1]), porId = Object.fromEntries(todos.map(c => [c.id, c]));
@@ -256,7 +256,9 @@ function vAjustes() {
   ${RESP ? `<form data-form="resp" class="nota"><b>Ese respaldo usa otra clave</b>${usuario}${campo('pr', 'Clave o código del respaldo', 'off')}${malo}<button class="b p w">Abrir respaldo</button></form>` : ''}
   <p class="mut ch">El archivo va cifrado con tu clave actual. Sin esa clave o tu código de recuperación no se puede abrir. Restaurar suma lo que falta y deja la versión más nueva de cada ficha. También sirve para pasar los datos al notebook.</p>
   ${ajClave()}
+  ${versionHtml()}
   ${[...D.clientes.keys()].includes('ejemplo') ? '<h2>Ejemplo</h2><button class="b d" data-a="sinEjemplo">Quitar datos de ejemplo</button>' : ''}`;
+  compara();
 }
 
 /* ---------- Firma ---------- */
@@ -386,7 +388,7 @@ const A = {
   },
   async sinEjemplo() { for (const t of [...D.trabajos.values()]) if (t.cli === 'ejemplo') await borrar('trabajos', t.id); await borrar('clientes', 'ejemplo'); pintar(); aviso('Ejemplo eliminado.'); }
 };
-Object.assign(A, ACC, ACL, AR);
+Object.assign(A, ACC, ACL, AR, AV);
 let ocupado = 0;
 document.addEventListener('click', async e => {
   const r = e.target.closest('[data-ir]'); if (r) return ir(r.dataset.ir);

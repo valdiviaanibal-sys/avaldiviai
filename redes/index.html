@@ -37,6 +37,7 @@ header{background:var(--azul);color:#fff;padding:calc(14px + env(safe-area-inset
 header>div,main,nav>div{max-width:760px;margin:auto}
 header .top{display:flex;align-items:center;gap:8px;justify-content:space-between}
 header button{background:none;border:0;color:#fff;min-height:44px;min-width:44px;padding:0 6px;font-weight:700;margin-left:-6px}
+.vv{margin-left:auto;font-weight:700}#nueva{display:block;width:100%;border:0;border-radius:0;background:var(--nar);color:#1b0d03;min-height:52px;font-weight:700}
 header .top button:last-child{margin:0 -6px 0 auto}
 #est{font-size:14px;opacity:.95}main{padding:18px 16px calc(110px + env(safe-area-inset-bottom))}
 nav{position:fixed;inset:auto 0 0;background:var(--bg);border-top:1.5px solid var(--lin);padding-bottom:env(safe-area-inset-bottom);z-index:5}
@@ -84,18 +85,17 @@ dl{display:grid;grid-template-columns:auto 1fr;gap:0;margin:12px 0}dt,dd{padding
 input[type=range]{padding:0;border:0;accent-color:var(--azul)}
 </style>
 <header><div><div class="top" id="top"></div><h1 id="tit">Maletín de Redes</h1><div id="est" role="status"></div></div></header>
+<button id="nueva" data-a="recargaV" hidden>Hay una versión nueva. Tocar para actualizar</button>
 <main id="m"><p>Abriendo tus datos…</p></main>
 <nav aria-label="Principal"><div id="nav"></div></nav>
 <div id="aviso" role="status" aria-live="polite"></div>
 <input type="file" id="archivo" hidden>
+<script src="version.js"></script>
 <script src="datos.js"></script>
 <script src="clave.js"></script>
 <script src="auto.js"></script>
 <script src="claves.js"></script>
 <script src="recupera.js"></script>
 <script src="app.js"></script>
-<script>
-if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').then(r=>r.addEventListener('updatefound',()=>{const n=r.installing;n.addEventListener('statechange',()=>{if(n.state==='installed'&&navigator.serviceWorker.controller)estado('Hay una versión nueva. Cierra la app y vuelve a abrirla.',1)})})).catch(()=>{});
-</script>
 </body>
 </html>
