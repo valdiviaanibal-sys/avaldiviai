@@ -18,6 +18,12 @@ async function desenvolver(e, secreto, ext = false) { return crypto.subtle.unwra
 async function cifrar(o, k = DEK) { if (!k) throw new Error('bloqueada'); const iv = azar(12); return { id: o.id, x: 1, iv, c: await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, k, enc.encode(JSON.stringify(o))) }; }
 async function descifrar(r, k = DEK) { return JSON.parse(dec.decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: r.iv }, k, r.c))); }
 
+// Clave de administrador (segunda clave) para funciones intrusivas. Verifica sin guardar la clave.
+let adminUnlocked = false;
+async function kdfAES(pass, salt, iter) { const k = await crypto.subtle.importKey('raw', enc.encode(pass.normalize('NFC')), 'PBKDF2', false, ['deriveKey']); return crypto.subtle.deriveKey({ name: 'PBKDF2', hash: 'SHA-256', salt, iterations: iter }, k, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']); }
+async function adminSet(pass) { const salt = azar(16), iv = azar(12), k = await kdfAES(pass, salt, ITER); const c = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, k, enc.encode('ok')); return { salt: b64(salt), iv: b64(iv), c: b64(c), it: ITER }; }
+async function adminOk(v, pass) { try { const k = await kdfAES(pass, u8(v.salt), Math.min(v.it, 5e6)); return dec.decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: u8(v.iv) }, k, u8(v.c))) === 'ok'; } catch (e) { return false; } }
+
 /* ---------- Pantallas ---------- */
 const sinMenu = t => { $('#tit').textContent = t; $('#top').innerHTML = `<span class="vv">v${VERSION}</span>`; pintaNueva(); $('#nav').innerHTML = ''; $('nav').hidden = true; $('#est').textContent = ''; scrollTo(0, 0); };
 const campo = (id, l, ac) => `<label for="${id}">${l}</label><input id="${id}" type="password" autocomplete="${ac}" autocapitalize="off" spellcheck="false" required>`;
@@ -47,7 +53,8 @@ function vCodigo(c) {
 }
 const ajClave = () => `<h2>Clave maestra</h2><label for="blo">Bloquear si no uso la app durante</label><select id="blo" data-c="bloqueo">${[5, 15, 30, 60].map(x => `<option value="${x}"${x === D.conf.bloqueo ? ' selected' : ''}>${x} minutos</option>`).join('')}</select>
   <p><button class="b w" data-a="bloquear">Bloquear ahora</button></p>
-  <details class="nota"><summary><b>Cambiar clave o código</b></summary><form data-form="cambiar">${usuario}${campo('p0', 'Clave actual', 'current-password')}<label for="p1">Clave nueva</label><input id="p1" type="password" autocomplete="new-password"><label for="p2">Repite la clave nueva</label><input id="p2" type="password" autocomplete="new-password">${ver}${malo}<button class="b p w" value="clave">Cambiar clave</button><p><button class="b w" value="codigo">Crear un código de recuperación nuevo</button></p></form></details>`;
+  <details class="nota"><summary><b>Cambiar clave o código</b></summary><form data-form="cambiar">${usuario}${campo('p0', 'Clave actual', 'current-password')}<label for="p1">Clave nueva</label><input id="p1" type="password" autocomplete="new-password"><label for="p2">Repite la clave nueva</label><input id="p2" type="password" autocomplete="new-password">${ver}${malo}<button class="b p w" value="clave">Cambiar clave</button><p><button class="b w" value="codigo">Crear un código de recuperación nuevo</button></p></form></details>
+  <h2>Modo administrador</h2>${D.conf.admin ? `<p class="ver0">Activado.${adminUnlocked ? ' Desbloqueado en esta sesión.' : ''} La revisión profunda queda solo para quien tenga esta clave.</p><details class="nota"><summary><b>Quitar modo administrador</b></summary><form data-form="adminoff">${usuario}<label for="aq">Clave de administrador</label><input id="aq" type="password" autocomplete="off">${malo}<button class="b d w">Quitar</button></form></details>` : `<p class="mut">Pon una segunda clave para que solo tú actives la revisión profunda. Útil si otro técnico usa la app con la clave maestra.</p><details class="nota"><summary><b>Activar modo administrador</b></summary><form data-form="adminset">${usuario}<label for="aa1">Clave de administrador</label><input id="aa1" type="password" autocomplete="new-password"><label for="aa2">Repite la clave</label><input id="aa2" type="password" autocomplete="new-password">${malo}<button class="b p w">Activar</button></form></details>`}`;
 
 /* ---------- Entrar, crear y bloquear ---------- */
 let canal; try { canal = new BroadcastChannel('maletin-redes'); canal.onmessage = () => location.reload(); } catch (e) {}
@@ -64,6 +71,16 @@ const guardaReg = r => tx(t => t.objectStore('conf').put(r));
 let fallos = 0, hasta = 0; try { [fallos, hasta] = JSON.parse(localStorage.getItem('mr-f') || '[0,0]'); } catch (e) {}
 const anota = (f, h) => { fallos = f; hasta = h; try { localStorage.setItem('mr-f', JSON.stringify([f, h])); } catch (e) {} };
 const FORM = {
+  async adminset() {
+    const a = $('#aa1').value, b2 = $('#aa2').value;
+    if (a.length < 6) return 'La clave de administrador debe tener al menos 6 caracteres.';
+    if (a !== b2) return 'Las claves no coinciden.';
+    D.conf.admin = await adminSet(a); adminUnlocked = true; await conf(); pintar();
+  },
+  async adminoff() {
+    if (!await adminOk(D.conf.admin, $('#aq').value)) return 'Clave de administrador incorrecta.';
+    delete D.conf.admin; adminUnlocked = false; await conf(); pintar();
+  },
   async crear() {
     const v = validar(); if (v) return v;
     const k = await crypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, true, ['encrypt', 'decrypt']), cod = nuevoCod();
@@ -101,7 +118,7 @@ let ultimo = Date.now(); const activo = () => ultimo = Date.now();
 for (const x of ['pointerdown', 'keydown', 'input']) addEventListener(x, () => { if (!vencido()) activo(); }, true);
 const vencido = () => DEK && Date.now() - ultimo > D.conf.bloqueo * 6e4;
 async function bloquear() {
-  if (!DEK) return; await vaciar(); await cola; DEK = null; D.clientes.clear(); D.trabajos.clear(); Object.assign(D.conf, structuredClone(CONF0)); AUTO = null; olvidaHue(); ULT = NUEVA = PDFL = null; ctx = null; filtro = busca = ''; tab = {}; RESP = null; $('#aviso').textContent = ''; vEntrar();
+  if (!DEK) return; await vaciar(); await cola; DEK = null; D.clientes.clear(); D.trabajos.clear(); Object.assign(D.conf, structuredClone(CONF0)); AUTO = null; olvidaHue(); ULT = NUEVA = PDFL = null; ctx = null; adminUnlocked = false; filtro = busca = ''; tab = {}; RESP = null; $('#aviso').textContent = ''; vEntrar();
 }
 setInterval(() => vencido() && bloquear(), 10000);
 document.addEventListener('visibilitychange', () => !document.hidden && vencido() && bloquear());

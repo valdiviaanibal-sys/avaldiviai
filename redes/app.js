@@ -181,7 +181,7 @@ function tEsc(t) {
   const e = [...t.escaneos].sort((a, b) => b.f - a.f);
   return `${autOk(t) || t.permiso ? '' : `<p class="mut">Sin autorización firmada. Para un cliente, conviene pedirla en la pestaña Autorización.</p>`}
   <div style="margin-top:16px">${autoHtml(t)}</div>
-  ${t.sint === 'auditoria' ? `<label class="prof"><input type="checkbox" data-c="prof"${t.profundo ? ' checked' : ''}><span><b>Revisión profunda de vulnerabilidades</b><br><small class="mut">Busca fallas conocidas (EternalBlue, SMBv1, cifrado débil, FTP abierto). Tarda más y es intrusiva: úsala solo cuando el cliente pida algo más profundo, y con cuidado en equipos antiguos o frágiles.</small></span></label>` : ''}
+  ${t.sint === 'auditoria' ? toggleProfundo(t) : ''}
   <details class="nota"><summary><b>Hacerlo con el notebook</b></summary>${so()}${cmdHtml(texto(porId.nmred))}${cmdHtml(texto(porId.nmsv))}
   <p class="mut ch">Pasa el archivo .xml al celular o pega el texto que muestra Nmap.</p><button class="b w" data-a="cargarX">Cargar archivo</button>
   <label for="pega">O pega el resultado</label><textarea id="pega" spellcheck="false" autocapitalize="off" placeholder="Nmap scan report for…"></textarea><button class="b" data-a="pegar">Leer lo pegado</button></details>

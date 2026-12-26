@@ -64,7 +64,7 @@ async function empezar(t, modo) {
     t.fueraRed = l.length > 0 && l.every(Boolean) && !dentro;
     if (!dentro && t.permiso?.red !== h.red) { t.pide = h.red; tab[t.id] = 'esc'; mostrar(t); return; }
   }
-  const e = await ayu('/' + modo + (modo === 'todo' && t.profundo ? '?deep=1' : ''), 1); if (e.cod === 409) return aviso('El ayudante ya está haciendo otra revisión. Espera a que termine.');
+  const deep = modo === 'todo' && t.profundo && (!D.conf.admin || adminUnlocked); const e = await ayu('/' + modo + (deep ? '?deep=1' : ''), 1); if (e.cod === 409) return aviso('El ayudante ya está haciendo otra revisión. Espera a que termine.');
   t.rev = e.id; t.revModo = modo; await guardar('trabajos', t); AUTO = { tid: t.id, id: e.id, fase: 'Empezando', pct: 2 }; tab[t.id] = 'esc'; mostrar(t); seguir();
 }
 const mostrar = t => { if (ruta === 't-' + t.id) pintar(1); else ir('t-' + t.id); };

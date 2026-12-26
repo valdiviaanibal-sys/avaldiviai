@@ -127,3 +127,20 @@ function expoPanel(t) {
   <p><a href="https://crt.sh/?q=${encodeURIComponent(e.dom)}" target="_blank" rel="noopener">Ver subdominios publicados (crt.sh)</a></p>
   <p class="mut ch">El vencimiento del certificado se revisa en Comandos → Dominio del cliente. Medido el ${fecha(e.f)}.</p></div>`;
 }
+
+
+/* ---------- Modo administrador: puerta de la revisión profunda ---------- */
+function toggleProfundo(t) {
+  if (D.conf.admin && !adminUnlocked)
+    return `<div class="prof">${ico('M7 11V8a5 5 0 0 1 10 0v3M5 11h14v10H5z')}<div><b>Revisión profunda (solo administrador)</b><br><small class="mut">Desbloquéala con tu clave de administrador.</small><input id="adminp" type="password" autocomplete="off" inputmode="text" placeholder="Clave de administrador"><button class="b w" data-a="adminUnlock" style="margin-top:8px">Desbloquear</button></div></div>`;
+  return `<label class="prof"><input type="checkbox" data-c="prof"${t.profundo ? ' checked' : ''}><span><b>Revisión profunda de vulnerabilidades</b>${D.conf.admin ? ' <span class="ver0 ch">(administrador)</span>' : ''}<br><small class="mut">Busca fallas conocidas (EternalBlue, SMBv1, cifrado débil, FTP abierto). Tarda más y es intrusiva: úsala solo cuando el cliente pida algo más profundo, y con cuidado en equipos antiguos o frágiles.</small></span></label>`;
+}
+Object.assign(AA, {
+  async adminUnlock(b) {
+    const p = document.querySelector('#adminp')?.value || ''; if (!p) return aviso('Escribe tu clave de administrador.');
+    b.disabled = true; b.textContent = 'Comprobando…';
+    const ok = await adminOk(D.conf.admin, p); if (!DEK) return;
+    if (ok) { adminUnlocked = true; aviso('Modo administrador desbloqueado.'); pintar(1); }
+    else { b.disabled = false; b.textContent = 'Desbloquear'; aviso('Clave de administrador incorrecta.'); }
+  }
+});
