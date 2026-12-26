@@ -443,7 +443,7 @@ $('mapaOk').onclick = async () => {
   pintarLista(); const cambia = puede('carteles') ? preciosNuevos().length : 0, tx = `${total} productos guardados` + (fuera.length ? `, ${fuera.length} quitados` : '');
   if (cambia) avisar(`${tx}. ${cambia} ${cambia === 1 ? 'cartel tiene' : 'carteles tienen'} precio nuevo`, 'Ver', verPrecios); else avisar(tx);
 };
-const CP = ['codigo', 'barra', 'producto', 'formato', 'precio', 'normal', 'categoria', 'incluye', 'caja', 'foto'], limpioP = p => Object.fromEntries(CP.map(c => [c, c === 'incluye' || c === 'caja' ? +p[c] || null : p[c] || (c === 'foto' ? null : '')]));
+const CP = ['codigo', 'barra', 'producto', 'formato', 'precio', 'normal', 'categoria', 'incluye', 'caja', 'pack_tipo', 'pack_un', 'foto'], limpioP = p => Object.fromEntries(CP.map(c => [c, ['incluye', 'caja', 'pack_un'].includes(c) ? +p[c] || null : p[c] || (c === 'foto' || c === 'pack_tipo' ? null : '')]));
 E.catPend = new Set(); E.catFuera = new Set(); E.catDesde = '';
 const guardarCat = () => fotoLocal('catalogo', { v: E.catV, l: E.cat, desde: E.catDesde, pendientes: [...E.catPend], fuera: [...E.catFuera], ...(!N && E.catLocal ? { pend: true } : {}) });
 /* Cambia el catálogo aquí al tiro y después en la nube. */
@@ -517,7 +517,7 @@ $('sesion-b').onclick = () => { herrTocada = true; herramienta('opFotos', false)
     s.querySelector('input').onchange = e => { const f = e.target.files[0]; if (!f) return; i++; fotoProducto(p, f).then(ok => { ok ? hechas++ : avisar('No se pudo guardar la foto de ' + p.producto); }); ver(); }; const [a, b] = s.querySelectorAll('button'); a.onclick = () => { i++; ver(); }; b.onclick = () => { i = l.length; ver(); }; }; ver(); s.scrollIntoView({ block: 'center' }); };
 $('catTema').innerHTML = Object.entries(Motor.TEMAS).map(([k, t]) => `<option value="${k}">${t.nombre}</option>`).join('');
 $('catBuscar').oninput = verCatalogo;
-$('catOk').onclick = () => { const l = E.cat.filter(p => marcados.has(clave(p))).map(({ barra, categoria, incluye, caja, ...p }) => ({ ...p, normal: Motor.ahorro(p) ? p.normal : '', lista: p.precio, desde: hoy(), ...($('catHasta').value ? { hasta: $('catHasta').value } : {}), estilo: $('catTema').value })); marcados.clear(); $('catBuscar').value = ''; sumar(l); verCatalogo(); };
+$('catOk').onclick = () => { const l = E.cat.filter(p => marcados.has(clave(p))).map(({ barra, categoria, incluye, caja, pack_tipo, pack_un, ...p }) => ({ ...p, normal: Motor.ahorro(p) ? p.normal : '', lista: p.precio, desde: hoy(), ...($('catHasta').value ? { hasta: $('catHasta').value } : {}), estilo: $('catTema').value })); marcados.clear(); $('catBuscar').value = ''; sumar(l); verCatalogo(); };
 $('irExcel').onclick = () => { ir('Agregar'); herramienta('opExcel', true); $('vAgregar').scrollTop = 0; };
 async function entregar(filename, data) {
   if (!window.claude && /\.jpg$/.test(filename) && matchMedia('(pointer:coarse)').matches) {    // en el teléfono abre WhatsApp y las demás apps
@@ -660,12 +660,13 @@ $('bajarUno').onclick = async () => { const p = actual(), f = Motor.FORMATOS[E.f
 $('buscar').oninput = pintarLista;
 
 // ------------------------------------------------------------------ catálogos
-const C = { modo: 'todo', cats: [], claves: [], dis: 'clasico', color: 'azul', portada: true, precios: true, codigos: true, medida: false, soloFoto: false, titulo: '', sub: '', validez: '' }; let pags = [], numP = 0, idCat = null; E.guardados = [];
+const C = { modo: 'todo', cats: [], claves: [], dis: 'clasico', color: 'azul', portada: true, precios: true, codigos: true, empaque: true, medida: false, soloFoto: false, titulo: '', sub: '', validez: '' }; let pags = [], numP = 0, idCat = null; E.guardados = [];
 $('c-dis').innerHTML = Object.entries(Catalogo.DISENOS).map(([k, d]) => `<button data-v="${k}">${d.nombre}<small>${d.n}</small></button>`).join('');
 $('c-color').innerHTML = Object.entries(Catalogo.COLORES).map(([k, d]) => `<button data-v="${k}" aria-label="${d.nombre}"><i style="background:linear-gradient(115deg,${d.f[1]} 60%,${d.a} 60%)"></i></button>`).join('');
-$('c-op').innerHTML = [['portada', 'Portada'], ['precios', 'Precios'], ['codigos', 'Códigos'], ['medida', 'Precio por kilo o litro'], ['soloFoto', 'Solo con foto propia']].map(([k, t]) => `<label class="linea"><input type="checkbox" data-c="${k}"><span>${t}</span></label>`).join('');
+$('c-op').innerHTML = [['portada', 'Portada'], ['precios', 'Precios'], ['empaque', 'Unidad, display y caja'], ['codigos', 'Códigos'], ['medida', 'Precio por kilo o litro'], ['soloFoto', 'Solo con foto propia']].map(([k, t]) => `<label class="linea"><input type="checkbox" data-c="${k}"><span>${t}</span></label>`).join('');
 function delCatalogo() { const k = C.modo === 'marcados' ? new Set(marcados.size ? marcados : C.claves) : null, g = C.modo === 'cats' ? new Set(C.cats) : null; return E.cat.filter(p => (!k || k.has(clave(p))) && (!g || g.has(catDe(p))) && (!C.soloFoto || p.foto && !p.foto.v)); }
 async function verCatalogos() {
+  avisoNombres();
   if (!E.cats) contar(); listarCatalogos(); const mk = marcados.size || C.claves.length;
   $('c-modo').innerHTML = [['todo', `Todo ${E.cat.length}`], ['cats', 'Por categoría'], ['marcados', `Marcados ${mk}`]].map(([k, t]) => `<button data-v="${k}" aria-pressed="${C.modo === k}">${t}</button>`).join('');
   $('c-cats').hidden = C.modo !== 'cats'; $('c-cats').replaceChildren(...[...E.cats].sort((a, b) => a[0].localeCompare(b[0], 'es')).map(([c, n]) => { const l = document.createElement('label'), i = document.createElement('input'), t = document.createElement('span'); l.className = 'linea'; i.type = 'checkbox'; i.checked = C.cats.includes(c); i.onchange = () => { C.cats = i.checked ? [...C.cats, c] : C.cats.filter(x => x !== c); armar(); }; t.textContent = `${c} (${n})`; l.append(i, t); return l; }));
@@ -754,8 +755,7 @@ const miniDe = p => { const im = new Image(); im.className = 'mini'; im.alt = ''
 function datosProducto(p) {
   const inc = +p.incluye || 1, caja = +p.caja || 0, v = /^\$ ?[\d.]+$/.test(p.precio || '') ? valorDe(p.precio) : 0, um = Motor.ppum(p), cs = E.items.filter(q => !q.demo && p.codigo && q.codigo === p.codigo), ult = cs.filter(q => !q.hasta || q.hasta >= hoy());
   return [['SKU', p.codigo || 'Sin dato'], p.barra && ['Código de barras', p.barra], ['Descripción', p.producto], ['Formato', p.formato || 'Sin dato'],
-    ['Cantidad', p.incluye ? (inc > 1 ? `Display de ${inc} unidades` : '1 unidad') : 'Sin dato'], ['Unidades por caja', caja ? String(caja) : 'Sin dato'],
-    [inc > 1 ? 'Precio del display' : 'Precio', p.precio || 'Sin precio'], inc > 1 && v && ['Precio por unidad', Motor.pesos(v / inc)], caja && v && caja !== inc && ['Precio de la caja, calculado', Motor.pesos(v / inc * caja)],
+    ['Se vende por', p.incluye ? Catalogo.empaques(p).map(e => e.t).join(', ') : 'Sin dato'], [inc > 1 ? 'Precio del display' : 'Precio', p.precio || 'Sin precio'], inc > 1 && v && ['Precio por unidad', Motor.pesos(v / inc)], ...Catalogo.empaques(p).slice(1).filter(e => e.v).map(e => [`${e.t}, calculado`, e.v]),
     um.texto && ['Precio por medida', um.texto.toLowerCase()], ['Categoría', catDe(p)], ['Carteles', !cs.length ? 'Ninguno' : ult.length ? `${ult.length} vigente${ult.length > 1 ? 's' : ''}, ${ult[0].precio}${ult[0].hasta ? ' hasta el ' + dmy(ult[0].hasta) : ''}` : 'Con fecha vencida']].filter(Boolean);
 }
 function consultar(texto = '') {
@@ -783,17 +783,17 @@ let ultimoToque = 0; const rebote = () => { const t = Date.now(), r = t - ultimo
 function cartelDe(x) { if (rebote()) return; E.items = E.items.filter(p => !p.demo); const p = { id: nuevoId(), estilo: 'OFERTA', orden: Date.now(), desde: hoy() }; E.items.push(p); E.actual = p.id; completar(x); editar(p.id); avisar('Cartel creado'); }
 function corregirProducto(p, fin) {
   const v = {}, campo = (k, t, o = {}) => { v[k] = nodo('input', { value: p[k] ?? '', autocomplete: 'off', ...o }); return nodo('label', { className: 'campo' + (o.ancho ? ' todo' : '') }, nodo('span', {}, t), v[k]); }, m = nodo('p', { className: 'sua todo', role: 'alert' });
-  const f = nodo('form', { className: 'form' }, campo('producto', 'Descripción', { ancho: 1, maxLength: 200 }), campo('formato', 'Formato', { placeholder: '250 g', maxLength: 80 }), campo('precio', 'Precio', { placeholder: '$ 1.990' }), campo('incluye', 'Unidades que incluye el precio', { inputMode: 'numeric', placeholder: '1' }), campo('caja', 'Unidades por caja', { inputMode: 'numeric' }), campo('categoria', 'Categoría', { ancho: 1, maxLength: 60 }), m, nodo('button', { className: 'pri todo' }, 'Guardar'));
+  const f = nodo('form', { className: 'form' }, campo('producto', 'Descripción', { ancho: 1, maxLength: 200 }), campo('formato', 'Formato', { placeholder: '250 g', maxLength: 80 }), campo('precio', 'Precio', { placeholder: '$ 1.990' }), campo('incluye', 'Unidades que incluye el precio', { inputMode: 'numeric', placeholder: '1' }), campo('caja', 'Unidades por caja', { inputMode: 'numeric' }), nodo('label', { className: 'campo' }, nodo('span', {}, 'También se vende por'), v.pack_tipo = nodo('select', {}, ...['', 'Pack', 'Display', 'Tira'].map(t => new Option(t || 'Nada más', t, false, t === (p.pack_tipo || ''))))), campo('pack_un', 'Unidades que trae', { inputMode: 'numeric', placeholder: '12' }), campo('categoria', 'Categoría', { ancho: 1, maxLength: 60 }), m, nodo('button', { className: 'pri todo' }, 'Guardar'));
   f.onsubmit = async e => { e.preventDefault(); const n = v.producto.value.trim(), pr = precioDe(v.precio.value.trim()); if (!n) return m.textContent = 'Falta la descripción'; if (v.precio.value.trim() && !pr.t) return m.textContent = 'No entiendo ese precio. Escríbelo como 1.990';
-    const q = limpioP({ ...p, producto: n, formato: v.formato.value.trim(), precio: pr.t || '', incluye: +v.incluye.value.replace(/\D/g, '') || 1, caja: +v.caja.value.replace(/\D/g, '') || null, categoria: v.categoria.value.trim() }); q.foto = p.foto; const antes = clave(p); await registrar([q], clave(q) !== antes ? [antes] : []); verCatalogo(); pintarLista(); avisar('Producto corregido'); fin(q); };
+    const q = limpioP({ ...p, producto: n, formato: v.formato.value.trim(), precio: pr.t || '', incluye: +v.incluye.value.replace(/\D/g, '') || 1, caja: +v.caja.value.replace(/\D/g, '') || null, pack_tipo: v.pack_tipo.value || null, pack_un: v.pack_tipo.value ? +v.pack_un.value.replace(/\D/g, '') || null : null, categoria: v.categoria.value.trim() }); q.foto = p.foto; const antes = clave(p); await registrar([q], clave(q) !== antes ? [antes] : []); verCatalogo(); pintarLista(); avisar('Producto corregido'); fin(q); };
   ventana('Corregir producto', f);
 }
 
 /* Nombres completos: la lista maestra trae nombre, formato, cantidad y categoría de cada código. */
 let NOM = null; const porNombrar = () => NOM && puede('productos') ? E.cat.filter(p => NOM[p.codigo] && !p.incluye) : [];
-function avisoNombres() { const l = porNombrar().length; $('avNom').hidden = !l; if (l) $('avNomT').textContent = `Puedo completar ${l} ${l === 1 ? 'producto' : 'productos'} con su nombre completo, formato, cantidad y categoría.`; }
+function avisoNombres() { const l = porNombrar().length; $('avNom').hidden = $('avCat').hidden = !l; if (l) $('avCatT').textContent = `A ${l} ${l === 1 ? 'producto le falta' : 'productos les falta'} el nombre completo, el contenido y cómo se ${l === 1 ? 'vende' : 'venden'}: unidad, display o caja.`; if (l) $('avNomT').textContent = `Puedo completar ${l} ${l === 1 ? 'producto' : 'productos'} con su nombre completo, formato, cantidad y categoría.`; }
 function verNombres() {
-  const l = porNombrar().sort((a, b) => a.producto.localeCompare(b.producto, 'es') || a.codigo.localeCompare(b.codigo)).map(p => { const [n, f, inc, caja, cat, duda] = NOM[p.codigo]; return { p, n, f, inc, caja, cat, duda, si: true }; }); let solo = '', tope = 40;
+  const l = porNombrar().sort((a, b) => a.producto.localeCompare(b.producto, 'es') || a.codigo.localeCompare(b.codigo)).map(p => { const [n, f, inc, caja, cat, duda, tipo, un] = NOM[p.codigo]; return { p, n, f, inc, caja, cat, duda, tipo, un, si: true }; }); let solo = '', tope = 40;
   const t = nodo('p', { className: 'sua' }), seg = nodo('div', { className: 'seg' }), li = nodo('div'); ventana('Completar nombres', t, seg, li);
   const falso = l.filter(x => valorDe(x.p.normal) > valorDe(x.p.precio)).length; t.textContent = 'Revisa y aplica. Nada cambia hasta que toques Aplicar.' + (falso ? ` También se quita el "precio normal" que venía del Excel: en ${falso} productos mostraría un descuento que no es real.` : '');
   const pie = () => { const n = l.filter(x => x.si).length, b = boton(n ? `Aplicar a ${n}` : 'Marca al menos uno', aplicar, 'pri crece'); b.disabled = !n; pieVentana(b); };
@@ -801,19 +801,19 @@ function verNombres() {
     const pack = x => x.inc > 1, q = solo === 'duda' ? l.filter(x => x.duda) : solo === 'pack' ? l.filter(pack) : l;
     seg.replaceChildren(...[['', `Todos ${l.length}`], ['duda', `Con dudas ${l.filter(x => x.duda).length}`], ['pack', `Por display ${l.filter(pack).length}`]].map(([k, tx]) => { const b = boton(tx, () => { solo = k; tope = 40; ver(); }); b.setAttribute('aria-pressed', k === solo); return b; }));
     li.replaceChildren(...q.slice(0, tope).map(x => {
-      const c = nodo('input', { type: 'checkbox', checked: x.si, onchange: () => { x.si = c.checked; pie(); }, 'aria-label': 'Aplicar a ' + x.n }), nom = nodo('b', {}, x.n), det = nodo('small'), pinta = () => { nom.textContent = x.n; det.textContent = [x.f || 'sin formato', x.inc > 1 && `${x.p.precio} es el display de ${x.inc}`, x.caja && `caja de ${x.caja}`, x.cat].filter(Boolean).join(' · '); }; pinta();
+      const c = nodo('input', { type: 'checkbox', checked: x.si, onchange: () => { x.si = c.checked; pie(); }, 'aria-label': 'Aplicar a ' + x.n }), nom = nodo('b', {}, x.n), det = nodo('small'), pinta = () => { nom.textContent = x.n; det.textContent = [x.f || 'sin formato', x.inc > 1 && `${x.p.precio} es el display de ${x.inc}`, x.un > 1 && x.inc === 1 && `${x.tipo.toLowerCase()} de ${x.un}`, x.caja && `caja de ${x.caja}`, x.cat].filter(Boolean).join(' · '); }; pinta();
       const a = nodo('input', { value: x.n, 'aria-label': 'Nombre', oninput: () => { x.n = a.value.trim(); pinta(); } }), b = nodo('input', { value: x.f, 'aria-label': 'Formato', oninput: () => { x.f = b.value.trim(); pinta(); } }), ed = nodo('div', { className: 'form', hidden: true }, nodo('label', { className: 'campo todo' }, nodo('span', {}, 'Nombre'), a), nodo('label', { className: 'campo todo' }, nodo('span', {}, 'Formato'), b));
       return nodo('div', { className: 'nomF' }, nodo('div', { className: 'linea', style: 'border:0' }, nodo('label', {}, c, nodo('span', {}, nodo('small', {}, `Antes: ${x.p.producto} · ${x.p.codigo}`), nom, det, x.duda && nodo('small', { className: 'duda' }, x.duda))), boton('Editar', () => { ed.hidden = !ed.hidden; if (!ed.hidden) a.focus(); })), ed);
     }), ...(q.length > tope ? [Object.assign(boton(`Mostrar más (${q.length - tope})`, () => { tope += 80; ver(); }), { style: 'width:100%;margin-top:10px' })] : [])); pie();
   }
   async function aplicar() {
-    const s = l.filter(x => x.si && x.n), viejos = new Map(s.map(x => [x.p.codigo, x])); pieVentana(); await registrar(s.map(x => ({ ...x.p, producto: x.n, formato: x.f || x.p.formato || '', incluye: x.inc, caja: x.caja || null, categoria: x.cat, normal: '' })));
+    const s = l.filter(x => x.si && x.n), viejos = new Map(s.map(x => [x.p.codigo, x])); pieVentana(); await registrar(s.map(x => ({ ...x.p, producto: x.n, formato: x.f || x.p.formato || '', incluye: x.inc, caja: x.caja || null, pack_tipo: x.tipo || null, pack_un: x.un || null, categoria: x.cat, normal: '' })));
     let k = 0; if (puede('carteles')) E.items.forEach(q => { const x = !q.demo && viejos.get(q.codigo); if (x && q.producto === x.p.producto) { q.producto = x.n; if (!q.formato) q.formato = x.f; if (q.normal && q.normal === x.p.normal) q.normal = ''; guardar(q); k++; } });
-    $('ventana').close(); E.catFiltro = ''; verCatalogo(); pintarLista(); if (E.vista === 'Editar') llenar(); avisar(`${s.length} productos completados` + (k ? ` y ${k} ${k === 1 ? 'cartel' : 'carteles'}` : ''));
+    $('ventana').close(); E.catFiltro = ''; verCatalogo(); pintarLista(); if (E.vista === 'Catalogos') verCatalogos(); if (E.vista === 'Editar') llenar(); avisar(`${s.length} productos completados` + (k ? ` y ${k} ${k === 1 ? 'cartel' : 'carteles'}` : ''));
   }
   ver();
 }
-$('nomVer').onclick = verNombres;
+$('nomVer').onclick = $('avCatB').onclick = verNombres;
 
 /* Precios que cambiaron en la lista desde que se hizo el cartel. */
 let listaDe = null, listaM = new Map(); const enLista = c => { if (listaDe !== E.cat) { listaDe = E.cat; listaM = new Map(E.cat.filter(p => p.codigo).map(p => [p.codigo, p])); } return listaM.get(c); };
@@ -870,7 +870,7 @@ async function nube() {
   const cat = await fotoLocal('catalogo'); if (cat?.l) { E.cat = cat.l; E.catV = cat.v; E.catDesde = cat.desde || ''; E.catLocal = !!cat.pend; E.catPend = new Set(cat.pendientes || (N && !cat.desde ? cat.l.map(clave) : [])); E.catFuera = new Set(cat.fuera || []); }
   try { await Vectores.cargar(); contar(); for (const n of new Set(Object.values(Motor.TEMAS).flatMap(t => t.v || []))) E.vec[n] = await Vectores.imagen(n); } catch { }
   nube(); fetch('nombres.json').then(r => r.ok ? r.json() : null).then(j => { NOM = j; if (E.vista === 'Agregar') verCatalogo(); else avisoNombres(); }).catch(() => { });
-  try { [E.fuentes, E.logo] = await Promise.all([Motor.fuentes(), deUrl('img/logo.png?v=2.9.0')]); const b = await fotoLocal('logo'); if (b) { E.logo = await deBlob(b); $('marca').src = E.logo.src; } E.version++; } catch (e) { estado('Faltó cargar parte de la app. Vuelve a abrirla.'); }
+  try { [E.fuentes, E.logo] = await Promise.all([Motor.fuentes(), deUrl('img/logo.png?v=2.10.0')]); const b = await fotoLocal('logo'); if (b) { E.logo = await deBlob(b); $('marca').src = E.logo.src; } E.version++; } catch (e) { estado('Faltó cargar parte de la app. Vuelve a abrirla.'); }
   const h = location.hash.slice(1); $('cuenta-b').hidden = false; if (E.perfil) { const c = $('cuenta-t'); c.textContent = E.perfil.nombre.trim().split(/\s+/).slice(0, 2).map(x => x[0].toUpperCase()).join(''); c.hidden = false; $('cuenta-b').querySelector('svg').style.display = 'none'; $('cuenta-b').setAttribute('aria-label', `Cuenta de ${E.perfil.nombre} y administración`); } ir(h === 'imprimir' ? 'Imprimir' : h === 'agregar' ? 'Agregar' : 'Lista'); window.APP = E;
 })();
 }

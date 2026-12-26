@@ -11,7 +11,7 @@
 
 /* Versión instalada, aviso de versión nueva y actualización con un toque. */
 {
-  const V = '2.9.0', $ = id => document.getElementById(id), aviso = $('verAviso'), msg = $('verMsg'), bu = $('verBuscar'), ba = $('verYa');
+  const V = '2.10.0', $ = id => document.getElementById(id), aviso = $('verAviso'), msg = $('verMsg'), bu = $('verBuscar'), ba = $('verYa');
   let ultima = 0;
   const mayor = (a, b) => { const x = a.split('.').map(Number), y = b.split('.').map(Number); for (let i = 0; i < 3; i++) if (x[i] !== y[i]) return x[i] > y[i]; return false; };
   document.querySelectorAll('.vista .pie').forEach(p => { const s = document.createElement('span'); s.className = 'ver'; s.textContent = `Versión ${V}`; p.append(document.createElement('br'), s); });

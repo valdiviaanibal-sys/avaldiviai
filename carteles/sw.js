@@ -2,7 +2,7 @@
 /* Carteles Distribuidora Bianco: modo sin internet. Subir VERSION en cada publicación.
    2.7: la app abre siempre desde la copia completa de su versión. Antes cada archivo se renovaba por su cuenta y con señal lenta
    quedaban mezclados archivos nuevos y antiguos. La versión nueva se descarga entera y se usa al volver a abrir. */
-const VERSION = 'carteles-2.9.0', IA = 'carteles-ia-1';
+const VERSION = 'carteles-2.10.0', IA = 'carteles-ia-1';
 const BASE = ['./', 'app.js', 'temas.js', 'motor.js', 'recorte.js', 'exportar.js', 'qrcode.js', 'dominio.js', 'nube.js', 'vectores.js', 'catalogo.js', 'nombres.json', 'vec/iconos.json', 'lib/supabase.js', 'manifest.json', 'fuentes/anton.ttf', 'fuentes/montserrat.ttf', 'fuentes/montserrat-it.ttf', 'fuentes/roboto.ttf', 'img/logo.png', 'img/sanremo.jpg', 'img/icono-192.png', 'lib/pdf-lib.min.js', 'lib/fontkit.umd.min.js', 'lib/xlsx.full.min.js', 'lib/jszip.min.js', 'lib/ort.wasm.min.js'];
 self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(VERSION).then(c => c.addAll(BASE.map(u => new Request(u, { cache: 'reload' }))))); });
 // El dominio lo comparten otras apps: solo se borran los cachés propios.
