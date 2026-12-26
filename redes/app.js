@@ -182,6 +182,8 @@ function tEsc(t) {
   return `${autOk(t) || t.permiso ? '' : `<p class="mut">Sin autorización firmada. Para un cliente, conviene pedirla en la pestaña Autorización.</p>`}
   <div style="margin-top:16px">${autoHtml(t)}</div>
   ${t.sint === 'auditoria' ? toggleProfundo(t) : ''}
+  <h2>Perímetro WiFi</h2><p class="mut ch">Mira las redes a tu alrededor. Una red con el mismo nombre que la del cliente puede ser un ataque desde afuera.</p>
+  <button class="b w" data-a="verPerimetro">Ver redes del perímetro</button>${perimetroPanel(t)}
   <details class="nota"><summary><b>Hacerlo con el notebook</b></summary>${so()}${cmdHtml(texto(porId.nmred))}${cmdHtml(texto(porId.nmsv))}
   <p class="mut ch">Pasa el archivo .xml al celular o pega el texto que muestra Nmap.</p><button class="b w" data-a="cargarX">Cargar archivo</button>
   <label for="pega">O pega el resultado</label><textarea id="pega" spellcheck="false" autocapitalize="off" placeholder="Nmap scan report for…"></textarea><button class="b" data-a="pegar">Leer lo pegado</button></details>
@@ -313,6 +315,8 @@ async function pdf(t, soloArchivo) {
   if (t.recom) { h('Recomendaciones'); p(t.recom); }
   const eq = new Map(); [...t.escaneos].sort((a, b) => a.f - b.f).forEach(e => e.hosts.forEach(x => { const o = eq.get(x.ip) || { ...x, ps: new Set() }; o.nom = x.nom || o.nom; o.fab = x.fab || o.fab; x.ptos.forEach(q => o.ps.add(q.n + (q.s ? ' ' + q.s : ''))); eq.set(x.ip, o); }));
   if (eq.size) { h(`Equipos encontrados (${eq.size})`); eq.forEach(o => { cabe(10); p([o.ip, o.nom, o.fab, autOk(t) && fuera(o.ip, t.aut.alc) ? 'Fuera del alcance autorizado' : ''].filter(Boolean).join('  |  '), { z: 10, b: 1 }); if (o.ps.size) p('Puertos abiertos: ' + [...o.ps].join(', '), { z: 10 }); y += 1.5; }); }
+  const pm = typeof perimetroDe === 'function' && perimetroDe(t);
+  if (pm && (pm.mismoNombre.length || pm.abiertas.length)) { h('Perímetro WiFi'); if (pm.gemelaInsegura) p(`Red sin protección con el nombre "${pm.ssidC}": posible red falsa (evil twin). Verificar.`, { b: 1, col: [179, 20, 29] }); else if (pm.mismoNombre.length) p(`${pm.mismoNombre.length} antena(s) más con el nombre "${pm.ssidC}": confirmar que sean repetidores.`, { col: [138, 75, 0] }); p(`${pm.total} redes alrededor, ${pm.abiertas.length} abiertas.`, { z: 10, col: [74, 90, 116] }); }
   const camb = typeof cambiosDe === 'function' && cambiosDe(t);
   if (camb && (camb.nuevos.length || camb.pn.length || camb.pc.length || camb.idos.length)) { h('Cambios desde la revisión anterior'); if (camb.nuevos.length) p('Equipos nuevos (revisar): ' + camb.nuevos.join(', '), { b: 1, col: [179, 20, 29] }); if (camb.pn.length) p('Puertos nuevos abiertos (revisar): ' + camb.pn.join(', '), { b: 1, col: [179, 20, 29] }); if (camb.pc.length) p('Puertos que se cerraron: ' + camb.pc.join(', '), { col: [11, 107, 58] }); if (camb.idos.length) p('Equipos que ya no están: ' + camb.idos.join(', '), { col: [74, 90, 116] }); }
   if (t.fotos.length) { h('Fotos'); let col = 0, alto = 0; t.fotos.forEach((f, i) => { const w = 86, hh = Math.min(100, w * f.h / f.w), ww = hh * f.w / f.h; if (!col) { alto = Math.max(hh, t.fotos[i + 1] ? Math.min(100, w * t.fotos[i + 1].h / t.fotos[i + 1].w) : 0); cabe(alto + 4); } d.addImage(f.src, 'JPEG', X + col * 94, y, ww, hh); if (col || i === t.fotos.length - 1) y += alto + 6; col = 1 - col; }); }

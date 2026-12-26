@@ -195,3 +195,41 @@ function panelCambios(t) {
 Object.assign(AA, {
   async autoprueba(b) { b.disabled = true; b.textContent = 'Probando…'; try { PRUEBA = await autoprueba(); } catch (e) { aviso('No se pudo correr la prueba.'); } if (DEK) pintar(1); }
 });
+
+/* ---------- Perímetro WiFi: redes vecinas y posibles redes falsas ---------- */
+function perimetroDe(t) {
+  const pm = t.perimetro; if (!pm || !Array.isArray(pm.redes)) return null;
+  const red = [...pm.redes].sort((a, b) => (b.nivel || -999) - (a.nivel || -999));
+  const ssidC = pm.ssid || '', con = pm.bssid || '';
+  const mismoNombre = ssidC ? red.filter(r => r.ssid === ssidC && r.bssid !== con) : [];
+  const gemelaInsegura = mismoNombre.some(r => r.seg === 'abierta' || r.seg === 'wep');
+  const abiertas = red.filter(r => r.seg === 'abierta' && r.ssid);
+  return { ssidC, con, total: red.length, red, mismoNombre, gemelaInsegura, abiertas };
+}
+function perimetroEnPlan(t, pon) {
+  const pm = perimetroDe(t); if (!pm) return;
+  if (pm.gemelaInsegura) pon(3, `Hay una red sin protección con el mismo nombre que la del cliente ("${pm.ssidC}"). Puede ser una red falsa para robar datos (evil twin). Verifícalo en el lugar.`);
+  else if (pm.mismoNombre.length) pon(2, `Hay ${pm.mismoNombre.length} antena(s) más con el nombre "${pm.ssidC}". Si el cliente no instaló repetidores, puede ser una red falsa.`);
+}
+const barras = n => { n = +n || -100; const b = n >= -55 ? 4 : n >= -67 ? 3 : n >= -75 ? 2 : 1; return '▮'.repeat(b) + '▯'.repeat(4 - b); };
+const SEGN = { wpa3: 'WPA3', wpa2: 'WPA2', wpa: 'WPA', wep: 'WEP', abierta: 'Abierta' };
+function perimetroPanel(t) {
+  const pm = perimetroDe(t); if (!pm) return '';
+  if (!pm.total) return '<div class="nota">No se detectaron redes. Enciende la ubicación del teléfono y Termux:API, y toca de nuevo.</div>';
+  const fila = r => { const mn = r.ssid === pm.ssidC, yo = r.bssid === pm.con, mal = r.seg === 'abierta' || r.seg === 'wep'; return `<div class="wrow"><span class="wb">${barras(r.nivel)}</span><div style="flex:1"><b>${esc(r.ssid || '(oculta)')}</b>${yo ? ' <span class="ver0 ch">(esta)</span>' : mn ? ' <span class="ver3 ch">mismo nombre</span>' : ''}<div class="mut ch">Canal ${esc(r.canal)} · <span class="${mal ? 'ver3' : ''}">${SEGN[r.seg] || r.seg}</span>${r.wps ? ' · WPS' : ''}</div></div></div>`; };
+  return `<div class="nota">${pm.gemelaInsegura ? `<p class="ver3"><b>Cuidado:</b> hay una red sin protección con el nombre "${esc(pm.ssidC)}". Puede ser una red falsa para engañar al cliente.</p>` : pm.mismoNombre.length ? `<p class="ver2">Hay ${pm.mismoNombre.length} antena(s) más con el nombre "${esc(pm.ssidC)}". Confirma que sean repetidores del cliente.</p>` : ''}
+  <p class="mut ch">${pm.total} redes alrededor · ${pm.abiertas.length} abiertas · medido ${hora(t.perimetro.f)}</p>
+  ${pm.red.slice(0, 40).map(fila).join('')}</div>`;
+}
+Object.assign(AA, {
+  async verPerimetro(b) {
+    const h = await hola(); if (!DEK) return;
+    if (!h || h.negado) { conectar(ruta); if (h?.negado) setTimeout(negado, 100); return; }
+    b.disabled = true; b.textContent = 'Buscando redes…';
+    let r; try { r = await ayu('/perimetro'); } catch (e) { r = null; }
+    if (!DEK) return;
+    if (!r || r.error || r.cod >= 400) { b.disabled = false; b.textContent = 'Ver redes del perímetro'; return aviso(r?.error || 'No se pudo leer el WiFi. Enciende la ubicación y abre Termux.'); }
+    const t = actual(); t.perimetro = { f: Date.now(), ssid: r.ssid, bssid: r.bssid, redes: r.redes || [] }; await guardar('trabajos', t);
+    if (ruta === 't-' + t.id) { pintar(1); aviso(`${(r.redes || []).length} redes detectadas.`); }
+  }
+});

@@ -154,6 +154,32 @@ def nmap(args, desde, hasta, espera):
         os.unlink(f.name)
 
 
+def perimetro():
+    """Redes WiFi vecinas (lectura pasiva de beacons). Necesita Termux:API y ubicacion."""
+    if not shutil.which('termux-wifi-scaninfo'):
+        return {'error': 'Instala la app Termux:API (desde F-Droid) y enciende la ubicacion para ver las redes.'}
+    import json as J
+    ci = {}
+    try: ci = J.loads(subprocess.run(['termux-wifi-connectioninfo'], capture_output=True, text=True, timeout=8).stdout or '{}')
+    except Exception: pass
+    try: sc = J.loads(subprocess.run(['termux-wifi-scaninfo'], capture_output=True, text=True, timeout=12).stdout or '[]')
+    except Exception: sc = []
+    if not isinstance(sc, list): sc = []
+    def canal(f):
+        try: f = int(f)
+        except Exception: return 0
+        if 2412 <= f <= 2484: return 14 if f == 2484 else (f - 2407) // 5
+        if 5000 <= f <= 5900: return (f - 5000) // 5
+        return 0
+    redes = []
+    for n in sc:
+        cap = str(n.get('capabilities', '')).upper()
+        seg = 'wpa3' if ('WPA3' in cap or 'SAE' in cap) else 'wpa2' if ('WPA2' in cap or 'RSN' in cap) else 'wpa' if 'WPA' in cap else 'wep' if 'WEP' in cap else 'abierta'
+        f = n.get('frequency') or n.get('frequency_mhz') or n.get('frequency_MHz') or 0
+        redes.append({'ssid': n.get('ssid') or '', 'bssid': (n.get('bssid') or '').lower(), 'nivel': n.get('rssi', n.get('level', n.get('signal_strength', 0))), 'canal': canal(f), 'seg': seg, 'wps': 'WPS' in cap})
+    return {'ssid': ci.get('ssid') or '', 'bssid': (ci.get('bssid') or '').lower(), 'redes': redes}
+
+
 def wifi_info():
     """Seguridad del WiFi conectado (best-effort, necesita Termux:API)."""
     try:
@@ -261,6 +287,8 @@ class H(BaseHTTPRequestHandler):
             return self.responde(200, {'v': VERSION, **r})
         if self.path == '/estado':
             return self.responde(200, E)
+        if self.path == '/perimetro':
+            return self.responde(200, {'v': VERSION, **perimetro()})
         self.responde(404, {'error': 'ruta'})
 
     def do_POST(self):
