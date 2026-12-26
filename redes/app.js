@@ -102,7 +102,7 @@ function hallazgos(t) { // agrupa por puerto en el último dato de cada equipo
 const NAV = [['trabajos', 'Trabajos', 'M4 8h16v12H4zM9 8V4h6v4M4 13h16'], ['clientes', 'Clientes', 'M4 21V6l8-3 8 3v15M9 21v-5h6v5M9 9h.01M15 9h.01M9 12.5h.01M15 12.5h.01'], ['comandos', 'Comandos', 'M5 7l5 5-5 5M12 18h7'], ['calcular', 'Subredes', 'M12 4v5M5 20v-5h14v5M12 9v6M10 4h4M3 20h4M17 20h4M10 20h4M12 15v5']];
 let ruta = '', tab = {}, ctx = null, filtro = '', busca = '';
 const cli = t => D.clientes.get(t?.cli);
-const nomS = t => GUIAS[t.sint]?.t || { red: 'Revisión de red', claves: 'Revisión de claves' }[t.sint] || 'Trabajo';
+const nomS = t => GUIAS[t.sint]?.t || { red: 'Revisión de red', claves: 'Revisión de claves', olvido: 'Clave olvidada' }[t.sint] || 'Trabajo';
 const nomT = t => cli(t)?.nom || 'Cliente sin asignar';
 const autOk = t => !!t?.aut?.firma;
 const cab = (tit, atras) => { $('#tit').textContent = tit; $('#top').innerHTML = (atras ? `<button data-ir="${atras}">‹ Volver</button>` : '') + '<button data-ir="ajustes">Respaldo y datos</button>'; };
@@ -138,7 +138,7 @@ function filaT(t) {
 function vTrabajos() {
   cab('Maletín de Redes');
   const l = [...D.trabajos.values()].sort((a, b) => !!a.cerrado - !!b.cerrado || b.f - a.f), dias = (Date.now() - D.conf.respaldo) / 864e5;
-  m.innerHTML = `${AUTO ? `<button class="b p w grande" data-a="revisar">${ico(ICOR)}Ver la revisión en marcha</button>` : botonAuto()}<p class="mut ch">Conéctate al WiFi del cliente y toca el botón. Busca los equipos, prueba internet y marca lo que conviene revisar.</p><h2>¿Qué le pasa al cliente?</h2><div class="sint">${Object.entries(GUIAS).map(([k, g]) => `<button data-a="nuevoT" data-v="${k}">${ico(g.i)}${g.t}</button>`).join('')}</div>
+  m.innerHTML = `${AUTO ? `<button class="b p w grande" data-a="revisar">${ico(ICOR)}Ver la revisión en marcha</button>` : botonAuto()}<p class="mut ch">Conéctate al WiFi del cliente y toca el botón. Busca los equipos, prueba internet y marca lo que conviene revisar.</p><h2>¿Qué le pasa al cliente?</h2><div class="sint"><button data-a="nuevoT" data-v="olvido" class="olv">${ico('M7 11V8a5 5 0 0 1 10 0v3M5 11h14v10H5zM12 15v2')}Olvidó su clave</button>${Object.entries(GUIAS).map(([k, g]) => `<button data-a="nuevoT" data-v="${k}">${ico(g.i)}${g.t}</button>`).join('')}</div>
   <p class="mut ch">Toca el problema mientras hablas: se abre la guía con qué preguntar. El cliente lo asignas después.</p>
   <button class="b w" data-a="nuevoT" data-v="claves" style="margin-bottom:10px">Revisar claves del cliente</button>
   <button class="b w" data-a="nuevoT" data-v="otro">Otro trabajo o visita</button>
@@ -148,7 +148,7 @@ function vTrabajos() {
 
 const TABS = [['guia', 'Guía'], ['aut', 'Autorización'], ['esc', 'Escaneo'], ['cla', 'Claves'], ['inf', 'Informe']];
 function vTrabajo(t) {
-  const c = cli(t), a = tab[t.id] || (GUIAS[t.sint] ? 'guia' : t.sint === 'claves' ? 'cla' : 'esc'), g = GUIAS[t.sint]; cab(nomT(t), 'trabajos');
+  const c = cli(t), a = tab[t.id] || (GUIAS[t.sint] ? 'guia' : ['claves', 'olvido'].includes(t.sint) ? 'cla' : 'esc'), g = GUIAS[t.sint]; cab(nomT(t), 'trabajos');
   m.innerHTML = `<div class="fila"><span>${esc(nomS(t))} · ${fecha(t.f)} ${hora(t.f)}</span>${c?.fono ? `<a href="tel:${esc(c.fono.replace(/[^\d+]/g, ''))}">${esc(c.fono)}</a>` : ''}</div>
   ${c ? `<p><a href="#c-${esc(c.id)}">Ver ficha del cliente</a></p>` : `<label for="selc">Cliente</label><div class="fila"><select id="selc" data-c="asignar" style="flex:2 1 180px"><option value="">Elegir cliente</option>${[...D.clientes.values()].sort((x, y) => x.nom.localeCompare(y.nom)).map(x => `<option value="${esc(x.id)}">${esc(x.nom || 'Sin nombre')}</option>`).join('')}</select><button class="b" data-a="cliDeT">Cliente nuevo</button></div>`}
   <div class="tabs" role="tablist">${TABS.map(x => `<button role="tab" aria-selected="${x[0] === a}" data-a="tab" data-v="${x[0]}">${x[1]}${x[0] === 'aut' && autOk(t) ? ' ✓' : ''}</button>`).join('')}</div>
@@ -188,13 +188,14 @@ function tEsc(t) {
 }
 function tInf(t) {
   const h = hallazgos(t);
-  return `<h2>${h.length ? 'Puntos por revisar' : 'Informe para el cliente'}</h2>
+  return `${planHtml(t)}<h2>${h.length ? 'Puntos por revisar' : 'Informe para el cliente'}</h2>
   ${h.map(x => `<div class="hal"><b class="n${x.r[0]}">${NIV[x.r[0]]}: ${esc(x.r[1])} (puerto ${x.n})</b><p>${esc(x.r[2])} ${esc(x.r[3])}</p><p class="mut ch">${x.ips.map(esc).join(', ')}</p></div>`).join('')}
   <p class="mut ch">${h.length ? 'Un puerto abierto no es una falla por sí solo. Confirma cada punto antes de entregarlo.' : 'Si cargas un escaneo, los puertos que conviene revisar aparecen aquí solos.'}</p>
   <label for="hecho">Qué hiciste</label><textarea id="hecho" data-f="hecho">${esc(t.hecho)}</textarea>
   <label for="recom">Qué recomiendas</label><textarea id="recom" data-f="recom">${esc(t.recom)}</textarea>
   <h2>Fotos</h2><button class="b" data-a="foto">Agregar foto</button><div class="fotos">${t.fotos.map(f => `<div><img src="${esc(f.src)}" alt="Foto del trabajo"><button class="b d w" data-a="borraF" data-v="${esc(f.id)}">Quitar</button></div>`).join('')}</div>
-  <button class="b p w" data-a="pdf">Crear informe PDF</button>
+  <button class="b p w grande" data-a="enviarI">Enviar informe al cliente</button><p class="mut ch">Se abre la lista para elegir WhatsApp o correo.</p>
+  <button class="b w" data-a="pdf">Descargar PDF</button>
   <div class="fila" style="margin-top:12px"><button class="b" data-a="cerrar">${t.cerrado ? 'Volver a abrir' : 'Marcar terminado'}</button><button class="b d" data-a="borraT">Eliminar trabajo</button></div>`;
 }
 
@@ -284,7 +285,7 @@ async function achicar(f) {
   return { id: uid(), src: c.toDataURL('image/jpeg', .72), w: c.width, h: c.height };
 }
 const cargaPdf = () => window.jspdf ? Promise.resolve() : new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'jspdf.js'; s.onload = ok; s.onerror = () => no(new Error('No se pudo cargar el generador de PDF.')); document.head.append(s); });
-async function pdf(t) {
+async function pdf(t, soloArchivo) {
   await cargaPdf(); const d = new jspdf.jsPDF({ unit: 'mm', format: 'letter' }), W = 216, X = 18, A = W - 36, c = cli(t); let y = 0;
   const ok = s => String(s ?? '').replace(/[^\n\x20-\x7e\xa0-\xff]/g, x => ({ '–': '-', '—': '-', '“': '"', '”': '"', '‘': "'", '’': "'", '…': '...' }[x] || ''));
   const cabe = h => { if (y + h > 262) { d.addPage(); y = 20; } };
@@ -292,19 +293,22 @@ async function pdf(t) {
   const h = s => { cabe(22); y += 6; p(s, { z: 15, b: 1, col: [11, 79, 179] }); y += 1.5; };
   d.setFillColor(11, 79, 179).rect(0, 0, W, 38, 'F'); y = 17; p('Informe de revisión de red', { z: 22, b: 1, col: [255, 255, 255] }); y = 27; p([D.conf.tec, D.conf.fono].filter(Boolean).join('  |  ') || ' ', { col: [255, 255, 255] }); y = 48;
   p(nomT(t), { z: 16, b: 1 }); y += 1; p([nomS(t), `Atendido el ${fecha(t.f)}`, c?.dir].filter(Boolean).join('  |  '));
+  const pl = plan(t), bl = (n, l, col) => { if (!l.length) return; cabe(16); y += 2; p(n, { b: 1, col }); l.forEach(i => p('- ' + i)); };
+  if (pl.h.length + pl.s.length + pl.b.length) { h('Plan de mejora'); bl('Hoy', pl.h, [179, 20, 29]); bl('Esta semana', pl.s, [138, 75, 0]); bl('Lo que está bien', pl.b, [11, 107, 58]); }
   if (t.prob) { h('Problema informado'); p(t.prob); } if (t.hecho) { h('Trabajo realizado'); p(t.hecho); }
   if (t.diag) { h('Estado de la conexión'); veredicto(t.diag).forEach(v => p(v[1] + ' ' + v[2], { b: v[0] > 1 })); filasDiag(t.diag).forEach(f => p(f[0] + ': ' + f[1], { z: 10, col: [74, 90, 116] })); }
   const g = hallazgos(t);
   if (g.length) { h('Puntos por revisar'); g.forEach(x => { cabe(20); p(`Prioridad ${NIV[x.r[0]].toLowerCase()}: ${x.r[1]} (puerto ${x.n})`, { b: 1, col: [[0, 0, 0], [74, 90, 116], [138, 75, 0], [179, 20, 29]][x.r[0]] }); p(x.r[2] + ' ' + x.r[3]); p('Equipos: ' + x.ips.join(', '), { z: 10, col: [74, 90, 116] }); y += 2.5; }); p('Un puerto abierto no es una falla por sí solo. Las prioridades son una orientación según el servicio encontrado.', { z: 9, col: [74, 90, 116] }); }
   if (t.claves?.length) { h('Revisión de claves'); [...t.claves].sort((a, b) => b.niv - a.niv).forEach(x => p(`${x.cta}: ${NCL[x.niv]}. ${accion(x)}`, { b: x.niv === 3 })); y += 1; p('Las claves se evaluaron en el equipo del técnico y no se guardaron.', { z: 9, col: [74, 90, 116] }); }
-  const mal = PRACT.filter(q => t.pract?.[q[0]] === 'no'); if (mal.length) { h('Costumbres por mejorar'); mal.forEach(q => p('- ' + q[2], { b: q[3] === 3 })); }
+  if (t.claves?.length || t.recu?.length) { h('Para no olvidar tus claves'); CONSEJOS.forEach(x => p('- ' + x)); }
   if (t.recom) { h('Recomendaciones'); p(t.recom); }
   const eq = new Map(); [...t.escaneos].sort((a, b) => a.f - b.f).forEach(e => e.hosts.forEach(x => { const o = eq.get(x.ip) || { ...x, ps: new Set() }; o.nom = x.nom || o.nom; o.fab = x.fab || o.fab; x.ptos.forEach(q => o.ps.add(q.n + (q.s ? ' ' + q.s : ''))); eq.set(x.ip, o); }));
   if (eq.size) { h(`Equipos encontrados (${eq.size})`); eq.forEach(o => { cabe(10); p([o.ip, o.nom, o.fab, autOk(t) && fuera(o.ip, t.aut.alc) ? 'Fuera del alcance autorizado' : ''].filter(Boolean).join('  |  '), { z: 10, b: 1 }); if (o.ps.size) p('Puertos abiertos: ' + [...o.ps].join(', '), { z: 10 }); y += 1.5; }); }
   if (t.fotos.length) { h('Fotos'); let col = 0, alto = 0; t.fotos.forEach((f, i) => { const w = 86, hh = Math.min(100, w * f.h / f.w), ww = hh * f.w / f.h; if (!col) { alto = Math.max(hh, t.fotos[i + 1] ? Math.min(100, w * t.fotos[i + 1].h / t.fotos[i + 1].w) : 0); cabe(alto + 4); } d.addImage(f.src, 'JPEG', X + col * 94, y, ww, hh); if (col || i === t.fotos.length - 1) y += alto + 6; col = 1 - col; }); }
   if (autOk(t)) { const a = t.aut; cabe(68); h('Autorización del cliente'); p(`${a.nom}${a.cargo ? ', ' + a.cargo : ''}, autorizó el ${fecha(a.f)} a las ${hora(a.f)} la revisión y el escaneo de: ${partes(a.alc).join(', ')}.`); cabe(32); d.addImage(a.firma, 'PNG', X, y, 60, 60 * a.prop); y += 60 * a.prop + 3; }
   const n = d.getNumberOfPages(); for (let i = 1; i <= n; i++) { d.setPage(i).setFontSize(9).setFont('helvetica', 'normal').setTextColor(74, 90, 116); d.text(`Página ${i} de ${n}`, W - X, 272, { align: 'right' }); }
-  await descargar(`Informe ${ok(nomT(t)).replace(/[^\wáéíóúñÁÉÍÓÚÑ -]/g, '').slice(0, 50).trim()} ${fecha(t.f)}.pdf`, d.output('blob'));
+  const nomA = `Informe ${ok(nomT(t)).replace(/[^\wáéíóúñÁÉÍÓÚÑ -]/g, '').slice(0, 50).trim()} ${fecha(t.f)}.pdf`, blob = d.output('blob');
+  if (soloArchivo) return { nom: nomA, blob }; await descargar(nomA, blob);
 }
 
 /* ---------- Acciones ---------- */
@@ -349,7 +353,7 @@ const A = {
   async borraE(b) { if (!seguro(b)) return; const t = actual(); t.escaneos = t.escaneos.filter(x => x.id !== b.dataset.v); await guardar('trabajos', t); pintar(1); },
   foto() { const t = actual(); pedir('image/*', async f => { try { t.fotos.push(await achicar(f)); await guardar('trabajos', t); pintar(1); } catch (e) { aviso('No se pudo leer esa imagen. Prueba con otra.'); } }); },
   async borraF(b) { if (!seguro(b)) return; const t = actual(); t.fotos = t.fotos.filter(x => x.id !== b.dataset.v); await guardar('trabajos', t); pintar(1); },
-  async pdf(b) { b.textContent = 'Creando informe…'; try { await pdf(actual()); aviso('Informe creado.'); } catch (e) { aviso('No se creó el informe. ' + (e.message || 'Intenta de nuevo.')); } b.textContent = 'Crear informe PDF'; },
+  async pdf(b) { b.textContent = 'Creando informe…'; try { await pdf(actual()); aviso('Informe creado.'); } catch (e) { aviso('No se creó el informe. ' + (e.message || 'Intenta de nuevo.')); } b.textContent = 'Descargar PDF'; },
   async cerrar() { const t = actual(); t.cerrado = t.cerrado ? 0 : Date.now(); if (await guardar('trabajos', t)) { pintar(1); aviso(t.cerrado ? 'Trabajo terminado.' : 'Trabajo abierto de nuevo.'); } },
   async borraT(b) { if (seguro(b) && await borrar('trabajos', actual().id)) ir('trabajos'); },
   async borraC(b) { const c = actC(); if ([...D.trabajos.values()].some(t => t.cli === c.id)) return aviso('Este cliente tiene trabajos. Elimínalos primero.'); if (seguro(b) && await borrar('clientes', c.id)) ir('clientes'); },
@@ -382,7 +386,7 @@ const A = {
   },
   async sinEjemplo() { for (const t of [...D.trabajos.values()]) if (t.cli === 'ejemplo') await borrar('trabajos', t.id); await borrar('clientes', 'ejemplo'); pintar(); aviso('Ejemplo eliminado.'); }
 };
-Object.assign(A, ACC, ACL);
+Object.assign(A, ACC, ACL, AR);
 let ocupado = 0;
 document.addEventListener('click', async e => {
   const r = e.target.closest('[data-ir]'); if (r) return ir(r.dataset.ir);

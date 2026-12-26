@@ -43,7 +43,8 @@ let ULT = null;
 const accion = x => x.filt ? 'Aparece en filtraciones conocidas: no volver a usarla.' : x.rep ? 'Se repite en otra cuenta: usar una distinta.' : x.niv === 3 ? 'Es fácil de adivinar: reemplazarla.' : x.niv === 2 ? 'Usar una más larga, de 4 palabras al azar o 12 caracteres o más.' : 'Mantenerla y no repetirla en otra cuenta.';
 function tCla(t) {
   cl(t); const l = [...t.claves].sort((a, b) => b.niv - a.niv);
-  return `<h2>Que el cliente escriba su clave aquí</h2><p class="mut">Pásale el celular. No te la debe decir. La app la evalúa y la borra: solo guarda el resultado.</p>
+  if (t.recAct) return recuHtml(t);
+  return `${recuHtml(t)}<h2>Evaluar una clave que sí recuerda</h2><p class="mut">Pásale el celular. No te la debe decir. La app la evalúa y la borra: solo guarda el resultado.</p>
   <label for="ccta">¿De qué es la clave?</label><select id="ccta">${CUENTAS.map(x => `<option${x === (ULT?.t === t.id ? ULT.cta : '') ? ' selected' : ''}>${x}</option>`).join('')}</select>
   <label for="cv">Clave</label><input id="cv" type="password" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done">
   <label style="display:flex;gap:12px;align-items:center;font-weight:500"><input type="checkbox" data-c="verc">Mostrar mientras escribe</label>
@@ -53,9 +54,7 @@ function tCla(t) {
   <h2>Costumbres del negocio</h2>${PRACT.map(p => `<div class="it"><p>${esc(p[1])}</p><div class="so">${[['si', 'Sí'], ['no', 'No']].map(o => `<button class="b" data-a="pract" data-k="${p[0]}" data-v="${o[0]}" aria-pressed="${t.pract[p[0]] === o[0]}">${o[1]}</button>`).join('')}</div>${t.pract[p[0]] === 'no' ? `<p class="ver${p[3]} ch">${esc(p[2])}</p>` : ''}</div>`).join('')}
   <p class="mut ch">El resultado sale en el informe PDF, sin ninguna clave.</p>`;
 }
-const PAL = 'abeja acero agua ajedrez alerce algodon ancla arena arpa avena azufre balsa bambu barco bosque botella brisa bronce bruma cabra cacao calafate caldera camino campana canasta canela canoa caracol carbon carpa cascada castor cebada cedro ceniza cereza cesta ciervo cobre cofre cometa condor coral corcho cordero cuarzo cumbre dado delfin diente domingo duna durazno eclipse enchufe escalera escoba esfera espejo espiga esponja estufa faro fideo flauta foca fogata fresa frutilla galleta ganso garza gaviota girasol globo gorro granito grillo guante guitarra harina helecho hielo hongo huemul imán isla jabon jarro jinete junco kayak lagarto lampara lana lapiz laurel lechuza lenga lenteja limon linterna lobo loza luna madera maleta mango manta mapa marea martillo menta metal miel molino montura mora musgo naranja nido niebla nogal nube nuez nutria olivo olla orca oveja pala palmera pan papel parche pato peine pera perla pez piedra pimiento pinguino pino pluma polen poncho puente puma quinoa quena rama rana raton regla reloj remo resina rio roble rosca ruibarbo sabado sal sandia sauce semilla serrucho silla sombra sopa tambor taza teja telar tenedor tigre timon tiza tomate toronja torre trebol trigo trineo trompo trueno tuerca turrón uva vaca vela veleta ventana viento violin volcan yate yeso zanahoria zapato zorro'.normalize('NFD').replace(/[\u0300-\u036f]/g, '').split(' ');
 const alAzar = n => { const l = Math.floor(4294967296 / n) * n; let x; do x = crypto.getRandomValues(new Uint32Array(1))[0]; while (x >= l); return x % n; };
-const propuesta = () => { const w = Array.from({ length: 5 }, () => PAL[alAzar(PAL.length)]); w[alAzar(5)] += alAzar(90) + 10; const i = alAzar(5); w[i] = w[i][0].toUpperCase() + w[i].slice(1); return w.join('-'); };
 const ACL = {
   async evalua(b) {
     const i = $('#cv'), c = i.value, cta = $('#ccta').value, t = cl(actual()); if (!c) return aviso('Falta escribir la clave.');
@@ -66,7 +65,7 @@ const ACL = {
     const x = { id: uid(), cta, niv: j.niv, filt, rep: !!rep, f: Date.now() }; ULT = { ...x, q: rep ? ['Es la misma que en: ' + rep + '.', ...j.q] : j.q, t: t.id };
     t.claves.push(x); await guardar('trabajos', t); if (ruta === 't-' + t.id) { pintar(1); $('#ult')?.scrollIntoView({ block: 'center' }); }
   },
-  propon() { $('#prop').innerHTML = cmdHtml(propuesta()) + '<p class="mut ch">Se crea al azar y no queda guardada. Que el cliente la anote en su gestor de contraseñas.</p>'; },
+  propon() { $('#prop').innerHTML = cmdHtml(frase(ULT && ['WiFi', 'Router', 'Cámaras o DVR', 'Servidor o NAS'].includes(ULT.cta))) + '<p class="mut ch">Que el cliente se imagine la escena para recordarla. No queda guardada.</p>'; },
   async quitaC(b) { if (!seguro(b)) return; const t = actual(); t.claves = t.claves.filter(x => x.id !== b.dataset.v); if (ULT?.id === b.dataset.v) ULT = null; await guardar('trabajos', t); pintar(1); },
   async pract(b) { const t = cl(actual()), { k, v } = b.dataset; t.pract[k] = t.pract[k] === v ? '' : v; await guardar('trabajos', t); pintar(1); }
 };
