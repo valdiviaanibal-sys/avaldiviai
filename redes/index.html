@@ -71,6 +71,9 @@ canvas.firma{width:100%;height:180px;background:#fff;border:1.5px solid var(--li
 .hal{padding:12px 0;border-bottom:1.5px solid var(--lin)}.n3{color:var(--alta)}.n2{color:var(--media)}.n1{color:var(--mut)}
 .fotos{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px;margin:12px 0}.fotos img{width:100%;height:120px;object-fit:cover;border-radius:10px;display:block}
 summary{min-height:44px;line-height:44px;cursor:pointer}
+.grande{min-height:76px;font-size:22px;display:flex;align-items:center;justify-content:center;gap:12px}.grande svg{width:32px;height:32px}
+.bar{height:14px;border-radius:7px;background:var(--lin);overflow:hidden;margin:12px 0}.bar i{display:block;height:100%;background:var(--nar);transition:width .4s}
+.diag{margin-top:18px}.ver3{color:var(--alta)}.ver2{color:var(--media)}.ver0{color:var(--ok)}.pasos{padding-left:22px}.pasos li{margin:0 0 16px}
 .fr{display:grid;grid-template-columns:1fr 1fr 44px;gap:8px;margin-bottom:8px}.fr.e{grid-template-columns:1fr 1fr}.fr.e .b{grid-column:1/-1;min-height:44px}.fr .b{padding:0}
 .bits{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:16px 0 6px}.oct{display:grid;grid-template-columns:repeat(8,1fr);gap:2px}.oct i{height:44px;border-radius:3px;background:var(--azul);color:#fff;font:500 13px/44px Mono,monospace;text-align:center}.oct i.h{background:var(--nar);color:#1b0d03}
 .oct b{grid-column:1/-1;text-align:center;font-size:20px;font-variant-numeric:tabular-nums}
@@ -86,6 +89,7 @@ input[type=range]{padding:0;border:0;accent-color:var(--azul)}
 <input type="file" id="archivo" hidden>
 <script src="datos.js"></script>
 <script src="clave.js"></script>
+<script src="auto.js"></script>
 <script src="app.js"></script>
 <script>
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').then(r=>r.addEventListener('updatefound',()=>{const n=r.installing;n.addEventListener('statechange',()=>{if(n.state==='installed'&&navigator.serviceWorker.controller)estado('Hay una versión nueva. Cierra la app y vuelve a abrirla.',1)})})).catch(()=>{});

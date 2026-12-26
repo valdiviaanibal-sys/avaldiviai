@@ -122,21 +122,21 @@ function pintar(mant) {
   if (!DEK) return;
   const y = scrollY; ruta = location.hash.slice(1) || 'trabajos'; $('#est').textContent = '';
   const [k, id] = [ruta.slice(0, 2), ruta.slice(2)];
-  const v = { trabajos: vTrabajos, clientes: vClientes, comandos: vComandos, calcular: vCalcular, ajustes: vAjustes }[ruta];
+  const v = { trabajos: vTrabajos, clientes: vClientes, comandos: vComandos, calcular: vCalcular, ajustes: vAjustes, conectar: vConectar }[ruta];
   if (v) v(); else if (k === 't-' && D.trabajos.has(id)) vTrabajo(D.trabajos.get(id)); else if (k === 'c-' && D.clientes.has(id)) vCliente(D.clientes.get(id));
   else { ruta = 'trabajos'; vTrabajos(); }
-  const act = k === 't-' ? 'trabajos' : k === 'c-' ? 'clientes' : ruta;
+  const act = k === 't-' ? 'trabajos' : k === 'c-' ? 'clientes' : ruta === 'conectar' ? 'trabajos' : ruta;
   $('#nav').innerHTML = NAV.map(n => `<a href="#${n[0]}"${n[0] === act ? ' aria-current="page"' : ''}>${ico(n[2])}${n[1]}</a>`).join('');
   scrollTo(0, mant ? y : 0);
 }
 
 function filaT(t) {
-  const g = GUIAS[t.sint]; return `<li><a class="f" href="#t-${esc(t.id)}"><div><b>${esc(nomT(t))}</b><div class="mut ch">${esc(g?.t || 'Trabajo')} · ${fecha(t.f)} ${hora(t.f)}</div></div><span class="et ${t.cerrado ? 'ok' : 'n'}">${t.cerrado ? 'Terminado' : 'Abierto'}</span></a></li>`;
+  const g = GUIAS[t.sint]; return `<li><a class="f" href="#t-${esc(t.id)}"><div><b>${esc(nomT(t))}</b><div class="mut ch">${esc(g?.t || (t.sint === 'red' ? 'Revisión de red' : 'Trabajo'))} · ${fecha(t.f)} ${hora(t.f)}</div></div><span class="et ${t.cerrado ? 'ok' : 'n'}">${t.cerrado ? 'Terminado' : 'Abierto'}</span></a></li>`;
 }
 function vTrabajos() {
-  cab('¿Qué le pasa al cliente?');
+  cab('Maletín de Redes');
   const l = [...D.trabajos.values()].sort((a, b) => !!a.cerrado - !!b.cerrado || b.f - a.f), dias = (Date.now() - D.conf.respaldo) / 864e5;
-  m.innerHTML = `<div class="sint">${Object.entries(GUIAS).map(([k, g]) => `<button data-a="nuevoT" data-v="${k}">${ico(g.i)}${g.t}</button>`).join('')}</div>
+  m.innerHTML = `${AUTO ? `<button class="b p w grande" data-a="revisar">${ico(ICOR)}Ver la revisión en marcha</button>` : botonAuto()}<p class="mut ch">Conéctate al WiFi del cliente y toca el botón. Busca los equipos, prueba internet y marca lo que conviene revisar.</p><h2>¿Qué le pasa al cliente?</h2><div class="sint">${Object.entries(GUIAS).map(([k, g]) => `<button data-a="nuevoT" data-v="${k}">${ico(g.i)}${g.t}</button>`).join('')}</div>
   <p class="mut ch">Toca el problema mientras hablas: se abre la guía con qué preguntar. El cliente lo asignas después.</p>
   <button class="b w" data-a="nuevoT" data-v="otro">Otro trabajo o visita</button>
   ${l.length && dias > 7 ? `<div class="nota">${D.conf.respaldo ? 'Tu último respaldo es del ' + fecha(D.conf.respaldo) + '.' : 'Aún no tienes respaldo.'} Tus datos están solo en este equipo. <a href="#ajustes">Respaldar ahora</a></div>` : ''}
@@ -145,8 +145,8 @@ function vTrabajos() {
 
 const TABS = [['guia', 'Guía'], ['aut', 'Autorización'], ['esc', 'Escaneo'], ['inf', 'Informe']];
 function vTrabajo(t) {
-  const c = cli(t), a = tab[t.id] || 'guia', g = GUIAS[t.sint]; cab(nomT(t), 'trabajos');
-  m.innerHTML = `<div class="fila"><span>${esc(g?.t || 'Trabajo')} · ${fecha(t.f)} ${hora(t.f)}</span>${c?.fono ? `<a href="tel:${esc(c.fono.replace(/[^\d+]/g, ''))}">${esc(c.fono)}</a>` : ''}</div>
+  const c = cli(t), a = tab[t.id] || (GUIAS[t.sint] ? 'guia' : 'esc'), g = GUIAS[t.sint]; cab(nomT(t), 'trabajos');
+  m.innerHTML = `<div class="fila"><span>${esc(g?.t || (t.sint === 'red' ? 'Revisión de red' : 'Trabajo'))} · ${fecha(t.f)} ${hora(t.f)}</span>${c?.fono ? `<a href="tel:${esc(c.fono.replace(/[^\d+]/g, ''))}">${esc(c.fono)}</a>` : ''}</div>
   ${c ? `<p><a href="#c-${esc(c.id)}">Ver ficha del cliente</a></p>` : `<label for="selc">Cliente</label><div class="fila"><select id="selc" data-c="asignar" style="flex:2 1 180px"><option value="">Elegir cliente</option>${[...D.clientes.values()].sort((x, y) => x.nom.localeCompare(y.nom)).map(x => `<option value="${esc(x.id)}">${esc(x.nom || 'Sin nombre')}</option>`).join('')}</select><button class="b" data-a="cliDeT">Cliente nuevo</button></div>`}
   <div class="tabs" role="tablist">${TABS.map(x => `<button role="tab" aria-selected="${x[0] === a}" data-a="tab" data-v="${x[0]}">${x[1]}${x[0] === 'aut' && autOk(t) ? ' ✓' : ''}</button>`).join('')}</div>
   <div>${{ guia: tGuia, aut: tAut, esc: tEsc, inf: tInf }[a](t, g)}</div>`;
@@ -156,13 +156,13 @@ const paso = (t, k, s, id) => `<div class="paso"><label><input type="checkbox" d
 function tGuia(t, g) {
   return `${g ? `<h2>Pregunta por teléfono</h2>${g.tel.map((s, i) => paso(t, 'p' + i, s)).join('')}` : ''}
   <label for="prob">Qué te contó el cliente</label><textarea id="prob" data-f="prob">${esc(t.prob)}</textarea>
-  ${g ? `<h2>En terreno, en este orden</h2>${so()}${g.ter.map((x, i) => paso(t, 't' + i, x[0], x[1])).join('')}` : ''}
+  ${g ? `<h2>En terreno, primero esto</h2>${autoHtml(t)}<h2>Después, en este orden</h2>${so()}${g.ter.map((x, i) => paso(t, 't' + i, x[0], x[1])).join('')}` : ''}
   <button class="b w" data-a="cmdT" style="margin-top:16px">Ver todos los comandos</button>`;
 }
 function tAut(t) {
   const a = t.aut, c = cli(t);
   if (autOk(t)) return `<h2>Autorización firmada</h2><dl><dt>Autoriza</dt><dd>${esc(a.nom)}</dd>${a.cargo ? `<dt>Cargo</dt><dd>${esc(a.cargo)}</dd>` : ''}<dt>Alcance</dt><dd>${partes(a.alc).map(esc).join('<br>')}</dd><dt>Fecha</dt><dd>${fecha(a.f)} ${hora(a.f)}</dd></dl><img class="firma" src="${esc(a.firma)}" alt="Firma de ${esc(a.nom)}"><p><button class="b" data-a="rehacer">Hacer una nueva</button></p>`;
-  const alc = a.alc ?? (c?.redes || []).map(r => r.ip).filter(Boolean).join('\n');
+  const alc = a.alc ?? ((c?.redes || []).map(r => r.ip).filter(Boolean).join('\n') || t.diag?.red || '');
   return `<h2>Antes de escanear, que firme el cliente</h2><p class="mut">Debe firmar alguien que pueda autorizar trabajos en esa red.</p>
   <label for="alc">Redes o equipos autorizados, uno por línea</label><textarea id="alc" data-fa="alc" placeholder="192.168.1.0/24" autocapitalize="off" spellcheck="false">${esc(alc)}</textarea>
   <label for="anom">Nombre de quien autoriza</label><input id="anom" data-fa="nom" value="${esc(a.nom ?? c?.cont ?? '')}" autocomplete="off">
@@ -174,11 +174,11 @@ function tAut(t) {
 const jack = p => { const n = nivel(p), col = ['#2f9e63', '#5b7fb8', '#ff7a1a', '#d3222c'][n]; return `<div class="jack" title="${esc(p.v || p.s)}"><svg viewBox="0 0 50 42" aria-hidden="true"><rect width="50" height="42" rx="5" fill="#0c1a30" stroke="#5a6f94"/><path d="M8 35V15h8V9h18v6h8v20z" fill="${col}"/><path d="M13 35v-9M18 35v-9M23 35v-9M28 35v-9M33 35v-9M38 35v-9" stroke="#0c1a30" stroke-width="2"/></svg>${p.n}<br><span class="mut">${esc(p.s || p.pr)}</span></div>`; };
 function tEsc(t) {
   const e = [...t.escaneos].sort((a, b) => b.f - a.f);
-  return `${autOk(t) ? '' : `<p class="nota r">Este trabajo no tiene autorización firmada. Pídela antes de escanear.</p>`}
-  <h2>${e.length ? 'Agregar otro escaneo' : 'Escanea y carga aquí el resultado'}</h2>
-  ${so()}${cmdHtml(texto(porId.nmred))}${cmdHtml(texto(porId.nmsv))}<p class="mut ch">${D.conf.so === 'm' ? 'Pega el comando en Termux. El archivo queda en Descargas: cárgalo aquí abajo. <a href="#comandos">Preparar Termux</a>' : 'Pasa el archivo .xml al celular o pega el texto que muestra Nmap.'}</p>
-  <div class="fila"><button class="b p" data-a="cargarX">Cargar archivo</button></div>
-  <label for="pega">O pega el resultado</label><textarea id="pega" spellcheck="false" autocapitalize="off" placeholder="Nmap scan report for…"></textarea><button class="b" data-a="pegar">Leer lo pegado</button>
+  return `${autOk(t) || t.permiso ? '' : `<p class="mut">Sin autorización firmada. Para un cliente, conviene pedirla en la pestaña Autorización.</p>`}
+  <div style="margin-top:16px">${autoHtml(t)}</div>
+  <details class="nota"><summary><b>Hacerlo con el notebook</b></summary>${so()}${cmdHtml(texto(porId.nmred))}${cmdHtml(texto(porId.nmsv))}
+  <p class="mut ch">Pasa el archivo .xml al celular o pega el texto que muestra Nmap.</p><button class="b w" data-a="cargarX">Cargar archivo</button>
+  <label for="pega">O pega el resultado</label><textarea id="pega" spellcheck="false" autocapitalize="off" placeholder="Nmap scan report for…"></textarea><button class="b" data-a="pegar">Leer lo pegado</button></details>
   ${e.map(x => `<h2>${x.hosts.length} ${x.hosts.length === 1 ? 'equipo' : 'equipos'} el ${fecha(x.f)} a las ${hora(x.f)}</h2>${x.cmd ? `<p class="mut ch"><code>${esc(x.cmd)}</code></p>` : ''}${x.hosts.some(h => h.ptos.length) ? '<p class="mut ch">Rojo: prioridad alta. Naranjo: media. Azul: baja. Verde: sin observación de la app.</p>' : ''}
    ${x.hosts.slice(0, 256).map(h => `<div class="host"><span class="ip">${esc(h.ip)}</span> <b>${esc(h.nom)}</b>${autOk(t) && fuera(h.ip, t.aut.alc) ? '<div class="et n3">Fuera del alcance autorizado</div>' : ''}<div class="mut ch">${esc([h.fab, h.mac, h.so].filter(Boolean).join(' · '))}</div>${h.ptos.length ? `<div class="jacks">${h.ptos.map(jack).join('')}</div>` : ''}</div>`).join('') || '<p>Ningún equipo respondió. Revisa el rango o prueba agregando -Pn.</p>'}
    ${x.hosts.length > 256 ? '<p class="mut">Se muestran los primeros 256.</p>' : ''}<button class="b d" data-a="borraE" data-v="${esc(x.id)}" style="margin-top:12px">Eliminar este escaneo</button>`).join('')}`;
@@ -218,12 +218,8 @@ function listaCmd() {
   const l = COMANDOS.map(([t, cs]) => [t, cs.filter(c => sin((t + c.t + c.d + [c.c, c.w, c.l, c.m, c.web].join(' ')).toLowerCase()).includes(sin(q)))]).filter(x => x[1].length);
   return l.map(([t, cs]) => `<h2>${t}</h2>${t.includes('Nmap') ? `<p class="mut ch">Solo en redes con autorización. Guardan un archivo .xml que esta app puede leer${D.conf.so === 'm' ? ' y que queda en Descargas' : ''}.</p>` : ''}${cs.map(c => `<div class="it"><h3>${esc(c.t)}</h3>${c.x ? '<span class="et n">Hace cambios</span>' : ''}${solo(c) ? `<span class="et n">${solo(c)}</span>` : ''}${c.web ? `<p><a href="${esc(encodeURI(rellena(c.web)))}" target="_blank" rel="noopener">Abrir en el navegador</a></p>` : cmdHtml(texto(c))}<p class="mut ch">${esc(c.d)}${D.conf.so === 'm' && c.dm ? ' ' + esc(c.dm) : ''}</p></div>`).join('')}`).join('') || '<p class="mut">Ningún comando coincide. Prueba con otra palabra.</p>';
 }
-const TERMUX = () => `<details class="nota"><summary><b>Preparar Termux la primera vez</b></summary>
-  <p>1. Descarga Termux desde <a href="https://f-droid.org/packages/com.termux/" target="_blank" rel="noopener">F-Droid</a>, no desde Google Play.</p>
-  <p>2. Ábrelo y dale acceso a tus archivos. Acepta el permiso.</p>${cmdHtml('termux-setup-storage')}
-  <p>3. Instala las herramientas.</p>${cmdHtml('pkg update && pkg install nmap dnsutils traceroute whois net-tools netcat-openbsd openssl-tool curl iperf3 termux-api')}
-  <p>4. Para medir WiFi, instala también <a href="https://f-droid.org/packages/com.termux.api/" target="_blank" rel="noopener">Termux:API</a>, siempre desde F-Droid.</p>
-  <p class="mut ch">Conéctate al WiFi del cliente antes de escanear. No hace falta desbloquear el teléfono (root), pero Android limita algunas pruebas: esas aparecen como "Solo en notebook".</p></details>`;
+const TERMUX = () => `<details class="nota"><summary><b>Preparar Termux la primera vez</b></summary><p>Pega esta línea en Termux y espera a que diga LISTO.</p>${cmdHtml(LINEA)}
+  <p>Para que los comandos guarden en Descargas, pega también esta y acepta el permiso.</p>${cmdHtml('termux-setup-storage')}<p class="mut ch">Android limita algunas pruebas: esas aparecen como "Solo en notebook".</p></details>`;
 function vComandos() {
   cab('Comandos listos'); const t = D.trabajos.get(ctx), k = D.conf;
   m.innerHTML = `${t ? `<p class="nota${autOk(t) ? '' : ' r'}">Para ${esc(nomT(t))}. ${autOk(t) ? 'Con autorización firmada.' : 'Sin autorización firmada: pídela antes de escanear.'} <a href="#t-${esc(t.id)}">Volver al trabajo</a></p>` : ''}
@@ -292,8 +288,9 @@ async function pdf(t) {
   const p = (s, { z: tz = 11, b = 0, col = [12, 26, 48], x = X, a = A } = {}) => { d.setFontSize(tz).setFont('helvetica', b ? 'bold' : 'normal'); d.splitTextToSize(ok(s), a).forEach(l => { cabe(tz * .45); d.setFontSize(tz).setFont('helvetica', b ? 'bold' : 'normal').setTextColor(...col); d.text(l, x, y); y += tz * .45; }); };
   const h = s => { cabe(22); y += 6; p(s, { z: 15, b: 1, col: [11, 79, 179] }); y += 1.5; };
   d.setFillColor(11, 79, 179).rect(0, 0, W, 38, 'F'); y = 17; p('Informe de revisión de red', { z: 22, b: 1, col: [255, 255, 255] }); y = 27; p([D.conf.tec, D.conf.fono].filter(Boolean).join('  |  ') || ' ', { col: [255, 255, 255] }); y = 48;
-  p(nomT(t), { z: 16, b: 1 }); y += 1; p([GUIAS[t.sint]?.t, `Atendido el ${fecha(t.f)}`, c?.dir].filter(Boolean).join('  |  '));
+  p(nomT(t), { z: 16, b: 1 }); y += 1; p([GUIAS[t.sint]?.t || (t.sint === 'red' ? 'Revisión de red' : ''), `Atendido el ${fecha(t.f)}`, c?.dir].filter(Boolean).join('  |  '));
   if (t.prob) { h('Problema informado'); p(t.prob); } if (t.hecho) { h('Trabajo realizado'); p(t.hecho); }
+  if (t.diag) { h('Estado de la conexión'); veredicto(t.diag).forEach(v => p(v[1] + ' ' + v[2], { b: v[0] > 1 })); filasDiag(t.diag).forEach(f => p(f[0] + ': ' + f[1], { z: 10, col: [74, 90, 116] })); }
   const g = hallazgos(t);
   if (g.length) { h('Puntos por revisar'); g.forEach(x => { cabe(20); p(`Prioridad ${NIV[x.r[0]].toLowerCase()}: ${x.r[1]} (puerto ${x.n})`, { b: 1, col: [[0, 0, 0], [74, 90, 116], [138, 75, 0], [179, 20, 29]][x.r[0]] }); p(x.r[2] + ' ' + x.r[3]); p('Equipos: ' + x.ips.join(', '), { z: 10, col: [74, 90, 116] }); y += 2.5; }); p('Un puerto abierto no es una falla por sí solo. Las prioridades son una orientación según el servicio encontrado.', { z: 9, col: [74, 90, 116] }); }
   if (t.recom) { h('Recomendaciones'); p(t.recom); }
@@ -316,6 +313,8 @@ async function restaurar(j) {
   a.forEach(o => D.clientes.set(o.id, o)); b.forEach(o => D.trabajos.set(o.id, o)); RESP = null; pintar(); aviso(`Restaurado: ${a.length} clientes y ${b.length} trabajos.`);
 }
 const actual = () => D.trabajos.get(ruta.slice(2)), actC = () => D.clientes.get(ruta.slice(2));
+// Si la ficha no tiene redes, anota la que se acaba de revisar
+const redAlCliente = async t => { const c = cli(t); if (c && t.diag?.red && !c.redes.some(r => r.ip)) { c.redes = [{ sede: '', ip: t.diag.red }]; await guardar('clientes', c); } };
 const nuevoTrab = (sint, c) => ({ id: uid(), f: Date.now(), sint, cli: c || '', prob: '', hecho: '', recom: '', pasos: {}, aut: {}, escaneos: [], fotos: [], cerrado: 0 });
 const nuevoCli = () => ({ id: uid(), nom: '', cont: '', fono: '', dir: '', notas: '', redes: [{ sede: '', ip: '' }], equipos: [] });
 const usarRed = t => { const r = partes(t.aut?.alc)[0] || cli(t)?.redes.find(x => x.ip)?.ip; if (r && ctx !== t.id) { D.conf.obj = r; conf(); } ctx = t.id; };
@@ -326,7 +325,7 @@ const A = {
   async nuevoT(b) { const t = nuevoTrab(b.dataset.v); await guardar('trabajos', t); ir('t-' + t.id); },
   async tDeCli() { const t = nuevoTrab('otro', actC().id); await guardar('trabajos', t); ir('t-' + t.id); },
   async nuevoC() { const c = nuevoCli(); await guardar('clientes', c); ir('c-' + c.id); },
-  async cliDeT() { const t = actual(), c = nuevoCli(); await guardar('clientes', c); t.cli = c.id; await guardar('trabajos', t); ir('c-' + c.id); },
+  async cliDeT() { const t = actual(), c = nuevoCli(); await guardar('clientes', c); t.cli = c.id; await redAlCliente(t); await guardar('trabajos', t); ir('c-' + c.id); },
   tab(b) { const t = actual(); tab[t.id] = b.dataset.v; if (b.dataset.v === 'esc') usarRed(t); pintar(1); },
   cmdT() { usarRed(actual()); ir('comandos'); },
   so(b) { D.conf.so = b.dataset.v; conf(); pintar(1); },
@@ -378,6 +377,7 @@ const A = {
   },
   async sinEjemplo() { for (const t of [...D.trabajos.values()]) if (t.cli === 'ejemplo') await borrar('trabajos', t.id); await borrar('clientes', 'ejemplo'); pintar(); aviso('Ejemplo eliminado.'); }
 };
+Object.assign(A, ACC);
 let ocupado = 0;
 document.addEventListener('click', async e => {
   const r = e.target.closest('[data-ir]'); if (r) return ir(r.dataset.ir);
@@ -402,7 +402,7 @@ document.addEventListener('change', async e => {
   if (d.c === 'paso') { const t = actual(); t.pasos[d.k] = e.target.checked ? 1 : 0; guardar('trabajos', t); }
   if (d.c === 'ver') e.target.form.querySelectorAll('input[id^=p]').forEach(i => i.type = e.target.checked ? 'text' : 'password');
   if (d.c === 'bloqueo') { D.conf.bloqueo = +e.target.value; conf(); }
-  if (d.c === 'asignar' && e.target.value) { const t = actual(); t.cli = e.target.value; await guardar('trabajos', t); pintar(1); }
+  if (d.c === 'asignar' && e.target.value) { const t = actual(); t.cli = e.target.value; await redAlCliente(t); await guardar('trabajos', t); pintar(1); }
 });
 addEventListener('hashchange', () => { vaciar(); pintar(); });
 (async () => {
