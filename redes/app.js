@@ -102,6 +102,7 @@ function hallazgos(t) { // agrupa por puerto en el último dato de cada equipo
 const NAV = [['trabajos', 'Trabajos', 'M4 8h16v12H4zM9 8V4h6v4M4 13h16'], ['clientes', 'Clientes', 'M4 21V6l8-3 8 3v15M9 21v-5h6v5M9 9h.01M15 9h.01M9 12.5h.01M15 12.5h.01'], ['comandos', 'Comandos', 'M5 7l5 5-5 5M12 18h7'], ['calcular', 'Subredes', 'M12 4v5M5 20v-5h14v5M12 9v6M10 4h4M3 20h4M17 20h4M10 20h4M12 15v5']];
 let ruta = '', tab = {}, ctx = null, filtro = '', busca = '';
 const cli = t => D.clientes.get(t?.cli);
+const nomS = t => GUIAS[t.sint]?.t || { red: 'Revisión de red', claves: 'Revisión de claves' }[t.sint] || 'Trabajo';
 const nomT = t => cli(t)?.nom || 'Cliente sin asignar';
 const autOk = t => !!t?.aut?.firma;
 const cab = (tit, atras) => { $('#tit').textContent = tit; $('#top').innerHTML = (atras ? `<button data-ir="${atras}">‹ Volver</button>` : '') + '<button data-ir="ajustes">Respaldo y datos</button>'; };
@@ -125,31 +126,33 @@ function pintar(mant) {
   const v = { trabajos: vTrabajos, clientes: vClientes, comandos: vComandos, calcular: vCalcular, ajustes: vAjustes, conectar: vConectar }[ruta];
   if (v) v(); else if (k === 't-' && D.trabajos.has(id)) vTrabajo(D.trabajos.get(id)); else if (k === 'c-' && D.clientes.has(id)) vCliente(D.clientes.get(id));
   else { ruta = 'trabajos'; vTrabajos(); }
+  document.querySelector('.tabs [aria-selected=true]')?.scrollIntoView({ block: 'nearest', inline: 'center' });
   const act = k === 't-' ? 'trabajos' : k === 'c-' ? 'clientes' : ruta === 'conectar' ? 'trabajos' : ruta;
   $('#nav').innerHTML = NAV.map(n => `<a href="#${n[0]}"${n[0] === act ? ' aria-current="page"' : ''}>${ico(n[2])}${n[1]}</a>`).join('');
   scrollTo(0, mant ? y : 0);
 }
 
 function filaT(t) {
-  const g = GUIAS[t.sint]; return `<li><a class="f" href="#t-${esc(t.id)}"><div><b>${esc(nomT(t))}</b><div class="mut ch">${esc(g?.t || (t.sint === 'red' ? 'Revisión de red' : 'Trabajo'))} · ${fecha(t.f)} ${hora(t.f)}</div></div><span class="et ${t.cerrado ? 'ok' : 'n'}">${t.cerrado ? 'Terminado' : 'Abierto'}</span></a></li>`;
+  const g = GUIAS[t.sint]; return `<li><a class="f" href="#t-${esc(t.id)}"><div><b>${esc(nomT(t))}</b><div class="mut ch">${esc(nomS(t))} · ${fecha(t.f)} ${hora(t.f)}</div></div><span class="et ${t.cerrado ? 'ok' : 'n'}">${t.cerrado ? 'Terminado' : 'Abierto'}</span></a></li>`;
 }
 function vTrabajos() {
   cab('Maletín de Redes');
   const l = [...D.trabajos.values()].sort((a, b) => !!a.cerrado - !!b.cerrado || b.f - a.f), dias = (Date.now() - D.conf.respaldo) / 864e5;
   m.innerHTML = `${AUTO ? `<button class="b p w grande" data-a="revisar">${ico(ICOR)}Ver la revisión en marcha</button>` : botonAuto()}<p class="mut ch">Conéctate al WiFi del cliente y toca el botón. Busca los equipos, prueba internet y marca lo que conviene revisar.</p><h2>¿Qué le pasa al cliente?</h2><div class="sint">${Object.entries(GUIAS).map(([k, g]) => `<button data-a="nuevoT" data-v="${k}">${ico(g.i)}${g.t}</button>`).join('')}</div>
   <p class="mut ch">Toca el problema mientras hablas: se abre la guía con qué preguntar. El cliente lo asignas después.</p>
+  <button class="b w" data-a="nuevoT" data-v="claves" style="margin-bottom:10px">Revisar claves del cliente</button>
   <button class="b w" data-a="nuevoT" data-v="otro">Otro trabajo o visita</button>
   ${l.length && dias > 7 ? `<div class="nota">${D.conf.respaldo ? 'Tu último respaldo es del ' + fecha(D.conf.respaldo) + '.' : 'Aún no tienes respaldo.'} Tus datos están solo en este equipo. <a href="#ajustes">Respaldar ahora</a></div>` : ''}
   <h2>Tus trabajos</h2>${l.length ? `<ul class="lis">${l.slice(0, 100).map(filaT).join('')}</ul>${l.length > 100 ? '<p class="mut">Se muestran 100. Los demás están en la ficha de cada cliente.</p>' : ''}` : `<p class="mut">Todavía no hay trabajos. Toca un problema para empezar o mira cómo queda uno completo.</p><button class="b" data-a="ejemplo">Cargar un ejemplo</button>`}`;
 }
 
-const TABS = [['guia', 'Guía'], ['aut', 'Autorización'], ['esc', 'Escaneo'], ['inf', 'Informe']];
+const TABS = [['guia', 'Guía'], ['aut', 'Autorización'], ['esc', 'Escaneo'], ['cla', 'Claves'], ['inf', 'Informe']];
 function vTrabajo(t) {
-  const c = cli(t), a = tab[t.id] || (GUIAS[t.sint] ? 'guia' : 'esc'), g = GUIAS[t.sint]; cab(nomT(t), 'trabajos');
-  m.innerHTML = `<div class="fila"><span>${esc(g?.t || (t.sint === 'red' ? 'Revisión de red' : 'Trabajo'))} · ${fecha(t.f)} ${hora(t.f)}</span>${c?.fono ? `<a href="tel:${esc(c.fono.replace(/[^\d+]/g, ''))}">${esc(c.fono)}</a>` : ''}</div>
+  const c = cli(t), a = tab[t.id] || (GUIAS[t.sint] ? 'guia' : t.sint === 'claves' ? 'cla' : 'esc'), g = GUIAS[t.sint]; cab(nomT(t), 'trabajos');
+  m.innerHTML = `<div class="fila"><span>${esc(nomS(t))} · ${fecha(t.f)} ${hora(t.f)}</span>${c?.fono ? `<a href="tel:${esc(c.fono.replace(/[^\d+]/g, ''))}">${esc(c.fono)}</a>` : ''}</div>
   ${c ? `<p><a href="#c-${esc(c.id)}">Ver ficha del cliente</a></p>` : `<label for="selc">Cliente</label><div class="fila"><select id="selc" data-c="asignar" style="flex:2 1 180px"><option value="">Elegir cliente</option>${[...D.clientes.values()].sort((x, y) => x.nom.localeCompare(y.nom)).map(x => `<option value="${esc(x.id)}">${esc(x.nom || 'Sin nombre')}</option>`).join('')}</select><button class="b" data-a="cliDeT">Cliente nuevo</button></div>`}
   <div class="tabs" role="tablist">${TABS.map(x => `<button role="tab" aria-selected="${x[0] === a}" data-a="tab" data-v="${x[0]}">${x[1]}${x[0] === 'aut' && autOk(t) ? ' ✓' : ''}</button>`).join('')}</div>
-  <div>${{ guia: tGuia, aut: tAut, esc: tEsc, inf: tInf }[a](t, g)}</div>`;
+  <div>${{ guia: tGuia, aut: tAut, esc: tEsc, cla: tCla, inf: tInf }[a](t, g)}</div>`;
   if (a === 'aut' && !autOk(t)) firma();
 }
 const paso = (t, k, s, id) => `<div class="paso"><label><input type="checkbox" data-c="paso" data-k="${k}"${t.pasos[k] ? ' checked' : ''}><span>${esc(s)}</span></label></div>${id ? (solo(porId[id]) ? `<span class="et n">${solo(porId[id])}</span>` : '') + cmdHtml(texto(porId[id])) : ''}`;
@@ -288,11 +291,13 @@ async function pdf(t) {
   const p = (s, { z: tz = 11, b = 0, col = [12, 26, 48], x = X, a = A } = {}) => { d.setFontSize(tz).setFont('helvetica', b ? 'bold' : 'normal'); d.splitTextToSize(ok(s), a).forEach(l => { cabe(tz * .45); d.setFontSize(tz).setFont('helvetica', b ? 'bold' : 'normal').setTextColor(...col); d.text(l, x, y); y += tz * .45; }); };
   const h = s => { cabe(22); y += 6; p(s, { z: 15, b: 1, col: [11, 79, 179] }); y += 1.5; };
   d.setFillColor(11, 79, 179).rect(0, 0, W, 38, 'F'); y = 17; p('Informe de revisión de red', { z: 22, b: 1, col: [255, 255, 255] }); y = 27; p([D.conf.tec, D.conf.fono].filter(Boolean).join('  |  ') || ' ', { col: [255, 255, 255] }); y = 48;
-  p(nomT(t), { z: 16, b: 1 }); y += 1; p([GUIAS[t.sint]?.t || (t.sint === 'red' ? 'Revisión de red' : ''), `Atendido el ${fecha(t.f)}`, c?.dir].filter(Boolean).join('  |  '));
+  p(nomT(t), { z: 16, b: 1 }); y += 1; p([nomS(t), `Atendido el ${fecha(t.f)}`, c?.dir].filter(Boolean).join('  |  '));
   if (t.prob) { h('Problema informado'); p(t.prob); } if (t.hecho) { h('Trabajo realizado'); p(t.hecho); }
   if (t.diag) { h('Estado de la conexión'); veredicto(t.diag).forEach(v => p(v[1] + ' ' + v[2], { b: v[0] > 1 })); filasDiag(t.diag).forEach(f => p(f[0] + ': ' + f[1], { z: 10, col: [74, 90, 116] })); }
   const g = hallazgos(t);
   if (g.length) { h('Puntos por revisar'); g.forEach(x => { cabe(20); p(`Prioridad ${NIV[x.r[0]].toLowerCase()}: ${x.r[1]} (puerto ${x.n})`, { b: 1, col: [[0, 0, 0], [74, 90, 116], [138, 75, 0], [179, 20, 29]][x.r[0]] }); p(x.r[2] + ' ' + x.r[3]); p('Equipos: ' + x.ips.join(', '), { z: 10, col: [74, 90, 116] }); y += 2.5; }); p('Un puerto abierto no es una falla por sí solo. Las prioridades son una orientación según el servicio encontrado.', { z: 9, col: [74, 90, 116] }); }
+  if (t.claves?.length) { h('Revisión de claves'); [...t.claves].sort((a, b) => b.niv - a.niv).forEach(x => p(`${x.cta}: ${NCL[x.niv]}. ${accion(x)}`, { b: x.niv === 3 })); y += 1; p('Las claves se evaluaron en el equipo del técnico y no se guardaron.', { z: 9, col: [74, 90, 116] }); }
+  const mal = PRACT.filter(q => t.pract?.[q[0]] === 'no'); if (mal.length) { h('Costumbres por mejorar'); mal.forEach(q => p('- ' + q[2], { b: q[3] === 3 })); }
   if (t.recom) { h('Recomendaciones'); p(t.recom); }
   const eq = new Map(); [...t.escaneos].sort((a, b) => a.f - b.f).forEach(e => e.hosts.forEach(x => { const o = eq.get(x.ip) || { ...x, ps: new Set() }; o.nom = x.nom || o.nom; o.fab = x.fab || o.fab; x.ptos.forEach(q => o.ps.add(q.n + (q.s ? ' ' + q.s : ''))); eq.set(x.ip, o); }));
   if (eq.size) { h(`Equipos encontrados (${eq.size})`); eq.forEach(o => { cabe(10); p([o.ip, o.nom, o.fab, autOk(t) && fuera(o.ip, t.aut.alc) ? 'Fuera del alcance autorizado' : ''].filter(Boolean).join('  |  '), { z: 10, b: 1 }); if (o.ps.size) p('Puertos abiertos: ' + [...o.ps].join(', '), { z: 10 }); y += 1.5; }); }
@@ -377,7 +382,7 @@ const A = {
   },
   async sinEjemplo() { for (const t of [...D.trabajos.values()]) if (t.cli === 'ejemplo') await borrar('trabajos', t.id); await borrar('clientes', 'ejemplo'); pintar(); aviso('Ejemplo eliminado.'); }
 };
-Object.assign(A, ACC);
+Object.assign(A, ACC, ACL);
 let ocupado = 0;
 document.addEventListener('click', async e => {
   const r = e.target.closest('[data-ir]'); if (r) return ir(r.dataset.ir);
