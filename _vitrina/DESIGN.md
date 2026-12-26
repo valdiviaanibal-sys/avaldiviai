@@ -7,3 +7,5 @@
 - Demostraciones animadas en `_vitrina/escenas.py` (HTML final) y `apps/vitrina.js` (movimiento, GSAP 3.15.1 local). Sin JS o con movimiento reducido se ve el estado final.
 - Logo ficticio "Súper Lenga" en Cartelería. No usar logos de clientes.
 - Contacto: WhatsApp +56 9 7566 2920. El formulario solo arma el mensaje; no guarda datos.
+- Marca Avaldivia: letra A de tres tapas de libro (verde, naranjo, amarillo): `apps/img/marca.svg`. Verde WhatsApp solo en botones que abren el mensaje.
+- Muestras interactivas por ficha en `apps/pruebas.js`: independientes de las apps reales, sin conexión a datos.

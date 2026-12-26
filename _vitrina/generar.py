@@ -50,7 +50,7 @@ APPS = [
   g=[('redes-1','Se parte por el problema del cliente'),('redes-2','Equipos encontrados y sus puertos, por prioridad'),('redes-3','Comandos listos para copiar'),('redes-4','Cada trabajo guarda guía, autorización, escaneo e informe')],
   k=[('Para quién','Técnicos y administradores de redes, y empresas que necesitan ese servicio.'),('Qué incluye','Diagnóstico guiado, fichas, calculadora de subredes, lectura de escaneos y PDF.'),('Qué necesitas','Un teléfono. Funciona sin internet.'),('Seguridad','Los datos de clientes se guardan cifrados con una clave maestra.')]),
 ]
-WS = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2.2a9.8 9.8 0 0 0-8.4 14.8L2.3 21.8l4.9-1.3A9.8 9.8 0 1 0 12 2.2zm0 17.8a8 8 0 0 1-4.1-1.1l-.3-.2-2.9.8.8-2.8-.2-.3A8 8 0 1 1 12 20zm4.4-6c-.2-.1-1.4-.7-1.7-.8-.2-.1-.4-.1-.5.1l-.8.9c-.1.2-.3.2-.5.1a6.6 6.6 0 0 1-3.3-2.9c-.2-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.5-.4h-.5a.9.9 0 0 0-.6.3 2.7 2.7 0 0 0-.8 2c0 1.2.9 2.3 1 2.5.1.1 1.7 2.6 4.1 3.7 1.5.6 2.1.7 2.9.6.5-.1 1.4-.6 1.6-1.1.2-.6.2-1 .1-1.1l-.4-.4z"/></svg>'
+WS = '<svg class="ws" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z"/></svg>'  # logo oficial, desde simple-icons
 def wa(t): return f'https://wa.me/{WA}?text={quote(t)}'
 def pedir(a): return wa(f'Hola, vi {a["n"]} en avaldiviai.cl y quiero una demostración.')
 def var(a): return f'--f:{a["f"]};--t:{a["t"]};--a:{a["a"]}'
@@ -67,7 +67,7 @@ def pagina(titulo, desc, og, url, busca, cuerpo, b, inicio):
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="description" content="{e(desc)}">
 <meta name="theme-color" content="#101715">
-<link rel="icon" href="{b}img/icono.png"><link rel="apple-touch-icon" href="{b}img/icono.png">
+<link rel="icon" href="{b}img/icono.svg" type="image/svg+xml"><link rel="alternate icon" href="{b}img/icono.png"><link rel="apple-touch-icon" href="{b}img/icono.png">
 <link rel="canonical" href="{url}">
 <meta property="og:type" content="website"><meta property="og:locale" content="es_CL">
 <meta property="og:title" content="{e(titulo)}"><meta property="og:description" content="{e(desc)}">
@@ -77,12 +77,12 @@ def pagina(titulo, desc, og, url, busca, cuerpo, b, inicio):
 <link rel="stylesheet" href="{b}vitrina.css">
 </head><body>
 <a class="salto" href="#contenido">Ir al contenido</a>
-<header class="top"><a class="marca" href="{inicio}">Avaldivia</a><a class="btn chico" href="#mensaje">{WS}Déjame un mensaje</a></header>
+<header class="top"><a class="marca" href="{inicio}"><img src="{b}img/marca.svg" alt="" width="34" height="34">Avaldivia</a><a class="btn wa chico" href="#mensaje">{WS}<span><i>Déjame un </i>mensaje</span></a></header>
 <main id="contenido">{cuerpo}</main>
-<a class="btn flota no" href="#mensaje">{WS}<span>Déjame un mensaje</span></a>
+<a class="btn wa flota no" href="#mensaje">{WS}<span>Déjame un mensaje</span></a>
 <footer><p>© 2026 Anibal Valdivia. Todos los derechos reservados.</p><p>Punta Arenas, Chile</p><p>Las pantallas usan clientes, precios y productos ficticios.</p></footer>
 <dialog id="visor" aria-label="Pantalla ampliada"><button type="button" class="cerrar">Cerrar</button><img alt=""></dialog>
-<script defer src="{b}gsap.min.js"></script><script defer src="{b}ScrollTrigger.min.js"></script><script defer src="{b}vitrina.js"></script>
+<script defer src="{b}gsap.min.js"></script><script defer src="{b}ScrollTrigger.min.js"></script><script defer src="{b}vitrina.js"></script>{"" if b else '<script defer src="pruebas.js"></script>'}
 </body></html>
 '''
 def lomo(a):
@@ -90,7 +90,7 @@ def lomo(a):
     return f'<a class="lomo{" ancha" if ancho(i) else ""}{" abre" if a is APPS[0] else ""}" href="apps/{a["id"]}.html" style="{var(a)};view-transition-name:v-{a["id"]}"><span class="tx"><b>{a["n"]}</b><small>{a["q"]}</small></span>{img(i,"","apps/",False)}</a>'
 def capitulo(a):
     return f'''<section class="cap" id="{a["id"]}" style="{var(a)}"><div class="in"><div class="dice"><p class="nom">{a["n"]}</p><h2>{a["h"]}</h2>
-<ul>{"".join(f"<li>{x}</li>" for x in a["p"])}</ul><p class="acc"><a class="btn" href="apps/{a["id"]}.html">Ver {a["n"]} por dentro</a><a class="lnk" href="#mensaje" data-app="{a["n"]}">Pedir demostración</a></p></div>{escena(a["id"], "apps/img/")}</div></section>'''
+<ul>{"".join(f"<li>{x}</li>" for x in a["p"])}</ul><p class="acc"><a class="btn" href="apps/{a["id"]}.html#probar">Probar {a["n"]}</a><a class="lnk" href="#mensaje" data-app="{a["n"]}">Pedir demostración</a></p></div>{escena(a["id"], "apps/img/")}</div></section>'''
 def mensaje(t, a=None):
     ops = ''.join(f'<label class="op"><input type="checkbox" name="app" value="{x["n"]}"{" checked" if a and x["id"] == a["id"] else ""}><span>{x["n"]}</span></label>' for x in APPS)
     hs = ''.join(f'<label class="op"><input type="radio" name="hora" value="{v}"{" checked" if k == 0 else ""}><span>{l}</span></label>' for k, (l, v) in enumerate([('A cualquier hora','a cualquier hora'),('En la mañana','en la mañana'),('En la tarde','en la tarde'),('Después de las 19:00','después de las 19:00')]))
@@ -99,23 +99,26 @@ def mensaje(t, a=None):
 <label class="cp" for="f-neg"><span>Tu negocio <em>(opcional)</em></span><input id="f-neg" name="organization" autocomplete="organization" maxlength="80" placeholder="Ej.: minimarket en Puerto Natales"></label>
 <fieldset><legend>¿Qué te interesa?</legend><div class="ops">{ops}</div></fieldset><fieldset><legend>¿Cuándo te acomoda que te responda?</legend><div class="ops">{hs}</div></fieldset>
 <label class="cp" for="f-msg"><span>Cuéntame qué necesitas <em>(opcional)</em></span><textarea id="f-msg" rows="3" maxlength="500"></textarea></label></form></div>
-<div class="prev"><p class="ptt">Así me llegará tu mensaje</p><div class="burb" id="burb" aria-live="off">Hola Anibal, vi tus apps en avaldiviai.cl y quiero una demostración.</div>
-<a class="btn" id="enviar" href="{pedir(a) if a else wa("Hola Anibal, vi tus apps en avaldiviai.cl y quiero una demostración.")}">{WS}Enviar por WhatsApp</a><p class="err" id="err" role="alert"></p>
+<div class="prev"><p class="ptt">Así me llegará tu mensaje</p><div class="chatv"><p class="chc"><img src="{"" if a else "apps/"}img/icono.svg" alt="" width="46" height="46"><span><b>Anibal Valdivia</b>Avaldivia, apps para negocios</span></p><div class="burb" id="burb" aria-live="off">Hola Anibal, vi tus apps en avaldiviai.cl y quiero una demostración.</div></div>
+<a class="btn wa" id="enviar" href="{pedir(a) if a else wa("Hola Anibal, vi tus apps en avaldiviai.cl y quiero una demostración.")}">{WS}Enviar por WhatsApp</a><p class="err" id="err" role="alert"></p>
 <p class="num">Se abre tu WhatsApp con el mensaje escrito. Esta página no guarda tus datos.<br>Mi número: <a href="{wa("Hola Anibal, vi tus apps en avaldiviai.cl.")}">+56 9 7566 2920</a></p></div></div></section>'''
+PR = dict(rumbo='Haz la ruta de hoy', catalogo='Arma un pedido como si fueras el cliente', pos='Cobra una venta', agroscan='Recibe un camión de mercadería', carteleria='Haz un cartel con el nombre de tu local', redes='Atiende a un cliente que llama')
+def prueba(a):
+    return f'<section class="prueba" id="probar" hidden><div class="in"><h2>{PR[a["id"]]}</h2><p>Úsala aquí mismo. Es una muestra simplificada con datos ficticios y no guarda nada.</p><div class="demo d-{a["id"]}" data-demo="{a["id"]}"></div></div></section>'
 def ficha(a):
     b = ''; ix = APPS.index(a); s = APPS[(ix + 1) % len(APPS)]
     fig = ''.join(f'<figure class="{"ancha" if ancho(i) else ""}"><button type="button" class="ver" aria-label="Ampliar: {e(t)}">{img(i,t,b,k>1)}</button><figcaption>{t}</figcaption></figure>' for k, (i, t) in enumerate(a['g']))
     extra = f'<section class="plana"><div class="in"><h2>{a["w"][1]}</h2><button type="button" class="ver" aria-label="Ampliar">{img(a["w"][0],a["w"][1],b)}</button></div></section>' if a.get('w') else ''
     if a.get('m'): extra = '<section class="plana"><div class="in"><h2>Carteles hechos con la app</h2><div class="rej">' + ''.join(f'<button type="button" class="ver" aria-label="Ampliar cartel">{img(i,"Cartel de oferta de ejemplo",b)}</button>' for i in a['m']) + '</div></div></section>'
     return f'''<article style="{var(a)}"><section class="cab" style="view-transition-name:v-{a["id"]}"><div class="{"corta" if len(a["g"]) < 4 else ""}"><div class="in"><a class="volver" href="../index.html">Todas las apps</a><p class="nom">{a["n"]}, {a["q"][0].lower()+a["q"][1:]}</p><h1>{a["h"]}</h1><p class="baj">{a["d"]}</p>
-<p class="acc"><a class="btn" href="#mensaje">{WS}Pedir demostración</a><button type="button" class="lnk" data-compartir="{SITIO}apps/{a["id"]}.html" data-titulo="{a["n"]}">Compartir esta ficha</button></p></div>
+<p class="acc"><a class="btn" href="#probar">Probarla ahora</a><a class="btn wa" href="#mensaje">{WS}Pedir demostración</a><button type="button" class="lnk" data-compartir="{SITIO}apps/{a["id"]}.html" data-titulo="{a["n"]}">Compartir esta ficha</button></p></div>
 {'<p class="flechas"><button type="button" data-mueve="-1" aria-label="Pantalla anterior"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><button type="button" data-mueve="1" aria-label="Pantalla siguiente"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button></p>' if len(a["g"]) > 3 else ''}<div class="tira" tabindex="0" role="region" aria-label="Pantallas de {a["n"]}">{fig}</div></div></section>
-{extra}<section class="datos"><div class="in"><dl>{"".join(f"<div><dt>{x}</dt><dd>{y}</dd></div>" for x, y in a["k"])}</dl></div></section></article>
+{prueba(a)}{extra}<section class="datos"><div class="in"><dl>{"".join(f"<div><dt>{x}</dt><dd>{y}</dd></div>" for x, y in a["k"])}</dl></div></section></article>
 {mensaje('¿Quieres verla con tus productos?', a)}<a class="sig" style="{var(s)}" href="{s["id"]}.html"><span>Siguiente: <b>{s["n"]}</b></span><span>{s["q"]}</span></a>'''
 
 d = 'Seis herramientas para vender en ruta, recibir pedidos, atender la caja, controlar mercadería, hacer carteles y dar soporte de redes. Mira sus pantallas y pide una demostración.'
-inicio = f'''<section class="hero"><div class="in"><h1>Apps para vender, cobrar y recibir mercadería</h1><p>Las hago en Punta Arenas, desde el trabajo en terreno. Toca una para verla por dentro.</p></div>
-<nav class="libro" aria-label="Apps">{"".join(map(lomo, APPS))}</nav></section>{"".join(map(capitulo, APPS))}{mensaje("¿Te sirve alguna para tu negocio?")}'''
+inicio = f'''<section class="hero"><div class="in"><h1>Apps para vender, cobrar y recibir mercadería</h1><p>Las hago en Punta Arenas, desde el trabajo en terreno. Abre una y pruébala aquí mismo, sin instalar nada.</p></div>
+<nav class="marcas" aria-label="Ir a una app">{"".join(f'<a href="#{a["id"]}" style="{var(a)}"><span>{a["n"]}</span></a>' for a in APPS)}</nav><nav class="libro" aria-label="Apps">{"".join(map(lomo, APPS))}</nav></section>{"".join(map(capitulo, APPS))}{mensaje("¿Te sirve alguna para tu negocio?")}'''
 (R/'index.html').write_text(pagina('Avaldivia: apps para ventas y comercio', d, 'og-inicio.jpg', SITIO, 'Vitrina o portafolio de seis apps para negocios chilenos: venta en ruta, catálogo con pedidos, punto de venta, recepción de cajas, carteles de oferta y soporte de redes. Se recorre como un libro de lomos de color, con pantallas de cada app y contacto para pedir demostración.', inicio, 'apps/', 'index.html'), encoding='utf8')
 for a in APPS:
     (R/'apps'/f'{a["id"]}.html').write_text(pagina(f'{a["n"]}: {a["q"][0].lower()+a["q"][1:]}', a['d'], f'og-{a["id"]}.jpg', f'{SITIO}apps/{a["id"]}.html', f'Ficha de {a["n"]}. {a["d"]} Muestra pantallas, qué incluye y qué se necesita, con contacto para pedir demostración.', ficha(a), '', '../index.html'), encoding='utf8')

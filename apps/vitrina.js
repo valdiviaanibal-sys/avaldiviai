@@ -33,7 +33,17 @@
 
   /* ---------- botón flotante ---------- */
   const fl = $('.flota'), ve = new Set(), io = new IntersectionObserver(l => { l.forEach(x => ve[x.isIntersecting ? 'add' : 'delete'](x.target)); fl.classList.toggle('no', ve.size > 0); });
-  [$('.top'), $('.hero') || $('.cab .acc'), $('#mensaje')].forEach(x => x && io.observe(x));
+  [$('.top'), $('.hero') || $('.cab .acc'), $('.prueba'), $('#mensaje')].forEach(x => x && io.observe(x));
+
+  /* ---------- marcadores del libro ---------- */
+  const caps = $$('.cap'), mar = $('.marcas');
+  if (mar) {
+    const base = () => $('.hero').offsetHeight + $('.top').offsetHeight, inicioDe = i => base() + caps.slice(0, i).reduce((a, c) => a + c.offsetHeight, 0);
+    const ver = () => { const y = scrollY + innerHeight / 2; let k = -1; caps.forEach((c, i) => { if (y >= inicioDe(i)) k = i; }); [...mar.children].forEach((a, i) => { a.classList.toggle('on', i === k); i === k ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current'); }); mar.classList.toggle('no', k < 0 || $('#mensaje').getBoundingClientRect().top < innerHeight * .6); };
+    /* las páginas se apilan: se calcula el lugar real de cada una */
+    mar.addEventListener('click', e => { const a = e.target.closest('a'); if (!a) return; e.preventDefault(); scrollTo({ top: inicioDe([...mar.children].indexOf(a)) }); });
+    addEventListener('scroll', ver, { passive: true }); addEventListener('resize', ver); ver();
+  }
 
   /* ---------- movimiento ---------- */
   if (window.gsap && window.ScrollTrigger && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
@@ -104,7 +114,7 @@
     /* portada: los lomos se levantan y el libro se recorre solo una vez, hasta que la persona lo toca */
     const lom = $$('.lomo');
     if (lom.length) {
-      gsap.from('.hero h1, .hero .in p', { y: 34, autoAlpha: 0, stagger: .1, duration: .7, clearProps: 'all' });
+      gsap.from('.hero h1, .hero .in p', { y: 34, opacity: 0, stagger: .1, duration: .7, clearProps: 'all' });
       const mm = gsap.matchMedia();
       mm.add('(min-width: 860px)', () => {
         gsap.from(lom, { yPercent: 100, stagger: .07, duration: .8, ease: 'power4.out', clearProps: 'transform' });
