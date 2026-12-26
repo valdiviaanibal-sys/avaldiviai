@@ -15,6 +15,7 @@ ORIGENES = {'https://avaldiviai.cl'} | set(filter(None, os.environ.get('MALETIN_
 PUERTOS = ('21-23,25,53,69,80,81,88,110,111,135,139,143,161,389,443,445,512-515,548,554,587,631,993,995,1080,1433,1723,1883,1900,'
            '2000,2323,2375,3000,3306,3389,5000,5001,5060,5432,5555,5900,5985,6379,7547,8000,8008,8080,8081,8088,8123,8291,8443,'
            '8728,8888,9000,9100,9200,10000,27017,34567,37777,49152')
+DEEP = 'ssl-enum-ciphers,ssl-cert,smb-protocols,smb2-security-mode,smb-vuln-ms17-010,ftp-anon,telnet-encryption,rdp-ntlm-info,http-server-header'
 PRIVADAS = [ipaddress.ip_network(x) for x in ('10.0.0.0/8', '172.16.0.0/12', '192.168.0.0/16')]
 candado = threading.Lock()
 E = {'id': 0, 'activo': False, 'fase': '', 'pct': 0, 'error': '', 'res': None}
@@ -174,7 +175,7 @@ def wifi_info():
         return None
 
 
-def trabajo(modo):
+def trabajo(modo, deep=False):
     despierto = shutil.which('termux-wake-lock')
     try:
         if despierto:
@@ -202,7 +203,10 @@ def trabajo(modo):
             if vivos:
                 E['fase'] = 'Revisando %d equipos' % len(vivos)
                 res['nombres'] = nombres(vivos)
-                res['puertos'] = nmap(['-Pn', '-sT', '-sV', '--version-light', '--open', '--host-timeout', '120s', '-p', PUERTOS] + vivos, 45, 99, 1500)
+                res['puertos'] = nmap(['-Pn', '-sT', '-sV', '--version-light', '--open', '--host-timeout', '120s', '-p', PUERTOS] + vivos, 45, 80 if deep else 99, 1500)
+                if deep and E['activo']:
+                    E['fase'] = 'Revisión profunda de vulnerabilidades'
+                    res['vulnxml'] = nmap(['-Pn', '-sT', '-sV', '--script', DEEP, '--host-timeout', '180s', '--script-timeout', '120s'] + vivos[:40], 80, 99, 3000)
         E.update(res=res, fase='Listo', pct=100)
     except Aviso as e:
         E['error'] = str(e)
@@ -262,18 +266,20 @@ class H(BaseHTTPRequestHandler):
     def do_POST(self):
         if not self.permitido() or self.headers.get('X-Maletin') != '1':
             return self.responde(403, {'error': 'origen'})
-        if self.path in ('/todo', '/internet'):
+        ruta = self.path.split('?', 1)[0]
+        if ruta in ('/todo', '/internet'):
+            deep = 'deep=1' in self.path
             with candado:
                 if E['activo']:
                     return self.responde(409, {'error': 'Ya hay una revisión en marcha.', 'id': E['id']})
                 E.update(id=int(time.time() * 1000), activo=True, fase='Empezando', pct=0, error='', res=None)
-                threading.Thread(target=trabajo, args=(self.path[1:],), daemon=True).start()
+                threading.Thread(target=trabajo, args=(ruta[1:], deep), daemon=True).start()
             return self.responde(200, {'id': E['id']})
-        if self.path == '/olvidar':  # la app ya guardó el resultado cifrado
+        if ruta == '/olvidar':  # la app ya guardó el resultado cifrado
             if not E['activo']:
                 E.update(res=None)
             return self.responde(200, {})
-        if self.path == '/detener':
+        if ruta == '/detener':
             E['activo'] = False
             if proc:
                 matar(proc)

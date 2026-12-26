@@ -181,6 +181,7 @@ function tEsc(t) {
   const e = [...t.escaneos].sort((a, b) => b.f - a.f);
   return `${autOk(t) || t.permiso ? '' : `<p class="mut">Sin autorización firmada. Para un cliente, conviene pedirla en la pestaña Autorización.</p>`}
   <div style="margin-top:16px">${autoHtml(t)}</div>
+  ${t.sint === 'auditoria' ? `<label class="prof"><input type="checkbox" data-c="prof"${t.profundo ? ' checked' : ''}><span><b>Revisión profunda de vulnerabilidades</b><br><small class="mut">Busca fallas conocidas (EternalBlue, SMBv1, cifrado débil, FTP abierto). Tarda más y es intrusiva: úsala solo cuando el cliente pida algo más profundo, y con cuidado en equipos antiguos o frágiles.</small></span></label>` : ''}
   <details class="nota"><summary><b>Hacerlo con el notebook</b></summary>${so()}${cmdHtml(texto(porId.nmred))}${cmdHtml(texto(porId.nmsv))}
   <p class="mut ch">Pasa el archivo .xml al celular o pega el texto que muestra Nmap.</p><button class="b w" data-a="cargarX">Cargar archivo</button>
   <label for="pega">O pega el resultado</label><textarea id="pega" spellcheck="false" autocapitalize="off" placeholder="Nmap scan report for…"></textarea><button class="b" data-a="pegar">Leer lo pegado</button></details>
@@ -295,7 +296,8 @@ async function pdf(t, soloArchivo) {
   const cabe = h => { if (y + h > 262) { d.addPage(); y = 20; } };
   const p = (s, { z: tz = 11, b = 0, col = [12, 26, 48], x = X, a = A } = {}) => { d.setFontSize(tz).setFont('helvetica', b ? 'bold' : 'normal'); d.splitTextToSize(ok(s), a).forEach(l => { cabe(tz * .45); d.setFontSize(tz).setFont('helvetica', b ? 'bold' : 'normal').setTextColor(...col); d.text(l, x, y); y += tz * .45; }); };
   const h = s => { cabe(22); y += 6; p(s, { z: 15, b: 1, col: [11, 79, 179] }); y += 1.5; };
-  d.setFillColor(11, 79, 179).rect(0, 0, W, 38, 'F'); y = 17; p(t.sint === 'auditoria' ? 'Informe de auditoría de seguridad' : 'Informe de revisión de red', { z: 20, b: 1, col: [255, 255, 255] }); y = 27; p([D.conf.tec, D.conf.fono].filter(Boolean).join('  |  ') || ' ', { col: [255, 255, 255] }); y = 48;
+  d.setFillColor(11, 79, 179).rect(0, 0, W, 38, 'F'); const lx = typeof LOGO === 'string' ? X + 28 : X; try { if (typeof LOGO === 'string') d.addImage(LOGO, 'PNG', X, 8, 22, 22); } catch (e) {}
+  y = 16; p(t.sint === 'auditoria' ? 'Informe de auditoría de seguridad' : 'Informe de revisión de red', { z: 19, b: 1, col: [255, 255, 255], x: lx, a: W - lx - 12 }); y = 26; p([D.conf.tec, D.conf.fono].filter(Boolean).join('  |  ') || 'Maletín de Redes', { col: [255, 255, 255], x: lx, a: W - lx - 12 }); y = 48;
   p(nomT(t), { z: 16, b: 1 }); y += 1; p([nomS(t), `Atendido el ${fecha(t.f)}`, c?.dir].filter(Boolean).join('  |  '));
   if (typeof puntaje === 'function' && evaluado(t)) { const pz = puntaje(t); y += 3; p(`Puntaje de seguridad: ${pz.s} de 100  (${pz.txt})`, { z: 14, b: 1, col: [[11, 107, 58], 0, [138, 75, 0], [179, 20, 29]][pz.niv] }); }
   const pl = plan(t), bl = (n, l, col) => { if (!l.length) return; cabe(16); y += 2; p(n, { b: 1, col }); l.forEach(i => p('- ' + i)); };
@@ -414,6 +416,7 @@ document.addEventListener('input', e => {
 document.addEventListener('change', async e => {
   const d = e.target.dataset;
   if (d.c === 'paso') { const t = actual(); t.pasos[d.k] = e.target.checked ? 1 : 0; guardar('trabajos', t); }
+  if (d.c === 'prof') { const t = actual(); t.profundo = e.target.checked ? 1 : 0; guardar('trabajos', t); }
   if (d.c === 'ver') e.target.form.querySelectorAll('input[id^=p]').forEach(i => i.type = e.target.checked ? 'text' : 'password');
   if (d.c === 'bloqueo') { D.conf.bloqueo = +e.target.value; conf(); }
   if (d.c === 'asignar' && e.target.value) { const t = actual(); t.cli = e.target.value; await redAlCliente(t); await guardar('trabajos', t); pintar(1); }

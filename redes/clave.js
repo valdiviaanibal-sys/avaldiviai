@@ -26,12 +26,12 @@ const usuario = '<input type="text" name="username" autocomplete="username" valu
 const malo = '<p class="n3" id="mal" role="alert"></p>';
 function vCrear(hay) {
   sinMenu('Crea tu clave maestra');
-  m.innerHTML = `<p>${hay ? 'Tus datos actuales se conservan y quedan cifrados con esta clave.' : 'Protege las fichas, firmas y escaneos de tus clientes en este equipo.'}</p>
+  m.innerHTML = `<div class="marca">${typeof MARCA==='string'?MARCA:''}</div><p>${hay ? 'Tus datos actuales se conservan y quedan cifrados con esta clave.' : 'Protege las fichas, firmas y escaneos de tus clientes en este equipo.'}</p>
   <form data-form="crear">${usuario}${campo('p1', 'Clave maestra', 'new-password')}<p class="mut ch">Mínimo 10 caracteres. Sirve una frase corta que recuerdes, distinta de tus otras claves.</p>${campo('p2', 'Repite la clave', 'new-password')}${ver}${malo}<button class="b p w">Crear clave y entrar</button></form>`;
 }
 function vEntrar() {
   sinMenu('Maletín de Redes');
-  m.innerHTML = `<form data-form="entrar">${usuario}${campo('p1', 'Clave maestra', 'current-password')}${ver}${malo}<button class="b p w">Entrar</button></form><p style="margin-top:22px"><button class="b w" data-a="olvide">Olvidé mi clave</button></p>`;
+  m.innerHTML = `<div class="marca">${typeof MARCA==='string'?MARCA:''}</div><form data-form="entrar">${usuario}${campo('p1', 'Clave maestra', 'current-password')}${ver}${malo}<button class="b p w">Entrar</button></form><p style="margin-top:22px"><button class="b w" data-a="olvide">Olvidé mi clave</button></p>`;
 }
 function vRecuperar() {
   sinMenu('Recuperar acceso');

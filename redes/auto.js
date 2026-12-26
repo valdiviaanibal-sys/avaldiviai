@@ -64,7 +64,7 @@ async function empezar(t, modo) {
     t.fueraRed = l.length > 0 && l.every(Boolean) && !dentro;
     if (!dentro && t.permiso?.red !== h.red) { t.pide = h.red; tab[t.id] = 'esc'; mostrar(t); return; }
   }
-  const e = await ayu('/' + modo, 1); if (e.cod === 409) return aviso('El ayudante ya está haciendo otra revisión. Espera a que termine.');
+  const e = await ayu('/' + modo + (modo === 'todo' && t.profundo ? '?deep=1' : ''), 1); if (e.cod === 409) return aviso('El ayudante ya está haciendo otra revisión. Espera a que termine.');
   t.rev = e.id; t.revModo = modo; await guardar('trabajos', t); AUTO = { tid: t.id, id: e.id, fase: 'Empezando', pct: 2 }; tab[t.id] = 'esc'; mostrar(t); seguir();
 }
 const mostrar = t => { if (ruta === 't-' + t.id) pintar(1); else ir('t-' + t.id); };
@@ -80,15 +80,15 @@ async function mirar() {
   if (e.activo) { a.fase = e.fase; a.pct = e.pct; const b = $('#marcha .bar i'); if (b && ruta === 't-' + t.id) { b.style.width = Math.max(2, e.pct) + '%'; $('#mfase').textContent = `${e.fase} (${e.pct}%)`; } sigT = setTimeout(mirar, 1300); return; }
   if (e.error || !e.res) return cerrarAuto(t, e.error || 'La revisión no entregó resultados. Intenta de nuevo.');
   try {
-    const { equipos, puertos, nombres = {}, ...d } = e.res; t.diag = d;
+    const { equipos, puertos, nombres = {}, vulnxml, ...d } = e.res; t.diag = d;
     if (equipos) {
       const s = leerNmap(equipos), p = new Map((puertos ? leerNmap(puertos).hosts : []).map(h => [h.ip, h]));
       s.hosts.forEach(h => { h.ptos = p.get(h.ip)?.ptos || []; h.nom = nombres[h.ip] || h.nom || (h.ip === d.router ? 'Router' : h.ip === d.ip ? 'Este celular' : ''); });
-      s.f = d.f; s.cmd = 'Revisión automática desde el celular'; t.escaneos.push(s);
+      s.f = d.f; s.cmd = 'Revisión automática desde el celular'; if (vulnxml) s.vulnxml = vulnxml; t.escaneos.push(s);
     }
     delete t.rev; AUTO = null; if (await guardar('trabajos', t)) ayu('/olvidar', 1).catch(() => {});
     if (ruta === 't-' + t.id) { pintar(1); $('.diag')?.scrollIntoView({ block: 'center' }); }
-    const n = equipos ? hallazgos(t).length : 0; aviso(equipos ? `Listo: ${t.escaneos.at(-1).hosts.length} equipos y ${n} ${n === 1 ? 'punto' : 'puntos'} por revisar.` : 'Prueba de internet lista.');
+    const nv = (typeof vulnDe === 'function' && vulnxml) ? vulnDe({ escaneos: [t.escaneos.at(-1)] }).length : 0; const n = equipos ? hallazgos(t).length + nv : 0; aviso(equipos ? `Listo: ${t.escaneos.at(-1).hosts.length} equipos y ${n} ${n === 1 ? 'punto' : 'puntos'} por revisar.` : 'Prueba de internet lista.');
   } catch (x) { console.error(x); cerrarAuto(t, 'No pude leer el resultado. Intenta de nuevo.'); }
 }
 async function cerrarAuto(t, txt) { AUTO = null; delete t.rev; await guardar('trabajos', t); if (ruta === 't-' + t.id) pintar(1); aviso(txt); }

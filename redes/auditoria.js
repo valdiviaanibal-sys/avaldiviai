@@ -1,14 +1,19 @@
 'use strict';
 /* Auditoría de seguridad: junta todo (red, claves, costumbres) en un puntaje y un plan. */
-const VEND = [['hikvision', 'Hikvision'], ['dahua', 'Dahua'], ['tp-link', 'TP-Link'], ['tplink', 'TP-Link'], ['d-link', 'D-Link'], ['dlink', 'D-Link'], ['mikrotik', 'MikroTik'], ['routerboard', 'MikroTik'], ['huawei', 'Huawei'], ['zte', 'ZTE'], ['tenda', 'Tenda'], ['ubiquiti', 'Ubiquiti'], ['cisco', 'Cisco'], ['netgear', 'Netgear'], ['totolink', 'Totolink'], ['nexxt', 'Nexxt'], ['mercusys', 'Mercusys'], ['xiaomi', 'Xiaomi'], ['technicolor', 'Technicolor'], ['arris', 'Arris'], ['reolink', 'Reolink'], ['tenvis', 'Tenvis']];
+// Marcas frecuentes (zona franca: llega equipo de todas partes). La lista ayuda, pero el aviso por tipo de equipo cubre lo que no reconoce.
+const VEND = [['hikvision', 'Hikvision'], ['dahua', 'Dahua'], ['ezviz', 'EZVIZ'], ['imou', 'Imou'], ['uniview', 'Uniview'], ['reolink', 'Reolink'], ['foscam', 'Foscam'], ['longse', 'Longse'], ['provision', 'Provision'], ['jovision', 'Jovision'], ['tiandy', 'Tiandy'], ['xiongmai', 'XiongMai'], ['tenvis', 'Tenvis'], ['annke', 'Annke'], ['tp-link', 'TP-Link'], ['tplink', 'TP-Link'], ['mercusys', 'Mercusys'], ['tenda', 'Tenda'], ['totolink', 'Totolink'], ['cudy', 'Cudy'], ['ruijie', 'Ruijie'], ['d-link', 'D-Link'], ['dlink', 'D-Link'], ['mikrotik', 'MikroTik'], ['routerboard', 'MikroTik'], ['ubiquiti', 'Ubiquiti'], ['huawei', 'Huawei'], ['zte', 'ZTE'], ['nokia', 'Nokia'], ['technicolor', 'Technicolor'], ['arris', 'Arris'], ['zyxel', 'Zyxel'], ['netgear', 'Netgear'], ['linksys', 'Linksys'], ['cisco', 'Cisco'], ['aruba', 'Aruba'], ['grandstream', 'Grandstream'], ['yealink', 'Yealink'], ['nexxt', 'Nexxt'], ['xiaomi', 'Xiaomi'], ['redmi', 'Xiaomi']];
+// Por tipo de equipo, según puertos: cubre marcas importadas que no están en la lista
+const TIPO = [[[554, 8000, 34567, 37777, 8899, 9000], 'una cámara o grabador'], [[23, 2323, 8291, 7547], 'un router o equipo de red'], [[9100, 515, 631], 'una impresora de red']];
+function tipoEquipo(h) { const ps = new Set((h.ptos || []).map(p => p.n)); const t = TIPO.find(x => x[0].some(n => ps.has(n))); return t ? t[1] : ''; }
 // Avisos por equipo que no salen del puerto: equipos que suelen traer clave de fábrica
 function avisosEquipos(t) {
   const eq = new Map(); [...(t.escaneos || [])].forEach(e => e.hosts.forEach(h => eq.set(h.ip, h)));
-  const out = [], vistos = new Set();
+  const out = [];
   eq.forEach(h => {
     const txt = ((h.fab || '') + ' ' + (h.nom || '') + ' ' + (h.ptos || []).map(p => p.v).join(' ')).toLowerCase();
-    const v = VEND.find(x => txt.includes(x[0]));
-    if (v && !vistos.has(v[1])) { vistos.add(v[1]); out.push([3, `Confirmar que se cambió la clave de fábrica del equipo ${v[1]} (${h.ip}).`]); }
+    const v = VEND.find(x => txt.includes(x[0])), tipo = tipoEquipo(h);
+    if (v) out.push([3, `Confirmar que se cambió la clave de fábrica del equipo ${v[1]} (${h.ip}).`]);
+    else if (tipo) out.push([3, `El equipo en ${h.ip} parece ${tipo}, de marca no reconocida. Confirma que la clave de fábrica fue cambiada y que no quede abierto a internet.`]);
   });
   return out;
 }
@@ -35,3 +40,40 @@ function tAud(t) {
 }
 const resumenPlan = t => { const p = plan(t), c = (n, l, cl) => l.length ? `<p class="${cl}"><b>${n}: ${l.length}</b></p>` : ''; return `${c('Hoy', p.h, 'ver3')}${c('Esta semana', p.s, 'ver2')}${c('Está bien', p.b, 'ver0')}` || '<p class="mut">Sin observaciones.</p>'; };
 const AA = { irPract() { const t = actual(); tab[t.id] = 'cla'; pintar(1); setTimeout(() => [...document.querySelectorAll('h2')].find(h => h.textContent.includes('Costumbres'))?.scrollIntoView(), 60); } };
+
+/* ---------- Revisión profunda (opcional): lee scripts NSE del XML ---------- */
+function leerVuln(xml) {
+  const out = [];
+  try {
+    const x = new DOMParser().parseFromString(xml.slice(xml.indexOf('<nmaprun')), 'text/xml');
+    x.querySelectorAll('host').forEach(h => {
+      if (h.querySelector('status')?.getAttribute('state') === 'down') return;
+      let ip = ''; h.querySelectorAll('address').forEach(a => { if (a.getAttribute('addrtype') !== 'mac') ip = ip || a.getAttribute('addr'); });
+      h.querySelectorAll('script').forEach(sc => out.push({ ip, id: sc.getAttribute('id') || '', o: (sc.getAttribute('output') || '').trim() }));
+    });
+  } catch (e) {}
+  return out;
+}
+// Reglas: de la salida cruda a un aviso claro con prioridad
+function interpretarVuln(scripts) {
+  const r = [], add = (niv, ip, txt) => r.push([niv, `${txt} (${ip}).`]);
+  scripts.forEach(s => {
+    const o = s.o.toUpperCase();
+    if (s.id === 'smb-vuln-ms17-010' && o.includes('VULNERABLE')) add(3, s.ip, 'Vulnerable a EternalBlue (MS17-010), la falla que usan los secuestros de datos. Actualizar Windows urgente');
+    else if (s.id === 'ftp-anon' && o.includes('ANONYMOUS')) add(3, s.ip, 'El FTP permite entrar sin clave (anónimo). Desactivarlo');
+    else if (s.id === 'smb-protocols' && (o.includes('SMBV1') || o.includes('NT LM 0.12'))) add(3, s.ip, 'Acepta SMBv1, un protocolo antiguo e inseguro. Desactivarlo');
+    else if (s.id === 'telnet-encryption' && o.includes('NO ENCRYPTION')) add(3, s.ip, 'El Telnet va sin cifrar. Cambiar a SSH');
+    else if (s.id === 'rdp-ntlm-info') add(2, s.ip, 'Tiene escritorio remoto (RDP) accesible. Dejarlo solo tras una VPN');
+    else if (s.id === 'ssl-enum-ciphers' && /\bF\b/.test(s.o)) add(2, s.ip, 'El cifrado web tiene configuraciones débiles (grado F). Actualizar el certificado y los protocolos');
+    else if (s.id === 'ssl-cert' && /expired|caducad/i.test(s.o)) add(2, s.ip, 'El certificado web está vencido. Renovarlo');
+    else if (/VULNERABLE/.test(o)) add(3, s.ip, `Posible vulnerabilidad detectada (${s.id})`);
+  });
+  // sin duplicar
+  const vis = new Set();
+  return r.filter(x => { const k = x[1]; if (vis.has(k)) return false; vis.add(k); return true; });
+}
+// Todos los hallazgos profundos de un trabajo
+function vulnDe(t) {
+  const sc = []; (t.escaneos || []).forEach(e => { if (e.vulnxml) sc.push(...leerVuln(e.vulnxml)); if (e.vuln) sc.push(...[]); });
+  return interpretarVuln(sc);
+}
