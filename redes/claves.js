@@ -14,7 +14,10 @@ const PRACT = [
   ['ges', '¿Guardan las claves en un gestor, y no en papel o WhatsApp?', 'Guardar las claves en un gestor de contraseñas.', 2],
   ['resp', '¿Hacen respaldo de la información importante?', 'Hacer respaldos periódicos y probar que se pueden restaurar. Es la mejor defensa ante un robo de información o un secuestro de datos.', 3],
   ['act', '¿Windows y el antivirus están al día en los equipos?', 'Mantener Windows y el antivirus actualizados en todos los equipos.', 2],
-  ['vpn', '¿El acceso remoto, si lo hay, entra por VPN?', 'Si hay acceso remoto, que sea por VPN y no abriendo puertos a internet.', 2]
+  ['vpn', '¿El acceso remoto, si lo hay, entra por VPN?', 'Si hay acceso remoto, que sea por VPN y no abriendo puertos a internet.', 2],
+  ['wa2', '¿El WhatsApp del negocio tiene verificación en dos pasos?', 'Activar la verificación en dos pasos en WhatsApp, para que nadie se robe el número.', 3],
+  ['wavinc', '¿Revisaron los dispositivos vinculados al WhatsApp?', 'Revisar los dispositivos vinculados en WhatsApp y cerrar los que no reconozcan.', 2],
+  ['waemp', '¿El WhatsApp y las cuentas del negocio están a nombre de la empresa, no de un exempleado?', 'Dejar el WhatsApp y las cuentas a nombre de la empresa, no de una persona que puede irse.', 3]
 ];
 const cl = t => (t.claves ||= [], t.pract ||= {}, t);
 const cargaFuerza = () => window.evaluaClave ? Promise.resolve() : new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'fuerza.js'; s.onload = ok; s.onerror = () => no(new Error('No se pudo cargar el evaluador. Conéctate una vez y vuelve a abrir la app.')); document.head.append(s); });

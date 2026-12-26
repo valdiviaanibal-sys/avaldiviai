@@ -1,5 +1,5 @@
 // Al publicar cambios, sube el número de versión.
-const V = 'maletin-1.9';
+const V = 'maletin-2.0';
 const F = ['./', 'app.js', 'clave.js', 'auto.js', 'claves.js', 'recupera.js', 'auditoria.js', 'fuerza.js', 'datos.js', 'version.js', 'logo.js', 'jspdf.js', 'barlow500.woff2', 'barlow700.woff2', 'mono.woff2', 'manifest.json', 'icono192.png', 'icono512.png'];
 self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(V).then(c => c.addAll(F.map(u => new Request(u, { cache: 'reload' }))))); });
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x.startsWith('maletin-') && x !== V).map(x => caches.delete(x)))).then(() => self.clients.claim())));
