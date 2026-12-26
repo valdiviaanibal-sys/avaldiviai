@@ -2,6 +2,17 @@
 {
   const $ = s => document.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 
+  /* ---------- letra grande ----------
+     Algunos teléfonos agrandan la letra sin agrandar las cajas. Se mide cuánto y se guarda en --zt:
+     los dibujos y títulos lo compensan; los textos de lectura conservan el tamaño que la persona eligió. */
+  const medir = () => {
+    const s = document.createElement('span'); s.textContent = 'HHHHHHHHHH'; s.style.cssText = 'position:absolute;left:0;top:0;visibility:hidden;white-space:nowrap;font:400 100px monospace;letter-spacing:0';
+    document.body.append(s); const c = document.createElement('canvas').getContext('2d'); c.font = '400 100px monospace';
+    let z = s.offsetWidth / c.measureText(s.textContent).width; s.remove(); if (!(z > .5 && z < 4)) z = 1; z = Math.round(z * 100) / 100;
+    document.documentElement.style.setProperty('--zt', z); document.documentElement.classList.toggle('grande', z > 1.12); return z;
+  };
+  medir(); addEventListener('resize', medir); addEventListener('load', medir); document.fonts?.ready.then(medir); [400, 1500].forEach(t => setTimeout(medir, t));
+
   /* ---------- pantallas ampliadas, compartir y flechas ---------- */
   const visor = $('#visor'), foto = visor.querySelector('img');
   document.addEventListener('click', async ev => {
@@ -61,10 +72,11 @@
     const miles = new Intl.NumberFormat('es-CL'), kilos = new Intl.NumberFormat('es-CL', { minimumFractionDigits: 3 });
     const cuenta = (el, a, b, d = .6, f = v => miles.format(Math.round(v))) => { const o = { v: a }; return gsap.to(o, { v: b, duration: d, ease: 'power2.out', onUpdate: () => { el.textContent = f(o.v); }, onStart: () => { el.textContent = f(a); } }); };
 
+    const u = () => ($('.lz')?.clientWidth || 300) / 30;
     const ESC = {
       rumbo(q) {
         const ruta = q('.ruta')[0], L = ruta.getTotalLength(), cam = q('.cam')[0], o = { t: 0 }, em = cam.parentElement, tl = gsap.timeline();
-        const poner = () => { const p = ruta.getPointAtLength(L * o.t), k = parseFloat(getComputedStyle(em).fontSize) / 10; gsap.set(cam, { x: (p.x - 196) * k, y: (p.y - 131.5) * k }); ruta.style.strokeDashoffset = L * (1 - o.t); };
+        const poner = () => { const p = ruta.getPointAtLength(L * o.t), k = em.clientWidth / 300; gsap.set(cam, { x: (p.x - 196) * k, y: (p.y - 131.5) * k }); ruta.style.strokeDashoffset = L * (1 - o.t); };
         ruta.style.strokeDasharray = L; const [n, m] = q('[data-n]'), barra = q('.bar i');
         /* cada parada: fracción de la ruta donde el camión pasa más cerca */
         const cerca = (x, y) => { let b = 0, d = 1e9; for (let i = 0; i <= 200; i++) { const p = ruta.getPointAtLength(L * i / 200), e = (p.x - x) ** 2 + (p.y - y) ** 2; if (e < d) { d = e; b = i / 200; } } return b; };
@@ -83,8 +95,8 @@
       },
       pos(q) {
         const tl = gsap.timeline(), n = q('[data-n]')[0], S = [0, 1990, 3980, 6843, 9331, 10221], T = q('.ti.si'), li = q('.li');
-        tl.set([...li, ...q('.pago')], { autoAlpha: 0 }).call(() => { n.textContent = '0'; }).from(q('.caja'), { y: 50, autoAlpha: 0 }).from(q('.papel'), { yPercent: -30, autoAlpha: 0 }, '<.1').set(T, { boxShadow: '0 0 0 0em #ffb25a' }, 0);
-        T.forEach((t, i) => tl.to(t, { scale: .9, duration: .1, yoyo: true, repeat: 1 }, '+=.18').to(t, { boxShadow: '0 0 0 .25em #ffb25a', duration: .15 }, '<').fromTo(li[i], { autoAlpha: 0, x: -40 }, { autoAlpha: 1, x: 0, duration: .3 }, '<.08').add(cuenta(n, S[i], S[i + 1], .25), '<'));
+        tl.set([...li, ...q('.pago')], { autoAlpha: 0 }).call(() => { n.textContent = '0'; }).from(q('.caja'), { y: 50, autoAlpha: 0 }).from(q('.papel'), { yPercent: -30, autoAlpha: 0 }, '<.1').set(T, { boxShadow: '0 0 0 0px #ffb25a' }, 0);
+        T.forEach((t, i) => tl.to(t, { scale: .9, duration: .1, yoyo: true, repeat: 1 }, '+=.18').to(t, { boxShadow: `0 0 0 ${u() / 4}px #ffb25a`, duration: .15 }, '<').fromTo(li[i], { autoAlpha: 0, x: -40 }, { autoAlpha: 1, x: 0, duration: .3 }, '<.08').add(cuenta(n, S[i], S[i + 1], .25), '<'));
         return tl.fromTo(q('.tot b'), { scale: 1 }, { scale: 1.12, duration: .16, yoyo: true, repeat: 1, transformOrigin: '100% 50%' }, '+=.2').fromTo(q('.pago'), { autoAlpha: 0, y: 12 }, { autoAlpha: 1, y: 0, stagger: .3, duration: .3 });
       },
       agroscan(q) {
@@ -93,7 +105,7 @@
         tl.set(v, { autoAlpha: 0 }).set(q('.laser'), { autoAlpha: 0 }).set(q('.ok'), { autoAlpha: 0 }).set(bar, { scaleX: .55 }).call(() => { tot.textContent = '805,380'; });
         C.forEach(([p, k, a, b], i) => {
           tl.call(() => { pn.textContent = p; kg.forEach(e => { e.textContent = k; }); }).set(v, { autoAlpha: 0 }).fromTo(car, { xPercent: 130, autoAlpha: 0 }, { xPercent: 0, autoAlpha: 1, duration: .55 })
-            .fromTo(q('.laser'), { autoAlpha: 1, y: '-4.500em' }, { y: '1.500em', duration: .32, ease: 'none', yoyo: true, repeat: 1 }).set(q('.laser'), { autoAlpha: 0 })
+            .fromTo(q('.laser'), { autoAlpha: 1, y: -4.5 * u() }, { y: 1.5 * u(), duration: .32, ease: 'none', yoyo: true, repeat: 1 }).set(q('.laser'), { autoAlpha: 0 })
             .fromTo(v, { autoAlpha: 0, scale: .6, y: 16 }, { autoAlpha: 1, scale: 1, y: 0, duration: .35, ease: 'back.out(2)' }).add(cuenta(tot, a, b, .4, x => kilos.format(x)), '<').to(bar, { scaleX: [.7, .86, 1][i], duration: .4 }, '<');
           if (i < 2) tl.to(car, { xPercent: -130, autoAlpha: 0, duration: .4, ease: 'power2.in' }, '+=.35');
         });

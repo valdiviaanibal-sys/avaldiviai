@@ -10,3 +10,5 @@
 - Marca Avaldivia: letra A de tres tapas de libro (verde, naranjo, amarillo): `apps/img/marca.svg`. Verde WhatsApp solo en botones que abren el mensaje.
 - Muestras interactivas por ficha en `apps/pruebas.js`: independientes de las apps reales, sin conexión a datos.
 - Videos en `apps/video/` (1080x1920, música propia sintetizada). Fuentes en `_vitrina/video/`: `f2.py`/`f3.py` graban las apps con datos ficticios, `guion.py` define textos y tiempos, `filmar.py` filma, `sonido.py` crea la música. `videos.json` guarda los tiempos de cada parte.
+- La "A" de la marca reemplaza la A del nombre y del título principal (`LETRA` en generar.py).
+- Letra grande: `--zt` mide cuánto agranda la letra el teléfono. Dibujos y títulos lo compensan; textos de lectura no. Antes de publicar, correr `auditoria_letra.py` con 1.3x318 y 1.5x318.

@@ -51,6 +51,8 @@ APPS = [
   k=[('Para quién','Técnicos y administradores de redes, y empresas que necesitan ese servicio.'),('Qué incluye','Diagnóstico guiado, fichas, calculadora de subredes, lectura de escaneos y PDF.'),('Qué necesitas','Un teléfono. Funciona sin internet.'),('Seguridad','Los datos de clientes se guardan cifrados con una clave maestra.')]),
 ]
 WS = '<svg class="ws" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z"/></svg>'  # logo oficial, desde simple-icons
+LETRA = '<svg class="la" viewBox="4 6 56 52" aria-hidden="true"><path fill="#17915a" d="M4 58 24 6h13L18 58z"/><path fill="#ff6a1a" d="M60 58 40 6H27l19 52z"/><path fill="#ffc61a" d="M21.500 40h21l3.300 9H18.200z"/></svg>'
+def marca(resto): return f'<span class="oc">A{resto}</span><span aria-hidden="true">{LETRA}{resto}</span>'
 def wa(t): return f'https://wa.me/{WA}?text={quote(t)}'
 def pedir(a): return wa(f'Hola, vi {a["n"]} en avaldiviai.cl y quiero una demostración.')
 def var(a): return f'--f:{a["f"]};--t:{a["t"]};--a:{a["a"]}'
@@ -77,10 +79,10 @@ def pagina(titulo, desc, og, url, busca, cuerpo, b, inicio):
 <link rel="stylesheet" href="{b}vitrina.css">
 </head><body>
 <a class="salto" href="#contenido">Ir al contenido</a>
-<header class="top"><a class="marca" href="{inicio}"><img src="{b}img/marca.svg" alt="" width="34" height="34">Avaldivia</a><a class="btn wa chico" href="#mensaje">{WS}<span><i>Déjame un </i>mensaje</span></a></header>
+<header class="top"><a class="marca" href="{inicio}">{marca("valdivia")}</a><a class="btn wa chico" href="#mensaje">{WS}<span><i>Déjame un </i>mensaje</span></a></header>
 <main id="contenido">{cuerpo}</main>
 <a class="btn wa flota no" href="#mensaje">{WS}<span>Déjame un mensaje</span></a>
-<footer><p>© 2026 Anibal Valdivia. Todos los derechos reservados.</p><p>Punta Arenas, Chile</p><p>Las pantallas usan clientes, precios y productos ficticios.</p></footer>
+<footer><p class="gran">{marca('valdivia')}</p><p>© 2026 Anibal Valdivia. Todos los derechos reservados.</p><p>Punta Arenas, Chile</p><p>Las pantallas usan clientes, precios y productos ficticios.</p></footer>
 <dialog id="visor" aria-label="Pantalla ampliada"><button type="button" class="cerrar">Cerrar</button><img alt=""></dialog>
 <script defer src="{b}gsap.min.js"></script><script defer src="{b}ScrollTrigger.min.js"></script><script defer src="{b}vitrina.js"></script>{"" if b else '<script defer src="pruebas.js"></script>'}
 </body></html>
@@ -124,7 +126,7 @@ def ficha(a):
 {mensaje('¿Quieres verla con tus productos?', a)}<a class="sig" style="{var(s)}" href="{s["id"]}.html"><span>Siguiente: <b>{s["n"]}</b></span><span>{s["q"]}</span></a>'''
 
 d = 'Seis herramientas para vender en ruta, recibir pedidos, atender la caja, controlar mercadería, hacer carteles y dar soporte de redes. Mira sus pantallas y pide una demostración.'
-inicio = f'''<section class="hero"><div class="in"><h1>Apps para vender, cobrar y recibir mercadería</h1><p>Las hago en Punta Arenas, desde el trabajo en terreno. Abre una y pruébala aquí mismo, sin instalar nada.</p><p class="acc"><button type="button" class="btn osc" id="abreVideo"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M7 4.500v15l13-7.500z"/></svg>Ver el video de 33 segundos</button></p></div>
+inicio = f'''<section class="hero"><div class="in"><h1><span class="oc">A</span>{LETRA}pps para vender, cobrar y recibir mercadería</h1><p>Las hago en Punta Arenas, desde el trabajo en terreno. Abre una y pruébala aquí mismo, sin instalar nada.</p><p class="acc"><button type="button" class="btn osc" id="abreVideo"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M7 4.500v15l13-7.500z"/></svg>Ver el video de 33 segundos</button></p></div>
 <nav class="marcas" aria-label="Ir a una app">{"".join(f'<a href="#{a["id"]}" style="{var(a)}"><span>{a["n"]}</span></a>' for a in APPS)}</nav><nav class="libro" aria-label="Apps">{"".join(map(lomo, APPS))}</nav></section>{"".join(map(capitulo, APPS))}{mensaje("¿Te sirve alguna para tu negocio?")}<dialog id="cine" aria-label="Video de presentación"><button type="button" class="cerrar">Cerrar</button>{video("todas", "apps/", 33)}</dialog>'''
 (R/'index.html').write_text(pagina('Avaldivia: apps para ventas y comercio', d, 'og-inicio.jpg', SITIO, 'Vitrina o portafolio de seis apps para negocios chilenos: venta en ruta, catálogo con pedidos, punto de venta, recepción de cajas, carteles de oferta y soporte de redes. Se recorre como un libro de lomos de color, con pantallas de cada app y contacto para pedir demostración.', inicio, 'apps/', 'index.html'), encoding='utf8')
 for a in APPS:
