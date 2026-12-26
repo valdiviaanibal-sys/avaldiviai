@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Maletín de Redes</title>
+<meta name="claude:search" content="App para el celular de un administrador de redes: guías de diagnóstico para atender llamadas de clientes, fichas, autorización con firma, comandos de red y Nmap, lector de escaneos, calculadora de subredes e informe en PDF. Azul y naranjo, con puertos de red dibujados. También: caja de herramientas de redes, network toolkit.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<meta name="theme-color" content="#0b4fb3">
+<meta name="robots" content="noindex">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icono192.png">
+<link rel="apple-touch-icon" href="icono192.png">
+<style>
+@font-face{font-family:Barlow;font-weight:500;src:url(barlow500.woff2) format("woff2");font-display:swap}
+@font-face{font-family:Barlow;font-weight:700;src:url(barlow700.woff2) format("woff2");font-display:swap}
+@font-face{font-family:Mono;src:url(mono.woff2) format("woff2");font-display:swap}
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0a1424);--sup:light-dark(#eaf1fb,#142440);--ink:light-dark(#0c1a30,#eaf1fb);--mut:light-dark(#4a5a74,#a9b9d3);--lin:light-dark(#c3d2e8,#2b3f63);--azul:#0b4fb3;--link:light-dark(#0b4fb3,#8fbcff);--nar:#ff7a1a;--alta:light-dark(#b3141d,#ff8f8f);--media:light-dark(#8a4b00,#ffb35c);--ok:light-dark(#0b6b3a,#6fdc9f);--cmd:#0c1a30}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 17px/1.45 Barlow,system-ui,sans-serif;overflow-x:clip;overscroll-behavior:none}
+h1,h2,h3{line-height:1.12;margin:0;text-wrap:balance;overflow-wrap:anywhere}h1{font-size:30px}h2{font-size:22px;margin:28px 0 10px}h3{font-size:18px}
+p{margin:6px 0;overflow-wrap:anywhere}a{color:var(--link)}.mut{color:var(--mut)}.ch{font-size:15px}
+button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+button:active{transform:scale(.98)}:focus-visible{outline:3px solid var(--nar);outline-offset:2px}
+.b{min-height:48px;padding:10px 18px;border:0;border-radius:10px;background:var(--sup);font-weight:700}
+.b.p{background:var(--nar);color:#1b0d03}.b.d{color:var(--alta)}.w{width:100%}
+.fila{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.fila>.b{flex:1 1 auto}
+label{display:block;font-weight:700;margin:14px 0 5px}input,select,textarea{width:100%;min-height:48px;padding:10px 12px;border:1.5px solid var(--lin);border-radius:10px;background:var(--bg);font-size:17px}
+textarea{min-height:92px;resize:vertical}input[type=checkbox]{width:26px;min-height:26px;height:26px;flex:none;accent-color:var(--azul)}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{background:var(--azul);color:#fff;padding:calc(14px + env(safe-area-inset-top)) 16px 16px}
+header>div,main,nav>div{max-width:760px;margin:auto}
+header .top{display:flex;align-items:center;gap:8px;justify-content:space-between}
+header button{background:none;border:0;color:#fff;min-height:44px;min-width:44px;padding:0 6px;font-weight:700;margin-left:-6px}
+header .top button:last-child{margin:0 -6px 0 auto}
+#est{font-size:14px;opacity:.95}main{padding:18px 16px calc(110px + env(safe-area-inset-bottom))}
+nav{position:fixed;inset:auto 0 0;background:var(--bg);border-top:1.5px solid var(--lin);padding-bottom:env(safe-area-inset-bottom);z-index:5}
+nav>div{display:grid;grid-template-columns:repeat(4,1fr)}
+nav a{display:grid;justify-items:center;gap:2px;padding:9px 2px 8px;text-decoration:none;color:var(--mut);font-size:14px;font-weight:700}
+nav a[aria-current]{color:var(--link);box-shadow:inset 0 3px var(--nar)}
+svg.i{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+#aviso{position:fixed;inset:calc(12px + env(safe-area-inset-top)) 16px auto;max-width:480px;margin:auto;background:var(--ink);color:var(--bg);padding:13px 16px;border-radius:10px;font-weight:700;z-index:9}
+#aviso:empty{display:none}
+.sint{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.sint button{min-height:92px;border:0;border-radius:12px;background:var(--azul);color:#fff;text-align:left;padding:13px;font-weight:700;font-size:18px;line-height:1.15;display:flex;flex-direction:column;justify-content:space-between;gap:8px}
+@media(min-width:620px){.sint{grid-template-columns:repeat(3,1fr)}}
+.lis{list-style:none;margin:0;padding:0}.lis>li{border-bottom:1.5px solid var(--lin)}
+.lis a.f{display:flex;gap:12px;align-items:center;padding:14px 0;text-decoration:none;color:inherit;min-height:56px}.lis a.f>div{flex:1}
+.lis b{font-size:18px;overflow-wrap:anywhere}
+.et{font-size:14px;font-weight:700;white-space:nowrap}.et.ok{color:var(--ok)}.et.n{color:var(--media)}
+.nota{background:var(--sup);padding:13px 15px;border-radius:10px;margin:14px 0}.nota.r{color:var(--media);font-weight:700}
+.tabs{display:flex;gap:4px;overflow-x:auto;margin:14px -16px 4px;padding:0 16px;border-bottom:1.5px solid var(--lin)}
+.tabs button{flex:none;background:none;border:0;min-height:48px;padding:0 11px;font-weight:700;color:var(--mut)}.tabs [aria-selected=true]{color:var(--ink);box-shadow:inset 0 -4px var(--nar)}
+.paso{display:flex;gap:12px;padding:11px 0;border-bottom:1.5px solid var(--lin)}.paso label{margin:0;font-weight:500;flex:1;display:flex;gap:12px}.paso input:checked+span{color:var(--mut);text-decoration:line-through}
+.cmd{background:var(--cmd);color:#eaf1fb;border-radius:10px;margin:8px 0;display:flex;align-items:stretch}
+.cmd code{flex:1;font:500 15px/1.5 Mono,monospace;padding:12px;white-space:pre-wrap;overflow-wrap:anywhere;user-select:text;-webkit-user-select:text}
+.cmd button{border:0;background:#22385f;color:#fff;border-radius:0 10px 10px 0;min-width:76px;font-weight:700}
+.it{padding:12px 0;border-bottom:1.5px solid var(--lin)}
+.so{display:flex;gap:6px}.so button{flex:1}.so [aria-pressed=true]{background:var(--azul);color:#fff}
+.par{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}.par>div:first-child{grid-column:1/-1}
+canvas.firma{width:100%;height:180px;background:#fff;border:1.5px solid var(--lin);border-radius:10px;touch-action:none;display:block}img.firma{max-width:260px;width:100%;background:#fff;border-radius:8px}
+.host{border-bottom:1.5px solid var(--lin);padding:14px 0}.host .ip{font:500 18px Mono,monospace}
+.jacks{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 2px}.jack{width:62px;text-align:center;font-size:13px;font-weight:700;line-height:1.2;overflow-wrap:anywhere}
+.jack svg{width:50px;height:42px;display:block;margin:0 auto 3px}
+.hal{padding:12px 0;border-bottom:1.5px solid var(--lin)}.n3{color:var(--alta)}.n2{color:var(--media)}.n1{color:var(--mut)}
+.fotos{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px;margin:12px 0}.fotos img{width:100%;height:120px;object-fit:cover;border-radius:10px;display:block}
+.fr{display:grid;grid-template-columns:1fr 1fr 44px;gap:8px;margin-bottom:8px}.fr.e{grid-template-columns:1fr 1fr}.fr.e .b{grid-column:1/-1;min-height:44px}.fr .b{padding:0}
+.bits{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:16px 0 6px}.oct{display:grid;grid-template-columns:repeat(8,1fr);gap:2px}.oct i{height:44px;border-radius:3px;background:var(--azul);color:#fff;font:500 13px/44px Mono,monospace;text-align:center}.oct i.h{background:var(--nar);color:#1b0d03}
+.oct b{grid-column:1/-1;text-align:center;font-size:20px;font-variant-numeric:tabular-nums}
+@media(max-width:520px){.bits{grid-template-columns:1fr 1fr}}
+dl{display:grid;grid-template-columns:auto 1fr;gap:0;margin:12px 0}dt,dd{padding:9px 0;border-bottom:1.5px solid var(--lin);margin:0}dd{text-align:right;font-weight:700;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}dt{color:var(--mut);padding-right:12px}
+.pin{display:grid;grid-template-columns:repeat(8,1fr);gap:4px;text-align:center;font-size:13px;font-weight:700}.pin i{display:block;height:84px;border-radius:4px;border:1.5px solid var(--lin);margin-bottom:4px}
+input[type=range]{padding:0;border:0;accent-color:var(--azul)}
+</style>
+<header><div><div class="top" id="top"></div><h1 id="tit">Maletín de Redes</h1><div id="est" role="status"></div></div></header>
+<main id="m"><p>Abriendo tus datos…</p></main>
+<nav aria-label="Principal"><div id="nav"></div></nav>
+<div id="aviso" role="status" aria-live="polite"></div>
+<input type="file" id="archivo" hidden>
+<script src="datos.js"></script>
+<script src="app.js"></script>
+<script>
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').then(r=>r.addEventListener('updatefound',()=>{const n=r.installing;n.addEventListener('statechange',()=>{if(n.state==='installed'&&navigator.serviceWorker.controller)estado('Hay una versión nueva. Cierra la app y vuelve a abrirla.',1)})})).catch(()=>{});
+</script>
+</body>
+</html>
