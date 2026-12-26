@@ -9,7 +9,8 @@ const ico = d => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d=
 let avisoT; const aviso = t => { $('#aviso').textContent = t; clearTimeout(avisoT); avisoT = setTimeout(() => $('#aviso').textContent = '', 4500); };
 
 /* ---------- Datos: IndexedDB en este equipo ---------- */
-const D = { clientes: new Map(), trabajos: new Map(), conf: { id: 'conf', tec: '', fono: '', so: 'w', obj: '', dom: 'google.com', pto: '443', sub: '192.168.1.0', pre: 24, respaldo: 0 } };
+const D = { clientes: new Map(), trabajos: new Map(), conf: { id: 'conf', tec: '', fono: '', so: 'w', obj: '', dom: 'google.com', pto: '443', sub: '192.168.1.0', pre: 24, respaldo: 0, bloqueo: 15 } };
+const CONF0 = structuredClone(D.conf);
 let base;
 const abrir = () => new Promise((ok, no) => {
   const r = indexedDB.open('maletin-redes', 1);
@@ -23,13 +24,17 @@ const tx = fn => new Promise((ok, no) => {
   t.oncomplete = ok; t.onerror = t.onabort = () => no(t.error); fn(t);
 });
 const estado = (t, mal) => { $('#est').textContent = t; if (mal) aviso(t); };
+let cola = Promise.resolve();
 async function guardar(s, o) {
+  if (!DEK) { aviso('La app se bloqueó y ese último cambio no se guardó. Entra y repítelo.'); return false; }
   if (s !== 'conf') { o.mod = Date.now(); D[s].set(o.id, o); }
-  try { await tx(t => t.objectStore(s).put(o)); if (s !== 'conf') estado('Guardado en este equipo, ' + hora(Date.now())); return true; }
+  // Se cifra y guarda en orden, para que un cambio antiguo nunca pise a uno nuevo
+  const llave = DEK, copia = cifrar(o, llave), antes = cola; const fin = (async () => { await antes; const c = await copia; await tx(t => t.objectStore(s).put(c)); })(); cola = fin.catch(() => {});
+  try { await fin; if (s !== 'conf') estado('Guardado en este equipo, ' + hora(Date.now())); return true; }
   catch (e) { estado('No se pudo guardar. Puede faltar espacio: haz un respaldo ahora.', 1); return false; }
 }
 async function borrar(s, id) {
-  try { await tx(t => t.objectStore(s).delete(id)); D[s].delete(id); return true; } catch (e) { estado('No se pudo eliminar.', 1); return false; }
+  try { await cola; await tx(t => t.objectStore(s).delete(id)); D[s].delete(id); return true; } catch (e) { estado('No se pudo eliminar.', 1); return false; }
 }
 const conf = () => guardar('conf', D.conf);
 
@@ -114,6 +119,7 @@ const unEquipo = () => { const o = limpio(D.conf.obj, '192.168.1.1').split(/[ ,]
 const rellena = (s, u) => s.replace('{obj}', u ? unEquipo() : limpio(D.conf.obj, '192.168.1.0/24').replace(/\s*,\s*/g, ' ')).replace(/\{dom\}/g, limpio(D.conf.dom, 'google.com')).replace('{pto}', limpio(D.conf.pto, '443'));
 
 function pintar(mant) {
+  if (!DEK) return;
   const y = scrollY; ruta = location.hash.slice(1) || 'trabajos'; $('#est').textContent = '';
   const [k, id] = [ruta.slice(0, 2), ruta.slice(2)];
   const v = { trabajos: vTrabajos, clientes: vClientes, comandos: vComandos, calcular: vCalcular, ajustes: vAjustes }[ruta];
@@ -247,7 +253,9 @@ function vAjustes() {
   m.innerHTML = `<h2 style="margin-top:0">Tus datos en el informe</h2><label for="ktec">Tu nombre o empresa</label><input id="ktec" data-k="tec" value="${esc(k.tec)}" autocomplete="name"><label for="kfono">Tu teléfono</label><input id="kfono" data-k="fono" type="tel" value="${esc(k.fono)}" autocomplete="tel">
   <h2>Respaldo</h2><p>${D.clientes.size} clientes y ${D.trabajos.size} trabajos, guardados solo en este equipo. ${k.respaldo ? 'Último respaldo: ' + fecha(k.respaldo) + ' ' + hora(k.respaldo) + '.' : 'Aún no hay respaldo.'}</p>
   <div class="fila"><button class="b p" data-a="exportar">Descargar respaldo</button><button class="b" data-a="importar">Restaurar respaldo</button></div>
-  <p class="mut ch">El archivo contiene datos y firmas de tus clientes, sin cifrar: guárdalo en un lugar privado. Restaurar suma lo que falta y deja la versión más nueva de cada ficha. También sirve para pasar los datos al notebook.</p>
+  ${RESP ? `<form data-form="resp" class="nota"><b>Ese respaldo usa otra clave</b>${usuario}${campo('pr', 'Clave o código del respaldo', 'off')}${malo}<button class="b p w">Abrir respaldo</button></form>` : ''}
+  <p class="mut ch">El archivo va cifrado con tu clave actual. Sin esa clave o tu código de recuperación no se puede abrir. Restaurar suma lo que falta y deja la versión más nueva de cada ficha. También sirve para pasar los datos al notebook.</p>
+  ${ajClave()}
   ${[...D.clientes.keys()].includes('ejemplo') ? '<h2>Ejemplo</h2><button class="b d" data-a="sinEjemplo">Quitar datos de ejemplo</button>' : ''}`;
 }
 
@@ -298,6 +306,15 @@ async function pdf(t) {
 }
 
 /* ---------- Acciones ---------- */
+let RESP = null; // respaldo cifrado con otra clave, esperando que la persona la escriba
+async function restaurar(j) {
+  if (!Array.isArray(j.clientes) || !Array.isArray(j.trabajos)) throw new Error('respaldo');
+  const cs = j.clientes.map(c => ({ ...nuevoCli(), ...c })), ts = j.trabajos.map(t => ({ ...nuevoTrab(''), ...t }));
+  const nv = (s, l) => l.filter(o => typeof o.id === 'string' && !(D[s].has(o.id) && (D[s].get(o.id).mod || 0) >= (o.mod || 0))), a = nv('clientes', cs), b = nv('trabajos', ts);
+  const ca = await Promise.all(a.map(o => cifrar(o))), cb = await Promise.all(b.map(o => cifrar(o)));
+  await tx(t => { ca.forEach(o => t.objectStore('clientes').put(o)); cb.forEach(o => t.objectStore('trabajos').put(o)); });
+  a.forEach(o => D.clientes.set(o.id, o)); b.forEach(o => D.trabajos.set(o.id, o)); RESP = null; pintar(); aviso(`Restaurado: ${a.length} clientes y ${b.length} trabajos.`);
+}
 const actual = () => D.trabajos.get(ruta.slice(2)), actC = () => D.clientes.get(ruta.slice(2));
 const nuevoTrab = (sint, c) => ({ id: uid(), f: Date.now(), sint, cli: c || '', prob: '', hecho: '', recom: '', pasos: {}, aut: {}, escaneos: [], fotos: [], cerrado: 0 });
 const nuevoCli = () => ({ id: uid(), nom: '', cont: '', fono: '', dir: '', notas: '', redes: [{ sede: '', ip: '' }], equipos: [] });
@@ -334,19 +351,22 @@ const A = {
   async borraC(b) { const c = actC(); if ([...D.trabajos.values()].some(t => t.cli === c.id)) return aviso('Este cliente tiene trabajos. Elimínalos primero.'); if (seguro(b) && await borrar('clientes', c.id)) ir('clientes'); },
   async mas(b) { const c = actC(); c[b.dataset.v].push(b.dataset.v === 'redes' ? { sede: '', ip: '' } : { nom: '', ip: '', mod: '', lug: '' }); await guardar('clientes', c); pintar(1); },
   async quita(b) { const c = actC(); if (c[b.dataset.k][+b.dataset.v] && Object.values(c[b.dataset.k][+b.dataset.v]).some(Boolean) && !b.dataset.s) { b.dataset.s = 1; aviso('Toca otra vez para quitarlo.'); return; } c[b.dataset.k].splice(+b.dataset.v, 1); await guardar('clientes', c); pintar(1); },
+  olvide() { vRecuperar(); }, volverE() { vEntrar(); }, bloquear() { return bloquear(); },
+  codOk() { if (!$('#okc').checked) return aviso('Marca la casilla cuando lo hayas guardado.'); $('nav').hidden = false; pintar(); },
+  async deCero() { if ($('#bor').value.trim().toUpperCase() !== 'BORRAR') return aviso('Escribe BORRAR para confirmar.'); await tx(t => ['clientes', 'trabajos', 'conf'].forEach(s => t.objectStore(s).clear())); anota(0, 0); location.hash = ''; location.reload(); },
   usaRed() { const s = subred(D.conf.sub, +D.conf.pre); D.conf.obj = nip(s.red) + '/' + D.conf.pre; ctx = null; conf(); ir('comandos'); },
   async exportar() {
-    const f = Date.now(), j = JSON.stringify({ app: 'maletin-redes', v: 1, f, clientes: [...D.clientes.values()], trabajos: [...D.trabajos.values()] });
+    const f = Date.now(), c = await cifrar({ clientes: [...D.clientes.values()], trabajos: [...D.trabajos.values()] });
+    const j = JSON.stringify({ app: 'maletin-redes', v: 2, f, clave: reg.clave, cod: reg.cod, iv: b64(c.iv), c: b64(c.c) });
     try { await descargar(`Respaldo Maletin ${fecha(f)}.json`, new Blob([j], { type: 'application/json' })); D.conf.respaldo = f; await conf(); pintar(1); aviso('Respaldo creado. Comprueba que quedó en tus descargas.'); } catch (e) { aviso('No se creó el respaldo. ' + (e.message || '')); }
   },
   importar() {
     pedir('.json,application/json', async f => {
       try {
-        const j = JSON.parse(await f.text()); if (j.app !== 'maletin-redes' || !Array.isArray(j.clientes) || !Array.isArray(j.trabajos)) throw 0;
-        const cs = j.clientes.map(c => ({ ...nuevoCli(), ...c })), ts = j.trabajos.map(t => ({ ...nuevoTrab(''), ...t }));
-        const nv = (s, l) => l.filter(o => typeof o.id === 'string' && !((D[s].get(o.id)?.mod || 0) >= (o.mod || 0) && D[s].has(o.id))), a = nv('clientes', cs), b = nv('trabajos', ts);
-        await tx(t => { a.forEach(o => t.objectStore('clientes').put(o)); b.forEach(o => t.objectStore('trabajos').put(o)); });
-        a.forEach(o => D.clientes.set(o.id, o)); b.forEach(o => D.trabajos.set(o.id, o)); pintar(); aviso(`Restaurado: ${a.length} clientes y ${b.length} trabajos.`);
+        const j = JSON.parse(await f.text()); if (j.app !== 'maletin-redes') throw 0;
+        if (j.v !== 2) return await restaurar(j);
+        let o; try { o = await descifrar({ iv: u8(j.iv), c: u8(j.c) }); } catch (e) { RESP = j; pintar(); $('#pr').focus(); return; }
+        await restaurar(o);
       } catch (e) { aviso('Ese archivo no es un respaldo válido o no hay espacio. No se cambió nada.'); }
     });
   },
@@ -364,8 +384,8 @@ document.addEventListener('click', async e => {
   const b = e.target.closest('[data-a]'); if (!b || ocupado) return; ocupado = 1;
   try { await A[b.dataset.a](b); } catch (x) { console.error(x); aviso('Algo falló. Intenta de nuevo.'); } finally { ocupado = 0; }
 });
-let gT, pend = null; const despues = (s, o) => { if (pend && pend[1] !== o) guardar(...pend); pend = [s, o]; clearTimeout(gT); gT = setTimeout(vaciar, 350); };
-const vaciar = () => { clearTimeout(gT); if (pend) { const p = pend; pend = null; guardar(...p); } };
+let gT, pend = null; var despues = (s, o) => { if (pend && pend[1] !== o) guardar(...pend); pend = [s, o]; clearTimeout(gT); gT = setTimeout(vaciar, 350); };
+const vaciar = () => { clearTimeout(gT); if (pend) { const p = pend; pend = null; return guardar(...p); } };
 addEventListener('pagehide', vaciar); document.addEventListener('visibilitychange', () => document.hidden && vaciar());
 document.addEventListener('input', e => {
   const x = e.target, d = x.dataset;
@@ -380,14 +400,16 @@ document.addEventListener('input', e => {
 document.addEventListener('change', async e => {
   const d = e.target.dataset;
   if (d.c === 'paso') { const t = actual(); t.pasos[d.k] = e.target.checked ? 1 : 0; guardar('trabajos', t); }
+  if (d.c === 'ver') e.target.form.querySelectorAll('input[id^=p]').forEach(i => i.type = e.target.checked ? 'text' : 'password');
+  if (d.c === 'bloqueo') { D.conf.bloqueo = +e.target.value; conf(); }
   if (d.c === 'asignar' && e.target.value) { const t = actual(); t.cli = e.target.value; await guardar('trabajos', t); pintar(1); }
 });
 addEventListener('hashchange', () => { vaciar(); pintar(); });
 (async () => {
   try {
     base = await abrir(); base.onversionchange = () => base.close();
-    for (const s of ['clientes', 'trabajos']) (await leer(s)).forEach(o => D[s].set(o.id, o));
-    Object.assign(D.conf, (await leer('conf'))[0]); navigator.storage?.persist?.().catch(() => {});
-    pintar();
-  } catch (e) { pintar(); estado('Este navegador no deja guardar datos. Lo que escribas se perderá al cerrar.', 1); }
+    if (!crypto.subtle) throw new Error('sin cifrado'); navigator.storage?.persist?.().catch(() => {});
+    reg = (await leer('conf')).find(x => x.id === 'llave') || null;
+    if (reg) vEntrar(); else vCrear((await leer('trabajos')).length + (await leer('clientes')).length > 0);
+  } catch (e) { console.error(e); sinMenu('No se puede abrir'); m.innerHTML = '<p>Este navegador no deja guardar datos cifrados. Abre la app en Chrome, fuera del modo incógnito.</p>'; }
 })();

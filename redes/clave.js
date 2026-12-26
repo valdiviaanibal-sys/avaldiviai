@@ -1,0 +1,107 @@
+'use strict';
+/* Clave maestra. Los datos se cifran con una llave al azar (AES-GCM 256). Esa llave se guarda
+   envuelta dos veces: con la clave de la persona y con el código de recuperación (PBKDF2).
+   La clave nunca se guarda ni se envía. */
+const ITER = 600000, enc = new TextEncoder(), dec = new TextDecoder();
+let DEK = null, reg = null; // llave abierta en memoria / registro 'llave' guardado
+const azar = n => crypto.getRandomValues(new Uint8Array(n));
+const b64 = u => { let s = ''; u = new Uint8Array(u); for (let i = 0; i < u.length; i += 32768) s += String.fromCharCode(...u.subarray(i, i + 32768)); return btoa(s); };
+const u8 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+const normCod = s => s.toUpperCase().replace(/[^A-Z0-9]/g, '').replace(/O/g, '0').replace(/[IL]/g, '1');
+const nuevoCod = () => [...azar(20)].map(x => '0123456789ABCDEFGHJKMNPQRSTVWXYZ'[x & 31]).join('').replace(/(.{4})(?=.)/g, '$1-');
+async function kek(secreto, salt, iter) {
+  const k = await crypto.subtle.importKey('raw', enc.encode(secreto.normalize('NFC')), 'PBKDF2', false, ['deriveKey']);
+  return crypto.subtle.deriveKey({ name: 'PBKDF2', hash: 'SHA-256', salt, iterations: iter }, k, { name: 'AES-GCM', length: 256 }, false, ['wrapKey', 'unwrapKey']);
+}
+async function envolver(llave, secreto) { const salt = azar(16), iv = azar(12), w = await crypto.subtle.wrapKey('raw', llave, await kek(secreto, salt, ITER), { name: 'AES-GCM', iv }); return { salt: b64(salt), iv: b64(iv), w: b64(w), it: ITER }; }
+async function desenvolver(e, secreto, ext = false) { return crypto.subtle.unwrapKey('raw', u8(e.w), await kek(secreto, u8(e.salt), Math.min(e.it, 5e6)), { name: 'AES-GCM', iv: u8(e.iv) }, 'AES-GCM', ext, ['encrypt', 'decrypt']); }
+async function cifrar(o, k = DEK) { if (!k) throw new Error('bloqueada'); const iv = azar(12); return { id: o.id, x: 1, iv, c: await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, k, enc.encode(JSON.stringify(o))) }; }
+async function descifrar(r, k = DEK) { return JSON.parse(dec.decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: r.iv }, k, r.c))); }
+
+/* ---------- Pantallas ---------- */
+const sinMenu = t => { $('#tit').textContent = t; $('#top').innerHTML = ''; $('#nav').innerHTML = ''; $('nav').hidden = true; $('#est').textContent = ''; scrollTo(0, 0); };
+const campo = (id, l, ac) => `<label for="${id}">${l}</label><input id="${id}" type="password" autocomplete="${ac}" autocapitalize="off" spellcheck="false" required>`;
+const ver = '<label style="display:flex;gap:12px;align-items:center;font-weight:500"><input type="checkbox" data-c="ver">Mostrar lo que escribo</label>';
+const usuario = '<input type="text" name="username" autocomplete="username" value="Maletín de Redes" hidden>';
+const malo = '<p class="n3" id="mal" role="alert"></p>';
+function vCrear(hay) {
+  sinMenu('Crea tu clave maestra');
+  m.innerHTML = `<p>${hay ? 'Tus datos actuales se conservan y quedan cifrados con esta clave.' : 'Protege las fichas, firmas y escaneos de tus clientes en este equipo.'}</p>
+  <form data-form="crear">${usuario}${campo('p1', 'Clave maestra', 'new-password')}<p class="mut ch">Mínimo 10 caracteres. Sirve una frase corta que recuerdes, distinta de tus otras claves.</p>${campo('p2', 'Repite la clave', 'new-password')}${ver}${malo}<button class="b p w">Crear clave y entrar</button></form>`;
+}
+function vEntrar() {
+  sinMenu('Maletín de Redes');
+  m.innerHTML = `<form data-form="entrar">${usuario}${campo('p1', 'Clave maestra', 'current-password')}${ver}${malo}<button class="b p w">Entrar</button></form><p style="margin-top:22px"><button class="b w" data-a="olvide">Olvidé mi clave</button></p>`;
+}
+function vRecuperar() {
+  sinMenu('Recuperar acceso');
+  m.innerHTML = `<form data-form="recuperar">${usuario}<label for="cod">Código de recuperación</label><input id="cod" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX-XXXX-XXXX-XXXX" required>${campo('p1', 'Clave nueva', 'new-password')}${campo('p2', 'Repite la clave nueva', 'new-password')}${ver}${malo}<button class="b p w">Cambiar clave y entrar</button></form>
+  <p style="margin-top:22px"><button class="b w" data-a="volverE">Volver</button></p>
+  <h2>Sin clave ni código</h2><p>Los datos de este equipo no se pueden recuperar. Puedes borrarlos, empezar de cero y restaurar un respaldo si recuerdas la clave con que lo hiciste.</p>
+  <label for="bor">Escribe BORRAR para confirmar</label><input id="bor" autocomplete="off" autocapitalize="characters"><p><button class="b d" data-a="deCero">Borrar todo en este equipo</button></p>`;
+}
+function vCodigo(c) {
+  sinMenu('Guarda este código');
+  m.innerHTML = `<p>Es la única forma de entrar si olvidas tu clave. No se vuelve a mostrar.</p>${cmdHtml(c)}<p class="mut ch">Anótalo en papel o en tu gestor de contraseñas, no en este celular sin protección.</p>
+  <label style="display:flex;gap:12px;align-items:center"><input type="checkbox" id="okc">Ya lo guardé en un lugar seguro</label><button class="b p w" data-a="codOk">Continuar</button>`;
+}
+const ajClave = () => `<h2>Clave maestra</h2><label for="blo">Bloquear si no uso la app durante</label><select id="blo" data-c="bloqueo">${[5, 15, 30, 60].map(x => `<option value="${x}"${x === D.conf.bloqueo ? ' selected' : ''}>${x} minutos</option>`).join('')}</select>
+  <p><button class="b w" data-a="bloquear">Bloquear ahora</button></p>
+  <details class="nota"><summary><b>Cambiar clave o código</b></summary><form data-form="cambiar">${usuario}${campo('p0', 'Clave actual', 'current-password')}<label for="p1">Clave nueva</label><input id="p1" type="password" autocomplete="new-password"><label for="p2">Repite la clave nueva</label><input id="p2" type="password" autocomplete="new-password">${ver}${malo}<button class="b p w" value="clave">Cambiar clave</button><p><button class="b w" value="codigo">Crear un código de recuperación nuevo</button></p></form></details>`;
+
+/* ---------- Entrar, crear y bloquear ---------- */
+let canal; try { canal = new BroadcastChannel('maletin-redes'); canal.onmessage = () => location.reload(); } catch (e) {}
+const val = id => $('#' + id)?.value || '';
+const validar = () => val('p1').length < 10 ? 'La clave debe tener al menos 10 caracteres.' : /^(.)\1+$|^0?123456789/.test(val('p1')) ? 'Esa clave es muy fácil de adivinar.' : val('p1') !== val('p2') ? 'Las claves no coinciden.' : '';
+async function cargarTodo() {
+  let malas = 0; const abre = async (s, r) => { if (r.x) return descifrar(r); const c = await cifrar(r); await tx(t => t.objectStore(s).put(c)); return r; };
+  for (const s of ['clientes', 'trabajos']) for (const r of await leer(s)) try { const o = await abre(s, r); D[s].set(o.id, o); } catch (e) { malas++; }
+  const c = (await leer('conf')).find(x => x.id === 'conf'); if (c) try { Object.assign(D.conf, await abre('conf', c)); } catch (e) { malas++; }
+  if (malas) setTimeout(aviso, 300, `${malas} fichas no se pudieron abrir. No se borraron.`);
+  $('nav').hidden = false; activo();
+}
+const guardaReg = r => tx(t => t.objectStore('conf').put(r));
+let fallos = 0, hasta = 0; try { [fallos, hasta] = JSON.parse(localStorage.getItem('mr-f') || '[0,0]'); } catch (e) {}
+const anota = (f, h) => { fallos = f; hasta = h; try { localStorage.setItem('mr-f', JSON.stringify([f, h])); } catch (e) {} };
+const FORM = {
+  async crear() {
+    const v = validar(); if (v) return v;
+    const k = await crypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, true, ['encrypt', 'decrypt']), cod = nuevoCod();
+    const r = { id: 'llave', v: 1, clave: await envolver(k, val('p1')), cod: await envolver(k, normCod(cod)) }, sal = [];
+    // Todo o nada: los datos existentes y la llave se guardan en una sola operación
+    for (const s of ['clientes', 'trabajos', 'conf']) for (const o of await leer(s)) sal.push([s, await cifrar(o, k)]);
+    await tx(t => { sal.forEach(([s, o]) => t.objectStore(s).put(o)); t.objectStore('conf').put(r); });
+    DEK = await desenvolver(r.clave, val('p1')); reg = r; canal?.postMessage(1); await cargarTodo(); vCodigo(cod);
+  },
+  async entrar() {
+    const f = hasta - Date.now(); if (f > 0) return `Demasiados intentos. Espera ${Math.ceil(f / 1000)} segundos.`;
+    try { DEK = await desenvolver(reg.clave, val('p1')); } catch (e) { anota(fallos + 1, fallos >= 4 ? Date.now() + Math.min(300, 30 * 2 ** (fallos - 4)) * 1000 : 0); return 'Clave incorrecta.'; }
+    anota(0, 0); await cargarTodo(); pintar();
+  },
+  async recuperar() {
+    const v = validar(); if (v) return v; let k;
+    try { k = await desenvolver(reg.cod, normCod(val('cod')), true); } catch (e) { return 'Ese código no es correcto.'; }
+    const r = { ...reg, clave: await envolver(k, val('p1')) }; await guardaReg(r); reg = r; DEK = await desenvolver(r.clave, val('p1')); anota(0, 0); await cargarTodo(); pintar(); aviso('Clave cambiada.');
+  },
+  async cambiar(q) {
+    if (q === 'clave') { const v = validar(); if (v) return v; }
+    let k; try { k = await desenvolver(reg.clave, val('p0'), true); } catch (e) { return 'La clave actual no es correcta.'; }
+    if (q === 'clave') { const r = { ...reg, clave: await envolver(k, val('p1')) }; await guardaReg(r); reg = r; pintar(); aviso('Clave cambiada. Tus respaldos anteriores siguen usando la clave antigua.'); }
+    else { const c = nuevoCod(), r = { ...reg, cod: await envolver(k, normCod(c)) }; await guardaReg(r); reg = r; vCodigo(c); }
+  },
+  async resp() { let k; const s = val('pr'); for (const [e, x] of [[RESP.clave, s], [RESP.cod, normCod(s)]]) try { k = await desenvolver(e, x); break; } catch (e) {} if (!k) return 'Esa clave no abre el respaldo.'; return restaurar(await descifrar({ iv: u8(RESP.iv), c: u8(RESP.c) }, k)); }
+};
+document.addEventListener('submit', async e => {
+  e.preventDefault(); const f = e.target, b = f.querySelectorAll('button'), mal = f.querySelector('#mal'); if (!f.dataset.form || f.dataset.o) return;
+  f.dataset.o = 1; b.forEach(x => x.disabled = true); mal.textContent = ''; const t = b[0].textContent; b[0].textContent = 'Un momento…';
+  let r; try { r = await FORM[f.dataset.form](e.submitter?.value); } catch (x) { console.error(x); r = 'No se pudo completar. No se perdió nada; intenta de nuevo.'; }
+  if (f.isConnected) { delete f.dataset.o; b.forEach(x => x.disabled = false); b[0].textContent = t; if (r) { mal.textContent = r; mal.scrollIntoView({ block: 'center' }); } }
+});
+let ultimo = Date.now(); const activo = () => ultimo = Date.now();
+for (const x of ['pointerdown', 'keydown', 'input']) addEventListener(x, () => { if (!vencido()) activo(); }, true);
+const vencido = () => DEK && Date.now() - ultimo > D.conf.bloqueo * 6e4;
+async function bloquear() {
+  if (!DEK) return; await vaciar(); await cola; DEK = null; D.clientes.clear(); D.trabajos.clear(); Object.assign(D.conf, structuredClone(CONF0)); ctx = null; filtro = busca = ''; tab = {}; RESP = null; $('#aviso').textContent = ''; vEntrar();
+}
+setInterval(() => vencido() && bloquear(), 10000);
+document.addEventListener('visibilitychange', () => !document.hidden && vencido() && bloquear());
