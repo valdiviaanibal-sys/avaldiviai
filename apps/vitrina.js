@@ -117,6 +117,13 @@
           tl.set(p, { zIndex: i + 1 }, 0).fromTo(p, { x: cx, y: cy + z.clientHeight * .7, scale: 1.9, rotation: i % 2 ? 9 : -9, autoAlpha: 0 }, { y: cy, rotation: 0, autoAlpha: 1, duration: .45 }, i * .85).to(p, { x: 0, y: 0, scale: 1, duration: .5, ease: 'power3.inOut' }, i * .85 + .7); });
         return tl;
       },
+      etiquetas(q) {
+        const tl = gsap.timeline(), dec = new Intl.NumberFormat('es-CL', { minimumFractionDigits: 1, maximumFractionDigits: 1 }), F = q('.rf b'), V = [[509, 'kcal', 0], [24.2, 'g', 1], [14.7, 'g', 1], [311, 'mg', 0]], S = q('.se');
+        tl.set(S, { autoAlpha: 0 }).call(() => F.forEach((f, i) => { f.textContent = '0 ' + V[i][1]; })).from(q('.rec'), { x: -60, autoAlpha: 0 }).from(q('.ri'), { x: -24, autoAlpha: 0, stagger: .14, duration: .3 }, '-=.2').from(q('.rot'), { y: 50, autoAlpha: 0 }, '-=.1');
+        F.forEach((f, i) => tl.add(cuenta(f, 0, V[i][0], .5, v => (V[i][2] ? dec.format(v) : miles.format(Math.round(v))) + ' ' + V[i][1]), i ? '<.18' : '<.3'));
+        S.forEach((s, i) => tl.fromTo(s, { autoAlpha: 0, scale: 2.1, rotation: [-14, 8, 12][i] }, { autoAlpha: 1, scale: 1, rotation: 0, duration: .32, ease: 'power4.in' }, i ? '+=.16' : '+=.25').fromTo(q('.rot,.rec'), { y: 0 }, { keyframes: { y: [0, 4, 0] }, duration: .18 }, '>'));
+        return tl;
+      },
       redes(q) {
         const tl = gsap.timeline(), N = q('.nodo'), R = q('.lin path');
         R.forEach(r => { const l = r.getTotalLength(); r.style.strokeDasharray = l; });
@@ -140,7 +147,7 @@
       const mm = gsap.matchMedia();
       mm.add('(min-width: 860px)', () => {
         gsap.from(lom, { yPercent: 100, stagger: .07, duration: .8, ease: 'power4.out', clearProps: 'transform' });
-        let i = 0; const abre = k => lom.forEach((l, j) => l.classList.toggle('abre', j === k)), t = setInterval(() => { if (document.hidden) return; i++; abre(i % 6); if (i === 6) clearInterval(t); }, 2400), para = () => clearInterval(t);
+        let i = 0; const abre = k => lom.forEach((l, j) => l.classList.toggle('abre', j === k)), t = setInterval(() => { if (document.hidden) return; i++; abre(i % lom.length); if (i === lom.length) clearInterval(t); }, 2400), para = () => clearInterval(t);
         $('.libro').addEventListener('pointerenter', para, { once: true }); $('.libro').addEventListener('focusin', para, { once: true }); return para;
       });
       mm.add('(max-width: 859px)', () => { gsap.from(lom, { xPercent: -100, stagger: .07, duration: .65, clearProps: 'transform' }); gsap.from('.lomo img', { y: 100, stagger: .07, delay: .35, clearProps: 'transform' }); });

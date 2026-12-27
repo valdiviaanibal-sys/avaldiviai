@@ -17,10 +17,10 @@ const WS=`<svg viewBox="0 0 24 24"><path fill="currentColor" d="M17.472 14.382c-
 window.armar=async F=>{
  const tl=gsap.timeline({paused:true}),taps=[],cortes=[];let t=0,z=1;
  const E=(h,p=document.body)=>{const d=document.createElement('div');d.innerHTML=h;const e=d.firstElementChild;p.append(e);return e};
- const COL=['#0b4a39','#a83211','#bfe3d2','#0c3539','#ffc61a','#0b4fb3'];
+ const COL=['#0b4a39','#a83211','#bfe3d2','#0c3539','#ffc61a','#0b4fb3','#f4e7d0'];
  const lom=E(`<div class="lom">${COL.map(c=>`<i style="background:${c}"></i>`).join('')}</div>`);
  const todas=F.k==='todas';
- const ini=todas?E(`<div class="seg" style="--f:#101715;--t:#fff;--a:#ffc61a;visibility:visible"><div class="intro"><img src="/avaldiviai/apps/img/marca.svg" width="230" height="230"><b style="font-size:124px">Seis apps para tu negocio</b><span>Ventas, caja, mercadería y más</span></div></div>`):null;
+ const ini=todas?E(`<div class="seg" style="--f:#101715;--t:#fff;--a:#ffc61a;visibility:visible"><div class="intro"><img src="/avaldiviai/apps/img/marca.svg" width="230" height="230"><b style="font-size:124px">Siete apps para tu negocio</b><span>Ventas, caja, mercadería y más</span></div></div>`):null;
  for(const s of F.segs){ s.el=E(`<div class="seg ${s.ancha?'an':''}" style="--f:${s.f};--t:${s.t};--a:${s.a}"><div class="dev"><div class="m"></div><div class="v">${s.pasos.map(p=>`<img src="/vit/${p.img}">`).join('')}</div><div class="onda"></div><div class="dedo"></div></div><div class="tapa"></div><div class="ses">${s.n}</div>${s.pasos.filter(p=>p.c).map(p=>`<div class="cap">${p.c}</div>`).join('')}${s.intro?`<div class="intro"><b style="font-size:${Math.min(210,1250/Math.max(...s.n.split(' ').map(x=>x.length)))}px">${s.n}</b><span>${s.q}</span></div>`:''}</div>`); }
  const fin=E(`<div class="fin"><img class="lg" src="/avaldiviai/apps/img/marca.svg"><h1>Avaldivia</h1><p>${todas?'Pruébalas gratis en la vitrina':'Pruébala tú mismo'} en <b>avaldiviai.cl</b></p><div class="w">${WS}+56 9 7566 2920</div><small>Pantallas con datos ficticios</small></div>`);
  if(!todas) fin.querySelector('p').innerHTML='Pruébala tú mismo en <b>avaldiviai.cl</b>'; else fin.querySelector('p').innerHTML='Pruébalas tú mismo en <b>avaldiviai.cl</b>';

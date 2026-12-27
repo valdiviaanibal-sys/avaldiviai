@@ -14,7 +14,7 @@ def paginas(z,w,h=700,tag=''):
     with sync_playwright() as p:
         b,c,pg=abrir(p,w,h,w<800,scale=2 if tag else 1); 
         if z!=1: c.add_init_script("addEventListener('DOMContentLoaded',()=>{const s=document.createElement('style');s.textContent='html{-webkit-text-size-adjust:%d%%!important;text-size-adjust:%d%%!important}';document.head.append(s)})"%(z*100,z*100))
-        for u in ['index']+['apps/'+x for x in 'rumbo catalogo pos agroscan carteleria redes'.split()]:
+        for u in ['index']+['apps/'+x for x in 'rumbo catalogo pos agroscan carteleria redes etiquetas'.split()]:
             pg.goto(U+u+'.html'); pg.wait_for_timeout(1300); H=pg.evaluate("document.documentElement.scrollHeight"); y=0
             while y<H: pg.evaluate(f"scrollTo({{top:{y},behavior:'instant'}})"); pg.wait_for_timeout(120); y+=h*.7
             if u=='index':

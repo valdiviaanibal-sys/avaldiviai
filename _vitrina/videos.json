@@ -164,5 +164,38 @@
     "Y arma el informe en PDF"
    ]
   ]
+ },
+ "etiquetas": {
+  "dur": 23,
+  "c": [
+   [
+    2.2,
+    "Elige la receta de tu producto"
+   ],
+   [
+    4.2,
+    "Anota cuánto lleva de cada cosa"
+   ],
+   [
+    6.6,
+    "La app te dice qué sellos lleva"
+   ],
+   [
+    9.4,
+    "Y arma la etiqueta completa"
+   ],
+   [
+    12.2,
+    "Prueba con menos azúcar"
+   ],
+   [
+    14.2,
+    "Un sello menos, al instante"
+   ],
+   [
+    16.6,
+    "Lista para tu impresora térmica"
+   ]
+  ]
  }
 }
