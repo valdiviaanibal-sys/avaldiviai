@@ -162,8 +162,18 @@ def perimetro():
     ci = {}
     try: ci = J.loads(subprocess.run(['termux-wifi-connectioninfo'], capture_output=True, text=True, timeout=6).stdout or '{}')
     except Exception: pass
-    try: sc = J.loads(subprocess.run(['termux-wifi-scaninfo'], capture_output=True, text=True, timeout=12).stdout or '[]')
+    txt = ''
+    try:
+        q = subprocess.run(['termux-wifi-scaninfo'], capture_output=True, text=True, timeout=12)
+        txt = (q.stdout or '') + (q.stderr or '')
+        sc = J.loads(q.stdout or '[]')
+    except subprocess.TimeoutExpired:
+        return {'error': 'Termux:API no respondio. Instala la app Termux:API desde F-Droid, abrela una vez y vuelve a intentar.'}
     except Exception: sc = []
+    if 'Google Play' in txt:
+        return {'error': 'Tu Termux es el de Google Play y no puede leer el WiFi. Desinstalalo e instala Termux y Termux:API desde F-Droid.'}
+    if isinstance(sc, dict) and 'permission' in str(sc.get('error', '')).lower():
+        return {'error': 'Falta un permiso. En Ajustes, Aplicaciones, Termux:API, Permisos, activa Ubicacion.'}
     if not isinstance(sc, list): sc = []
     def canal(f):
         try: f = int(f)
@@ -179,7 +189,9 @@ def perimetro():
         redes.append({'ssid': n.get('ssid') or '', 'bssid': (n.get('bssid') or '').lower(), 'nivel': n.get('rssi', n.get('level', n.get('signal_strength', 0))), 'canal': canal(f), 'seg': seg, 'wps': 'WPS' in cap})
     if not redes:
         return {'error': 'No se detectaron redes. Revisa que la app Termux:API este instalada (desde F-Droid) y que la ubicacion este encendida.'}
-    return {'ssid': ci.get('ssid') or '', 'bssid': (ci.get('bssid') or '').lower(), 'redes': redes}
+    ssid, bssid = ci.get('ssid') or '', (ci.get('bssid') or '').lower()
+    if 'unknown' in ssid.lower() or bssid == '02:00:00:00:00:00': ssid, bssid = '', ''
+    return {'ssid': ssid, 'bssid': bssid, 'redes': redes}
 
 
 def wifi_info():

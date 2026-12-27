@@ -1,11 +1,11 @@
 'use strict';
 /* Service worker del Maletín de Redes. Al publicar, subir CACHE junto con version.js y version.json. */
-const CACHE = 'maletin-3.5';
+const CACHE = 'maletin-3.6';
 const NUCLEO = ['./', 'index.html', 'manifest.json', 'version.js', 'app.js', 'auto.js', 'clave.js', 'claves.js', 'recupera.js', 'auditoria.js', 'datos.js', 'logo.js', 'fuerza.js', 'jspdf.js', 'icono192.png', 'icono512.png', 'barlow500.woff2', 'barlow700.woff2', 'mono.woff2'];
 
 self.addEventListener('install', e => {
   self.skipWaiting();
-  e.waitUntil(caches.open(CACHE).then(c => Promise.allSettled(NUCLEO.map(u => c.add(u)))));
+  e.waitUntil(caches.open(CACHE).then(c => Promise.allSettled(NUCLEO.map(u => c.add(new Request(u, { cache: 'reload' }))))));
 });
 
 self.addEventListener('activate', e => {
@@ -27,7 +27,7 @@ self.addEventListener('fetch', e => {
   // La página principal: primero la red (así llegan las actualizaciones), con la caché de respaldo sin señal.
   if (req.mode === 'navigate') {
     e.respondWith((async () => {
-      try { const r = await fetch(req); (await caches.open(CACHE)).put('index.html', r.clone()); return r; }
+      try { const r = await fetch(req); if (r.ok) (await caches.open(CACHE)).put('index.html', r.clone()); return r; }
       catch (x) { return (await caches.match(req)) || (await caches.match('index.html')) || (await caches.match('./')); }
     })());
     return;
