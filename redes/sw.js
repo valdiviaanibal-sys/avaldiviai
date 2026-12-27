@@ -1,11 +1,13 @@
 'use strict';
 /* Service worker del Maletín de Redes. Al publicar, subir CACHE junto con version.js y version.json. */
-const CACHE = 'maletin-3.7';
+const V = '3.8', CACHE = 'maletin-' + V;
 const NUCLEO = ['./', 'index.html', 'manifest.json', 'version.js', 'app.js', 'auto.js', 'clave.js', 'claves.js', 'recupera.js', 'auditoria.js', 'datos.js', 'logo.js', 'fuerza.js', 'jspdf.js', 'icono192.png', 'icono512.png', 'barlow500.woff2', 'barlow700.woff2', 'mono.woff2'];
+// La página pide estos archivos con ?v=VERSION: así nunca se mezcla una página nueva con archivos viejos
+const PROPIOS = /^(?!fuerza|jspdf).*\.js$/;
 
 self.addEventListener('install', e => {
   self.skipWaiting();
-  e.waitUntil(caches.open(CACHE).then(c => Promise.allSettled(NUCLEO.map(u => c.add(new Request(u, { cache: 'reload' }))))));
+  e.waitUntil(caches.open(CACHE).then(c => Promise.allSettled(NUCLEO.map(u => c.add(new Request(PROPIOS.test(u) ? u + '?v=' + V : u, { cache: 'reload' }))))));
 });
 
 self.addEventListener('activate', e => {
@@ -37,6 +39,6 @@ self.addEventListener('fetch', e => {
     const hit = await caches.match(req);
     if (hit) return hit;
     try { const r = await fetch(req); if (r.ok) (await caches.open(CACHE)).put(req, r.clone()); return r; }
-    catch (x) { return hit; }
+    catch (x) { return (await caches.match(req, { ignoreSearch: true })) || Response.error(); }
   })());
 });
