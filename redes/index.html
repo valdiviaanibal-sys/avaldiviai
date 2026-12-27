@@ -178,6 +178,17 @@ main h2::before{content:"";position:absolute;left:0;top:.2em;bottom:.2em;width:5
 .lat-item svg.i{width:22px;height:22px;stroke:var(--azul);flex:none}
 .lat-item.on{background:color-mix(in srgb,var(--azul) 16%,transparent)}
 .lat-foot{margin-top:auto;padding:12px 6px 0;color:var(--mut);font-size:13px;text-align:center}
+@keyframes latin{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+#lat.on .lat-ws,#lat.on .lat-tile,#lat.on .lat-sec,#lat.on .lat-item,#lat.on .lat-foot{animation:latin .42s cubic-bezier(.2,.7,.2,1) backwards}
+#lat.on .lat-ws{animation-delay:.04s}
+#lat.on .lat-tile:nth-child(1){animation-delay:.09s}
+#lat.on .lat-tile:nth-child(2){animation-delay:.13s}
+#lat.on .lat-tile:nth-child(3){animation-delay:.17s}
+#lat.on .lat-tile:nth-child(4){animation-delay:.21s}
+#lat.on .lat-sec{animation-delay:.24s}
+#lat.on .lat-item{animation-delay:.27s}
+#lat.on .lat-foot{animation-delay:.30s}
+@media (prefers-reduced-motion:reduce){#lat,#lat.on .lat-ws,#lat.on .lat-tile,#lat.on .lat-sec,#lat.on .lat-item,#lat.on .lat-foot{animation:none;transition:none}}
 </style>
 <style id="leyenda">.leyenda{display:flex;flex-wrap:wrap;gap:12px 14px;margin:8px 0 12px;font-size:14px;font-weight:700;color:var(--mut)}.leyenda span{display:inline-flex;align-items:center;gap:6px}.leyenda i{width:13px;height:13px;border-radius:4px;flex:none}</style>
 <style id="tipo">.et.tipo{display:inline-block;margin-top:4px;background:color-mix(in srgb,#1565d8 13%,transparent);color:light-dark(#0b4fb3,#8fbcff);border-radius:999px;padding:3px 10px;font-size:12.5px;font-weight:700}</style>

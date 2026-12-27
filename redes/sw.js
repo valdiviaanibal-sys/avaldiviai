@@ -1,6 +1,6 @@
 'use strict';
 /* Service worker del Maletín de Redes. Al publicar, subir CACHE junto con version.js y version.json. */
-const CACHE = 'maletin-3.2';
+const CACHE = 'maletin-3.3';
 const NUCLEO = ['./', 'index.html', 'manifest.json', 'version.js', 'app.js', 'auto.js', 'clave.js', 'claves.js', 'recupera.js', 'auditoria.js', 'datos.js', 'logo.js', 'fuerza.js', 'jspdf.js', 'icono192.png', 'icono512.png', 'barlow500.woff2', 'barlow700.woff2', 'mono.woff2'];
 
 self.addEventListener('install', e => {
