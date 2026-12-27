@@ -416,7 +416,7 @@ function pintaLat() {
   <div class="lat-grid">${NAV.map(n => `<button class="lat-tile${n[0] === ruta ? ' on' : ''}" data-a="vaLat" data-v="${n[0]}">${ico(n[2])}<span>${n[1]}</span></button>`).join('')}</div>
   ${abiertos.length ? `<p class="lat-sec">En curso</p><div class="lat-list">${abiertos.map(t => latItem('t-' + t.id, NAV[0][2], nomT(t), nomS(t) + ' · ' + fecha(t.f))).join('')}</div>` : ''}
   <p class="lat-sec">Datos y app</p>
-  <div class="lat-list">${latItem('ajustes', ICO_CLOUD, 'Respaldo y datos')}</div>
+  <div class="lat-list">${latItem('ajustes', ICO_CLOUD, 'Respaldo y datos')}<button class="lat-item lat-salir" data-a="salir">${ico('M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l-5-5 5-5M14 12H5')}<span class="lat-it-t"><span class="lat-it-n">Cerrar sesión</span></span></button></div>
   <div class="lat-foot">Maletín de Redes · v${VERSION}</div></div>`;
 }
 function latBuscar(q) {
@@ -431,6 +431,7 @@ function latBuscar(q) {
 document.addEventListener('input', e => { if (e.target.id === 'latq') latBuscar(e.target.value); });
 const cerrarLat = () => { const bg = $('#latbg'), l = $('#lat'); if (!bg) return; bg.classList.remove('on'); l.classList.remove('on'); setTimeout(() => { bg.hidden = true; l.hidden = true; }, 280); };
 Object.assign(A, {
+  salir() { cerrarLat(); return bloquear(); },
   salirPin() { quitaSoft(); return bloquear(); },
   async pinoff() { delete D.conf.pin; await conf(); pintar(); aviso('PIN quitado.'); },
   abreLat() { pintaLat(); const bg = $('#latbg'), l = $('#lat'); bg.hidden = false; l.hidden = false; requestAnimationFrame(() => { bg.classList.add('on'); l.classList.add('on'); }); },
