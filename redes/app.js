@@ -414,6 +414,8 @@ function pintaLat() {
 }
 const cerrarLat = () => { const bg = $('#latbg'), l = $('#lat'); if (!bg) return; bg.classList.remove('on'); l.classList.remove('on'); setTimeout(() => { bg.hidden = true; l.hidden = true; }, 280); };
 Object.assign(A, {
+  salirPin() { quitaSoft(); return bloquear(); },
+  async pinoff() { delete D.conf.pin; await conf(); pintar(); aviso('PIN quitado.'); },
   abreLat() { pintaLat(); const bg = $('#latbg'), l = $('#lat'); bg.hidden = false; l.hidden = false; requestAnimationFrame(() => { bg.classList.add('on'); l.classList.add('on'); }); },
   cierraLat: cerrarLat,
   vaLat(b) { cerrarLat(); ir(b.dataset.v); }

@@ -52,10 +52,13 @@ function vCodigo(c) {
   m.innerHTML = `<p>Es la única forma de entrar si olvidas tu clave. No se vuelve a mostrar.</p>${cmdHtml(c)}<p class="mut ch">Anótalo en papel o en tu gestor de contraseñas, no en este celular sin protección.</p>
   <label style="display:flex;gap:12px;align-items:center"><input type="checkbox" id="okc">Ya lo guardé en un lugar seguro</label><button class="b p w" data-a="codOk">Continuar</button>`;
 }
+const otpHtml = () => `<div class="otp">${Array.from({length:6},(_,i)=>`<input class="otp-b" inputmode="numeric" autocomplete="one-time-code" maxlength="1" aria-label="Dígito ${i+1}">`).join('')}</div>`;
+const otpVal = sel => [...document.querySelectorAll(sel + ' .otp-b')].map(x => x.value).join('');
 const ajClave = () => `<h2>Clave maestra</h2><label for="blo">Bloquear si no uso la app durante</label><select id="blo" data-c="bloqueo">${[5, 15, 30, 60].map(x => `<option value="${x}"${x === D.conf.bloqueo ? ' selected' : ''}>${x} minutos</option>`).join('')}</select>
   <p><button class="b w" data-a="bloquear">Bloquear ahora</button></p>
   <details class="nota"><summary><b>Cambiar clave o código</b></summary><form data-form="cambiar">${usuario}${campo('p0', 'Clave actual', 'current-password')}<label for="p1">Clave nueva</label><input id="p1" type="password" autocomplete="new-password"><label for="p2">Repite la clave nueva</label><input id="p2" type="password" autocomplete="new-password">${ver}${malo}<button class="b p w" value="clave">Cambiar clave</button><p><button class="b w" value="codigo">Crear un código de recuperación nuevo</button></p></form></details>
-  <h2>Modo administrador</h2>${D.conf.admin ? `<p class="ver0">Activado.${adminUnlocked ? ' Desbloqueado en esta sesión.' : ''} La revisión profunda queda solo para quien tenga esta clave.</p><details class="nota"><summary><b>Quitar modo administrador</b></summary><form data-form="adminoff">${usuario}<label for="aq">Clave de administrador</label><input id="aq" type="password" autocomplete="off">${malo}<button class="b d w">Quitar</button></form></details>` : `<p class="mut">Pon una segunda clave para que solo tú actives la revisión profunda. Útil si otro técnico usa la app con la clave maestra.</p><details class="nota"><summary><b>Activar modo administrador</b></summary><form data-form="adminset">${usuario}<label for="aa1">Clave de administrador</label><input id="aa1" type="password" autocomplete="new-password"><label for="aa2">Repite la clave</label><input id="aa2" type="password" autocomplete="new-password">${malo}<button class="b p w">Activar</button></form></details>`}`;
+  <h2>Modo administrador</h2>${D.conf.admin ? `<p class="ver0">Activado.${adminUnlocked ? ' Desbloqueado en esta sesión.' : ''} La revisión profunda queda solo para quien tenga esta clave.</p><details class="nota"><summary><b>Quitar modo administrador</b></summary><form data-form="adminoff">${usuario}<label for="aq">Clave de administrador</label><input id="aq" type="password" autocomplete="off">${malo}<button class="b d w">Quitar</button></form></details>` : `<p class="mut">Pon una segunda clave para que solo tú actives la revisión profunda. Útil si otro técnico usa la app con la clave maestra.</p><details class="nota"><summary><b>Activar modo administrador</b></summary><form data-form="adminset">${usuario}<label for="aa1">Clave de administrador</label><input id="aa1" type="password" autocomplete="new-password"><label for="aa2">Repite la clave</label><input id="aa2" type="password" autocomplete="new-password">${malo}<button class="b p w">Activar</button></form></details>`}
+  <h2>PIN de acceso rápido</h2>${D.conf.pin ? `<p class="ver0">Activado. Tras el bloqueo por inactividad entras con 6 dígitos. Al cerrar la app o errar 3 veces, pide la clave maestra.</p><p><button class="b d" data-a="pinoff">Quitar PIN</button></p>` : `<p class="mut">Un PIN de 6 dígitos para re-entrar rápido tras el bloqueo. No reemplaza tu clave maestra: al cerrar la app o errar el PIN 3 veces, pide la clave.</p><form data-form="pinset">${otpHtml()}${malo}<button class="b p w">Activar PIN</button></form>`}`;
 
 /* ---------- Entrar, crear y bloquear ---------- */
 let canal; try { canal = new BroadcastChannel('maletin-redes'); canal.onmessage = () => location.reload(); } catch (e) {}
@@ -107,6 +110,21 @@ const FORM = {
     if (q === 'clave') { const r = { ...reg, clave: await envolver(k, val('p1')) }; await guardaReg(r); reg = r; pintar(); aviso('Clave cambiada. Tus respaldos anteriores siguen usando la clave antigua.'); }
     else { const c = nuevoCod(), r = { ...reg, cod: await envolver(k, normCod(c)) }; await guardaReg(r); reg = r; vCodigo(c); }
   },
+  async pinset() {
+    const pin = otpVal('[data-form=pinset]');
+    if (!/^[0-9]{6}$/.test(pin)) return 'El PIN debe ser de 6 dígitos.';
+    D.conf.pin = await adminSet(pin); await conf(); pintar(); aviso('PIN de acceso rápido activado.');
+  },
+  async pinentry() {
+    const pin = otpVal('#pinlock');
+    if (pin.length < 6) return 'Faltan dígitos.';
+    if (await adminOk(D.conf.pin, pin)) { quitaSoft(); activo(); return; }
+    pinMal++;
+    document.querySelectorAll('#pinlock .otp-b').forEach(x => x.value = '');
+    $('#pinlock .otp-b')?.focus();
+    if (pinMal >= 3) { quitaSoft(); await bloquear(); return; }
+    return `PIN incorrecto. Intento ${pinMal} de 3.`;
+  },
   async resp() { let k; const s = val('pr'); for (const [e, x] of [[RESP.clave, s], [RESP.cod, normCod(s)]]) try { k = await desenvolver(e, x); break; } catch (e) {} if (!k) return 'Esa clave no abre el respaldo.'; return restaurar(await descifrar({ iv: u8(RESP.iv), c: u8(RESP.c) }, k)); }
 };
 document.addEventListener('submit', async e => {
@@ -115,11 +133,23 @@ document.addEventListener('submit', async e => {
   let r; try { r = await FORM[f.dataset.form](e.submitter?.value); } catch (x) { console.error(x); r = 'No se pudo completar. No se perdió nada; intenta de nuevo.'; }
   if (f.isConnected) { delete f.dataset.o; b.forEach(x => x.disabled = false); b[0].textContent = t; if (r) { mal.textContent = r; mal.scrollIntoView({ block: 'center' }); } }
 });
+document.addEventListener('input', e => { const b = e.target; if (!b.classList || !b.classList.contains('otp-b')) return; b.value = (b.value.match(/[0-9]/g) || []).join('').slice(0, 1); if (b.value && b.nextElementSibling) b.nextElementSibling.focus(); const box = b.closest('.otp'), f = b.closest('form'); if (box && f && f.dataset.form === 'pinentry' && [...box.querySelectorAll('.otp-b')].every(x => x.value)) f.requestSubmit(); });
+document.addEventListener('keydown', e => { const b = e.target; if (!b.classList || !b.classList.contains('otp-b')) return; if (e.key === 'Backspace' && !b.value && b.previousElementSibling) { e.preventDefault(); b.previousElementSibling.focus(); b.previousElementSibling.value = ''; } });
+document.addEventListener('paste', e => { const b = e.target; if (!b.classList || !b.classList.contains('otp-b')) return; const d = (e.clipboardData.getData('text').match(/[0-9]/g) || []); if (!d.length) return; e.preventDefault(); const bs = [...b.closest('.otp').querySelectorAll('.otp-b')]; let i = bs.indexOf(b); d.forEach(n => { if (bs[i]) bs[i].value = n, i++; }); (bs[Math.min(i, 5)]).focus(); const f = b.closest('form'); if (f && f.dataset.form === 'pinentry' && bs.every(x => x.value)) f.requestSubmit(); });
 let ultimo = Date.now(); const activo = () => ultimo = Date.now();
 for (const x of ['pointerdown', 'keydown', 'input']) addEventListener(x, () => { if (!vencido()) activo(); }, true);
 const vencido = () => DEK && Date.now() - ultimo > D.conf.bloqueo * 6e4;
 async function bloquear() {
   if (!DEK) return; await vaciar(); await cola; DEK = null; D.clientes.clear(); D.trabajos.clear(); Object.assign(D.conf, structuredClone(CONF0)); AUTO = null; olvidaHue(); ULT = NUEVA = PDFL = PRUEBA = null; ctx = null; adminUnlocked = false; filtro = busca = ''; tab = {}; RESP = null; $('#aviso').textContent = ''; vEntrar();
 }
-setInterval(() => vencido() && bloquear(), 10000);
-document.addEventListener('visibilitychange', () => !document.hidden && vencido() && bloquear());
+let SOFT = false, pinMal = 0;
+function softLock() {
+  if (SOFT || !DEK) return; SOFT = true; vaciar();
+  const el = $('#pinlock');
+  el.innerHTML = `<div class="plk-card"><div class="badge plk-badge">${typeof MARCA === 'string' ? MARCA : ''}</div><h2>Ingresa tu PIN</h2><p class="mut">Acceso rápido. Para cerrar sesión, usa tu clave maestra.</p><form data-form="pinentry">${otpHtml()}${malo}<button class="b p w" hidden>Entrar</button></form><button class="b w" data-a="salirPin">Usar clave maestra</button></div>`;
+  el.hidden = false; setTimeout(() => el.querySelector('.otp-b')?.focus(), 60);
+}
+function quitaSoft() { SOFT = false; pinMal = 0; const el = $('#pinlock'); el.hidden = true; el.innerHTML = ''; }
+function lockNow() { if (!DEK) return; if (D.conf.pin) softLock(); else bloquear(); }
+setInterval(() => vencido() && lockNow(), 10000);
+document.addEventListener('visibilitychange', () => !document.hidden && vencido() && lockNow());
