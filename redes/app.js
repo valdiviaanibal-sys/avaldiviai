@@ -177,7 +177,8 @@ function tAut(t) {
   <label>Firma con el dedo</label><canvas class="firma" id="firma" aria-label="Espacio para firmar"></canvas>
   <div class="fila" style="margin-top:12px"><button class="b" data-a="limpiarF">Borrar firma</button><button class="b p" data-a="firmar">Guardar autorización</button></div>`;
 }
-const jack = p => { const n = nivel(p), col = ['#2f9e63', '#5b7fb8', '#ff7a1a', '#d3222c'][n]; return `<div class="jack" title="${esc(p.v || p.s)}"><svg viewBox="0 0 50 42" aria-hidden="true"><rect width="50" height="42" rx="5" fill="#0c1a30" stroke="#5a6f94"/><path d="M8 35V15h8V9h18v6h8v20z" fill="${col}"/><path d="M13 35v-9M18 35v-9M23 35v-9M28 35v-9M33 35v-9M38 35v-9" stroke="#0c1a30" stroke-width="2"/></svg>${p.n}<br><span class="mut">${esc(p.s || p.pr)}</span></div>`; };
+const COLNIV = ['#22c55e', '#4ba3f5', '#f5a623', '#ef4444'];
+const jack = p => { const n = nivel(p), col = COLNIV[n]; return `<div class="jack" title="${esc(p.v || p.s)}"><svg viewBox="0 0 50 42" aria-hidden="true"><rect width="50" height="42" rx="5" fill="#0c1a30" stroke="#5a6f94"/><path d="M8 35V15h8V9h18v6h8v20z" fill="${col}"/><path d="M13 35v-9M18 35v-9M23 35v-9M28 35v-9M33 35v-9M38 35v-9" stroke="#0c1a30" stroke-width="2"/></svg>${p.n}<br><span class="mut">${esc(p.s || p.pr)}</span></div>`; };
 function tEsc(t) {
   const e = [...t.escaneos].sort((a, b) => b.f - a.f);
   return `${autOk(t) || t.permiso ? '' : `<p class="mut">Sin autorización firmada. Para un cliente, conviene pedirla en la pestaña Autorización.</p>`}
@@ -189,7 +190,7 @@ function tEsc(t) {
   <p class="mut ch">Pasa el archivo .xml al celular o pega el texto que muestra Nmap.</p><button class="b w" data-a="cargarX">Cargar archivo</button>
   <label for="pega">O pega el resultado</label><textarea id="pega" spellcheck="false" autocapitalize="off" placeholder="Nmap scan report for…"></textarea><button class="b" data-a="pegar">Leer lo pegado</button></details>
   ${panelCambios(t)}
-  ${e.map(x => `<h2>${x.hosts.length} ${x.hosts.length === 1 ? 'equipo' : 'equipos'} el ${fecha(x.f)} a las ${hora(x.f)}</h2>${x.cmd ? `<p class="mut ch"><code>${esc(x.cmd)}</code></p>` : ''}${x.hosts.some(h => h.ptos.length) ? '<p class="mut ch">Rojo: prioridad alta. Naranjo: media. Azul: baja. Verde: sin observación de la app.</p>' : ''}
+  ${e.map(x => `<h2>${x.hosts.length} ${x.hosts.length === 1 ? 'equipo' : 'equipos'} el ${fecha(x.f)} a las ${hora(x.f)}</h2>${x.cmd ? `<p class="mut ch"><code>${esc(x.cmd)}</code></p>` : ''}${x.hosts.some(h => h.ptos.length) ? `<div class="leyenda"><span><i style="background:${COLNIV[3]}"></i>Prioridad alta</span><span><i style="background:${COLNIV[2]}"></i>Media</span><span><i style="background:${COLNIV[1]}"></i>Baja</span><span><i style="background:${COLNIV[0]}"></i>Sin observación</span></div>` : ''}
    ${x.hosts.slice(0, 256).map(h => `<div class="host"><span class="ip">${esc(h.ip)}</span> <b>${esc(h.nom)}</b>${(() => { const tp = h.nom ? '' : (typeof tipoEquipo === 'function' && tipoEquipo(h)); return tp ? `<div class="et tipo">Parece ${tp}</div>` : ''; })()}${autOk(t) && fuera(h.ip, t.aut.alc) ? '<div class="et n3">Fuera del alcance autorizado</div>' : ''}<div class="mut ch">${esc([h.fab, h.mac, h.so].filter(Boolean).join(' · '))}</div>${h.ptos.length ? `<div class="jacks">${h.ptos.map(jack).join('')}</div>` : ''}</div>`).join('') || '<p>Ningún equipo respondió. Revisa el rango o prueba agregando -Pn.</p>'}
    ${x.hosts.length > 256 ? '<p class="mut">Se muestran los primeros 256.</p>' : ''}<button class="b d" data-a="borraE" data-v="${esc(x.id)}" style="margin-top:12px">Eliminar este escaneo</button>`).join('')}`;
 }
