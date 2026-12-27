@@ -4,7 +4,7 @@
    Regla: lo que no se pudo consultar se informa como "sin comprobar", nunca como bueno. */
 const AREAS = { correo: ['Correo', 'M4 6h16v12H4zM4 7l8 6 8-6'], web: ['Sitio web', 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18'], subs: ['Subdominios', 'M12 4v5M5 20v-5h14v5M12 9v6'], pare: ['Parecidos', 'M8 4h11v11H8zM5 9v11h11'], dns: ['Dominio', 'M12 3l7 3v5c0 4-3 7-7 9-4-2-7-5-7-9V6z'] };
 const enTandas = async (l, n, fn) => { const r = []; let i = 0; await Promise.all(Array.from({ length: Math.min(n, l.length) }, async () => { while (i < l.length) { const k = i++; r[k] = await fn(l[k], k); } })); return r; };
-const pideJson = async (u, ms = 9000) => { const c = new AbortController(), t = setTimeout(() => c.abort(), ms); try { const r = await fetch(u, { signal: c.signal, credentials: 'omit', referrerPolicy: 'no-referrer' }); return r.ok ? await r.json() : { _http: r.status }; } catch (e) { return null; } finally { clearTimeout(t); } };
+const pideJson = async (u, ms = 9000, headers = {}) => { const c = new AbortController(), t = setTimeout(() => c.abort(), ms); try { const r = await fetch(u, { headers, signal: c.signal, credentials: 'omit', referrerPolicy: 'no-referrer' }); return r.ok ? await r.json() : { _http: r.status }; } catch (e) { return null; } finally { clearTimeout(t); } };
 const datos = (j, tipo) => (j?.Answer || []).filter(a => a.type === tipo).map(a => String(a.data).replace(/\.$/, '').toLowerCase());
 const COM2 = ['com', 'co', 'gob', 'gov', 'org', 'net', 'edu', 'ac', 'mil'];
 const raizDom = h => { const p = h.split('.'); return p.slice(p.length > 2 && p.at(-1).length === 2 && COM2.includes(p.at(-2)) ? -3 : -2).join('.'); };
@@ -61,7 +61,7 @@ async function verCorreo(dom, R) {
 /* ---------- Dominio y sitio web ---------- */
 async function verDominio(dom, R) {
   const { hall: H, bien: B, falta: F } = R, rz = raizDom(dom);
-  const [ns, a, caa, seg] = await Promise.all([doh(rz, 'NS'), doh(dom, 'A'), doh(rz, 'CAA'), pideJson('https://security.cloudflare-dns.com/dns-query?name=' + encodeURIComponent(dom) + '&type=A&ct=application/dns-json', 7000)]);
+  const [ns, a, caa, seg] = await Promise.all([doh(rz, 'NS'), doh(dom, 'A'), doh(rz, 'CAA'), pideJson('https://security.cloudflare-dns.com/dns-query?name=' + encodeURIComponent(dom) + '&type=A', 7000, { accept: 'application/dns-json' })]);
   R.ns = datos(ns, 2).sort(); R.ips = datos(a, 1);
   if (!ns) F.push('Servidores DNS'); else if (R.ns.length === 1) H.push({ k: 'ns1', a: 'dns', n: 1, t: 'El dominio depende de un solo servidor DNS.', p: 'Si falla, se caen la web y el correo a la vez.', f: 'Agregar un segundo servidor DNS.' });
   R.dnssec = !!ns?.AD; if (R.dnssec) B.push('El dominio usa DNSSEC.'); else if (ns) H.push({ k: 'dnssec', a: 'dns', n: 1, t: 'El dominio no usa DNSSEC.', p: 'Evita que alguien desvíe a los visitantes hacia un sitio falso.', f: 'Activarlo en el panel del DNS y registrar la clave donde se compró el dominio.' });
@@ -256,7 +256,7 @@ async function analizaEnlace(txt) {
   const men = sinAc(txt.replace(/https?:\/\/\S+/g, ' ')); if (/urgente|suspendid|bloquead|ultimo aviso|premio|ganador|multa|retenid|verifi(que|car|ca) (su|tu)|24 horas|deuda pendiente/.test(men)) add(1, 'El mensaje mete miedo o apuro, algo típico de las estafas.');
   let edad = null, vivo = null;
   if (!esIp) {
-    const [n, s, rd] = await Promise.all([doh(h, 'A'), pideJson('https://security.cloudflare-dns.com/dns-query?name=' + encodeURIComponent(h) + '&type=A&ct=application/dns-json', 7000), pideJson('https://rdap.org/domain/' + encodeURIComponent(rz), 9000)]);
+    const [n, s, rd] = await Promise.all([doh(h, 'A'), pideJson('https://security.cloudflare-dns.com/dns-query?name=' + encodeURIComponent(h) + '&type=A', 7000, { accept: 'application/dns-json' }), pideJson('https://rdap.org/domain/' + encodeURIComponent(rz), 9000)]);
     if (n) vivo = n.Status !== 3; if (vivo === false) add(1, 'Ese sitio ya no existe. Puede que lo hayan dado de baja.');
     if (!s || s._http) F.push('No se pudo consultar la lista de sitios peligrosos.'); else if (datos(s, 1).includes('0.0.0.0') && !datos(n, 1).includes('0.0.0.0')) add(3, 'El DNS de seguridad de Cloudflare lo bloquea por peligroso.');
     const ev = rd?.events?.find(x => x.eventAction === 'registration'), dd = ev && Math.floor((Date.now() - new Date(ev.eventDate)) / 864e5);
