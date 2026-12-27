@@ -404,14 +404,31 @@ const A = {
   async sinEjemplo() { for (const t of [...D.trabajos.values()]) if (t.cli === 'ejemplo') await borrar('trabajos', t.id); await borrar('clientes', 'ejemplo'); pintar(); aviso('Ejemplo eliminado.'); }
 };
 Object.assign(A, ACC, ACL, AR, AV, AA);
+const latItem = (route, iconD, title, sub) => `<button class="lat-item" data-a="vaLat" data-v="${route}">${ico(iconD)}<span class="lat-it-t"><span class="lat-it-n">${esc(title)}</span>${sub ? `<small>${esc(sub)}</small>` : ''}</span></button>`;
+const ICO_CLOUD = 'M7 18a4 4 0 0 1 0-8 5 5 0 0 1 9.6-1.5A3.5 3.5 0 0 1 17 18zM12 11v6M9.5 14.5 12 17l2.5-2.5';
 function pintaLat() {
   const tec = D.conf.tec;
-  $('#lat').innerHTML = `<div class="lat-ws">${typeof MARCA === 'string' ? MARCA : ''}<div><b>Maletín de Redes</b><small>${esc(tec || 'Herramientas de red')}</small></div></div>
+  const abiertos = [...D.trabajos.values()].filter(t => !t.cerrado).sort((a, b) => b.f - a.f).slice(0, 5);
+  $('#lat').innerHTML = `<div class="lat-ws">${typeof MARCA === 'string' ? MARCA : ''}<div class="lat-ws-t"><b>Maletín de Redes</b><small>${esc(tec || 'Herramientas de red')}</small></div><button class="lat-x" data-a="cierraLat" aria-label="Cerrar menú">${ico('M6 6l12 12M18 6 6 18')}</button></div>
+  <div class="lat-search">${ico('M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20 20l-4-4')}<input id="latq" placeholder="Buscar cliente o trabajo" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Buscar"></div>
+  <div id="latres"></div>
+  <div class="lat-rest">
   <div class="lat-grid">${NAV.map(n => `<button class="lat-tile${n[0] === ruta ? ' on' : ''}" data-a="vaLat" data-v="${n[0]}">${ico(n[2])}<span>${n[1]}</span></button>`).join('')}</div>
+  ${abiertos.length ? `<p class="lat-sec">En curso</p><div class="lat-list">${abiertos.map(t => latItem('t-' + t.id, NAV[0][2], nomT(t), nomS(t) + ' · ' + fecha(t.f))).join('')}</div>` : ''}
   <p class="lat-sec">Datos y app</p>
-  <div class="lat-list"><button class="lat-item${ruta === 'ajustes' ? ' on' : ''}" data-a="vaLat" data-v="ajustes">${ico('M7 18a4 4 0 0 1 0-8 5 5 0 0 1 9.6-1.5A3.5 3.5 0 0 1 17 18zM12 11v6M9.5 14.5 12 17l2.5-2.5')}<span>Respaldo y datos</span></button></div>
-  <div class="lat-foot">Maletín de Redes · v${VERSION}</div>`;
+  <div class="lat-list">${latItem('ajustes', ICO_CLOUD, 'Respaldo y datos')}</div>
+  <div class="lat-foot">Maletín de Redes · v${VERSION}</div></div>`;
 }
+function latBuscar(q) {
+  q = q.trim().toLowerCase(); const r = $('#latres'), rest = $('#lat .lat-rest');
+  if (!q) { r.innerHTML = ''; if (rest) rest.hidden = false; return; }
+  if (rest) rest.hidden = true;
+  const cs = [...D.clientes.values()].filter(c => (c.nom || '').toLowerCase().includes(q)).slice(0, 6);
+  const ts = [...D.trabajos.values()].filter(t => (nomT(t) + ' ' + nomS(t) + ' ' + (t.prob || '')).toLowerCase().includes(q)).slice(0, 8);
+  if (!cs.length && !ts.length) { r.innerHTML = '<p class="mut ch" style="padding:10px 8px 0">Nada encontrado.</p>'; return; }
+  r.innerHTML = `${cs.length ? `<p class="lat-sec">Clientes</p><div class="lat-list">${cs.map(c => latItem('c-' + c.id, NAV[1][2], c.nom || 'Sin nombre', 'Cliente')).join('')}</div>` : ''}${ts.length ? `<p class="lat-sec">Trabajos</p><div class="lat-list">${ts.map(t => latItem('t-' + t.id, NAV[0][2], nomT(t), nomS(t))).join('')}</div>` : ''}`;
+}
+document.addEventListener('input', e => { if (e.target.id === 'latq') latBuscar(e.target.value); });
 const cerrarLat = () => { const bg = $('#latbg'), l = $('#lat'); if (!bg) return; bg.classList.remove('on'); l.classList.remove('on'); setTimeout(() => { bg.hidden = true; l.hidden = true; }, 280); };
 Object.assign(A, {
   salirPin() { quitaSoft(); return bloquear(); },
