@@ -3,8 +3,15 @@
 // Marcas frecuentes (zona franca: llega equipo de todas partes). La lista ayuda, pero el aviso por tipo de equipo cubre lo que no reconoce.
 const VEND = [['hikvision', 'Hikvision'], ['dahua', 'Dahua'], ['ezviz', 'EZVIZ'], ['imou', 'Imou'], ['uniview', 'Uniview'], ['reolink', 'Reolink'], ['foscam', 'Foscam'], ['longse', 'Longse'], ['provision', 'Provision'], ['jovision', 'Jovision'], ['tiandy', 'Tiandy'], ['xiongmai', 'XiongMai'], ['tenvis', 'Tenvis'], ['annke', 'Annke'], ['tp-link', 'TP-Link'], ['tplink', 'TP-Link'], ['mercusys', 'Mercusys'], ['tenda', 'Tenda'], ['totolink', 'Totolink'], ['cudy', 'Cudy'], ['ruijie', 'Ruijie'], ['d-link', 'D-Link'], ['dlink', 'D-Link'], ['mikrotik', 'MikroTik'], ['routerboard', 'MikroTik'], ['ubiquiti', 'Ubiquiti'], ['huawei', 'Huawei'], ['zte', 'ZTE'], ['nokia', 'Nokia'], ['technicolor', 'Technicolor'], ['arris', 'Arris'], ['zyxel', 'Zyxel'], ['netgear', 'Netgear'], ['linksys', 'Linksys'], ['cisco', 'Cisco'], ['aruba', 'Aruba'], ['grandstream', 'Grandstream'], ['yealink', 'Yealink'], ['nexxt', 'Nexxt'], ['xiaomi', 'Xiaomi'], ['redmi', 'Xiaomi']];
 // Por tipo de equipo, según puertos: cubre marcas importadas que no están en la lista
-const TIPO = [[[554, 8000, 34567, 37777, 8899, 9000], 'una cámara o grabador'], [[23, 2323, 8291, 7547], 'un router o equipo de red'], [[9100, 515, 631], 'una impresora de red']];
-function tipoEquipo(h) { const ps = new Set((h.ptos || []).map(p => p.n)); const t = TIPO.find(x => x[0].some(n => ps.has(n))); return t ? t[1] : ''; }
+const TIPO = [
+  { ps: [554, 34567, 37777, 8899, 37778, 10554], sv: ['rtsp'], t: 'una cámara o grabador' },
+  { ps: [9100, 515, 631], sv: ['ipp', 'jetdirect', 'printer'], t: 'una impresora de red' },
+  { ps: [445, 139, 3389], sv: ['microsoft-ds', 'netbios-ssn', 'ms-wbt-server'], t: 'un computador o servidor Windows' },
+  { ps: [548, 2049, 873], sv: ['afp', 'nfs'], t: 'un servidor de archivos o NAS' },
+  { ps: [5060], sv: ['sip'], t: 'un teléfono IP o central telefónica' },
+  { ps: [23, 2323, 8291, 7547, 161], sv: ['winbox', 'telnet', 'snmp'], t: 'un router o equipo de red' }
+];
+function tipoEquipo(h) { const ps = new Set((h.ptos || []).map(p => p.n)); const svs = (h.ptos || []).map(p => (p.s || '').toLowerCase()); const t = TIPO.find(x => x.ps.some(n => ps.has(n)) || x.sv.some(v => svs.includes(v))); return t ? t.t : ''; }
 // Avisos por equipo que no salen del puerto: equipos que suelen traer clave de fábrica
 function avisosEquipos(t) {
   const eq = new Map(); [...(t.escaneos || [])].forEach(e => e.hosts.forEach(h => eq.set(h.ip, h)));
