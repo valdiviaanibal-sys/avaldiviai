@@ -105,7 +105,7 @@ nav a[aria-current]{color:var(--link);background:color-mix(in srgb,var(--azul) 1
 .sint button{box-shadow:0 5px 16px rgba(11,79,179,.22)}
 .b.p{box-shadow:0 5px 16px rgba(255,122,26,.28)}
 .score{background:light-dark(rgba(255,255,255,.55),rgba(255,255,255,.04));border:1px solid light-dark(rgba(12,26,48,.08),rgba(255,255,255,.08));border-radius:16px;padding:14px;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
-#aviso{-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);box-shadow:0 10px 34px rgba(5,20,45,.34);background:light-dark(rgba(12,26,48,.92),rgba(20,36,64,.92))}
+#aviso{-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);box-shadow:0 10px 34px rgba(5,20,45,.34);background:light-dark(rgba(12,26,48,.92),rgba(34,56,95,.97));color:#fff}
 #m>*{animation:subir .24s ease both}
 @keyframes subir{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 .wrow{display:flex;gap:10px;align-items:center;padding:7px 0;border-top:1px solid var(--lin)}.wb{font-family:Mono,monospace;letter-spacing:1px;color:var(--az,#0b4fb3)}
@@ -215,10 +215,23 @@ main h2::before{content:"";position:absolute;left:0;top:.2em;bottom:.2em;width:5
 @media (prefers-reduced-motion:reduce){#lat,#lat.on .lat-ws,#lat.on .lat-tile,#lat.on .lat-sec,#lat.on .lat-item,#lat.on .lat-foot{animation:none;transition:none}}
 </style>
 <style id="leyenda">.leyenda{display:flex;flex-wrap:wrap;gap:12px 14px;margin:8px 0 12px;font-size:14px;font-weight:700;color:var(--mut)}.leyenda span{display:inline-flex;align-items:center;gap:6px}.leyenda i{width:13px;height:13px;border-radius:4px;flex:none}</style>
+<style id="css-expo">
+.ex{background:var(--sup);border-radius:18px;padding:18px 16px;margin:16px 0}
+.ex.niv0{background:color-mix(in srgb,var(--ok) 12%,var(--bg))}.ex.niv2{background:color-mix(in srgb,var(--media) 13%,var(--bg))}.ex.niv3{background:color-mix(in srgb,var(--alta) 12%,var(--bg))}
+.edom{font:500 17px/1.3 Mono,monospace;margin:0;overflow-wrap:anywhere;user-select:text;-webkit-user-select:text}.etit{font-size:25px;font-weight:700;line-height:1.15;margin:4px 0 14px;text-wrap:balance}
+.eareas{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}.ea{grid-column:span 2}.ea:nth-child(-n+2){grid-column:span 3}@media(min-width:620px){.eareas{grid-template-columns:repeat(5,1fr)}.ea,.ea:nth-child(-n+2){grid-column:auto}}
+.ea{background:var(--bg);border-radius:12px;padding:10px 7px;display:grid;gap:3px;justify-items:start}.ea b{font-size:14px;line-height:1.2}.ea small{font-size:13px;font-weight:700;line-height:1.2}
+.ea.e0 svg,.ea.e0 small{color:var(--ok)}.ea.e1 svg,.ea.e1 small{color:var(--link)}.ea.e2 svg,.ea.e2 small{color:var(--media)}.ea.e3 svg,.ea.e3 small{color:var(--alta)}.ea.nn svg,.ea.nn small{color:var(--mut)}
+.eh.eh{color:var(--ink)}.eh{border-bottom:1.5px solid var(--lin);padding:4px 0}.eh summary{display:grid;grid-template-columns:1fr;gap:5px;line-height:1.3;padding:10px 26px 10px 0;font-weight:700;position:relative;list-style:none;overflow-wrap:anywhere}.eh summary::-webkit-details-marker{display:none}
+.eh summary::after{content:"";position:absolute;right:6px;top:50%;width:9px;height:9px;border:solid var(--mut);border-width:0 2.5px 2.5px 0;transform:translateY(-70%) rotate(45deg)}.eh[open] summary::after{transform:translateY(-20%) rotate(225deg)}
+.ep{justify-self:start;font-size:13px;padding:2px 9px;border-radius:999px}.ep.a3{background:color-mix(in srgb,var(--alta) 16%,transparent);color:var(--alta)}.ep.a2{background:color-mix(in srgb,var(--media) 16%,transparent);color:var(--media)}.ep.a1{background:var(--sup);color:var(--link)}
+.efases{list-style:none;padding:0;margin:12px 0}.efases li{padding:7px 0 7px 32px;position:relative;color:var(--mut)}.efases li::before{content:"";position:absolute;left:2px;top:9px;width:14px;height:14px;border-radius:50%;border:2.5px solid var(--lin)}.efases .ok{color:var(--ink)}.efases .ok::before{background:var(--ok);border-color:var(--ok)}.efases .va{color:var(--ink);font-weight:700}.efases .va::before{border-color:var(--nar);border-right-color:transparent;animation:gira .8s linear infinite}@keyframes gira{to{transform:rotate(1turn)}}
+.elis li{padding:11px 0}.elis b{font-size:16px}.elis [aria-pressed=true]{background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok)}.efases+p{margin-bottom:0}
+</style>
 <style id="tipo">.et.tipo{display:inline-block;margin-top:4px;background:color-mix(in srgb,#1565d8 13%,transparent);color:light-dark(#0b4fb3,#8fbcff);border-radius:999px;padding:3px 10px;font-size:12.5px;font-weight:700}</style>
 <div id="aviso" role="status" aria-live="polite"></div>
 <input type="file" id="archivo" hidden>
 <!-- acceso.js comprueba la autorización y recién entonces carga la app (la lista de archivos está ahí) -->
-<script src="acceso.js?v=3.10" data-v="3.10"></script>
+<script src="acceso.js?v=4.0" data-v="4.0" data-mas="exposicion.js"></script>
 </body>
 </html>

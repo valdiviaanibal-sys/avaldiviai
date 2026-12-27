@@ -70,7 +70,7 @@ async function cargarTodo() {
   for (const s of ['clientes', 'trabajos']) for (const r of await leer(s)) try { const o = await abre(s, r); D[s].set(o.id, o); } catch (e) { malas++; }
   const c = (await leer('conf')).find(x => x.id === 'conf'); if (c) try { Object.assign(D.conf, await abre('conf', c)); } catch (e) { malas++; }
   if (malas) setTimeout(aviso, 300, `${malas} fichas no se pudieron abrir. No se borraron.`);
-  $('nav').hidden = false; activo(); retomar();
+  $('nav').hidden = false; activo(); retomar(); retomarAf();
 }
 const guardaReg = r => tx(t => t.objectStore('conf').put(r));
 let fallos = 0, hasta = 0; try { [fallos, hasta] = JSON.parse(localStorage.getItem('mr-f') || '[0,0]'); } catch (e) {}
@@ -146,7 +146,7 @@ let ultimo = Date.now(); const activo = () => ultimo = Date.now();
 for (const x of ['pointerdown', 'keydown', 'input']) addEventListener(x, () => { if (!vencido()) activo(); }, true);
 const vencido = () => DEK && Date.now() - ultimo > D.conf.bloqueo * 6e4;
 async function bloquear() {
-  if (!DEK) return; await vaciar(); await cola; DEK = null; D.clientes.clear(); D.trabajos.clear(); Object.assign(D.conf, structuredClone(CONF0)); AUTO = null; olvidaHue(); ULT = NUEVA = PDFL = PRUEBA = null; ctx = null; adminUnlocked = false; filtro = busca = ''; tab = {}; RESP = null; $('#aviso').textContent = ''; vEntrar();
+  if (!DEK) return; await vaciar(); await cola; DEK = null; D.clientes.clear(); D.trabajos.clear(); Object.assign(D.conf, structuredClone(CONF0)); AUTO = EXPO = AFU = ENL = null; olvidaHue(); ULT = NUEVA = PDFL = PRUEBA = null; ctx = null; adminUnlocked = false; filtro = busca = ''; tab = {}; RESP = null; $('#aviso').textContent = ''; vEntrar();
 }
 let SOFT = false, pinMal = 0;
 function softLock() {
