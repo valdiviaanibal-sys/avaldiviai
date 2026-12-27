@@ -105,7 +105,7 @@ const cli = t => D.clientes.get(t?.cli);
 const nomS = t => GUIAS[t.sint]?.t || { red: 'Revisión de red', claves: 'Revisión de claves', olvido: 'Clave olvidada', auditoria: 'Auditoría de seguridad' }[t.sint] || 'Trabajo';
 const nomT = t => cli(t)?.nom || 'Cliente sin asignar';
 const autOk = t => !!t?.aut?.firma;
-const cab = (tit, atras) => { $('#tit').textContent = tit; $('#top').innerHTML = (atras ? `<button data-ir="${atras}">‹ Volver</button>` : '') + `<button data-a="irVersion" aria-label="Versión ${VERSION}, ver detalles">v${VERSION}</button><button data-ir="ajustes">Respaldo y datos</button>`; pintaNueva(); };
+const cab = (tit, atras) => { $('#tit').textContent = tit; $('#top').innerHTML = (atras ? `<button data-ir="${atras}">‹ Volver</button>` : '') + `<button data-a="irVersion" aria-label="Versión ${VERSION}, ver detalles">v${VERSION}</button><button data-a="abreLat" class="mbtn" aria-label="Abrir menú">${ico('M4 7h16M4 12h16M4 17h16')}</button>`; pintaNueva(); };
 const ir = r => { if (location.hash === '#' + r) pintar(); else location.hash = r; };
 const cmdHtml = c => `<div class="cmd"><code>${esc(c)}</code><button data-a="copiar">Copiar</button></div>`;
 const todos = COMANDOS.flatMap(c => c[1]), porId = Object.fromEntries(todos.map(c => [c.id, c]));
@@ -121,6 +121,7 @@ const rellena = (s, u) => s.replace('{obj}', u ? unEquipo() : limpio(D.conf.obj,
 
 function pintar(mant) {
   delete document.documentElement.dataset.auth;
+  { const l = $('#lat'), bg = $('#latbg'); if (l) { l.classList.remove('on'); l.hidden = true; bg.classList.remove('on'); bg.hidden = true; } }
   if (!DEK) return;
   const y = scrollY; ruta = location.hash.slice(1) || 'trabajos'; $('#est').textContent = '';
   const [k, id] = [ruta.slice(0, 2), ruta.slice(2)];
@@ -403,6 +404,20 @@ const A = {
   async sinEjemplo() { for (const t of [...D.trabajos.values()]) if (t.cli === 'ejemplo') await borrar('trabajos', t.id); await borrar('clientes', 'ejemplo'); pintar(); aviso('Ejemplo eliminado.'); }
 };
 Object.assign(A, ACC, ACL, AR, AV, AA);
+function pintaLat() {
+  const tec = D.conf.tec;
+  $('#lat').innerHTML = `<div class="lat-ws">${typeof MARCA === 'string' ? MARCA : ''}<div><b>Maletín de Redes</b><small>${esc(tec || 'Herramientas de red')}</small></div></div>
+  <div class="lat-grid">${NAV.map(n => `<button class="lat-tile${n[0] === ruta ? ' on' : ''}" data-a="vaLat" data-v="${n[0]}">${ico(n[2])}<span>${n[1]}</span></button>`).join('')}</div>
+  <p class="lat-sec">Datos y app</p>
+  <div class="lat-list"><button class="lat-item${ruta === 'ajustes' ? ' on' : ''}" data-a="vaLat" data-v="ajustes">${ico('M7 18a4 4 0 0 1 0-8 5 5 0 0 1 9.6-1.5A3.5 3.5 0 0 1 17 18zM12 11v6M9.5 14.5 12 17l2.5-2.5')}<span>Respaldo y datos</span></button></div>
+  <div class="lat-foot">Maletín de Redes · v${VERSION}</div>`;
+}
+const cerrarLat = () => { const bg = $('#latbg'), l = $('#lat'); if (!bg) return; bg.classList.remove('on'); l.classList.remove('on'); setTimeout(() => { bg.hidden = true; l.hidden = true; }, 280); };
+Object.assign(A, {
+  abreLat() { pintaLat(); const bg = $('#latbg'), l = $('#lat'); bg.hidden = false; l.hidden = false; requestAnimationFrame(() => { bg.classList.add('on'); l.classList.add('on'); }); },
+  cierraLat: cerrarLat,
+  vaLat(b) { cerrarLat(); ir(b.dataset.v); }
+});
 let ocupado = 0;
 document.addEventListener('click', async e => {
   const r = e.target.closest('[data-ir]'); if (r) return ir(r.dataset.ir);
