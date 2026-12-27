@@ -1,7 +1,7 @@
 'use strict';
 /* Service worker del Maletín de Redes. Al publicar, subir CACHE junto con version.js y version.json. */
-const V = '3.9', CACHE = 'maletin-' + V;
-const NUCLEO = ['./', 'index.html', 'manifest.json', 'version.js', 'app.js', 'auto.js', 'clave.js', 'claves.js', 'recupera.js', 'auditoria.js', 'datos.js', 'logo.js', 'fuerza.js', 'jspdf.js', 'icono192.png', 'icono512.png', 'barlow500.woff2', 'barlow700.woff2', 'mono.woff2'];
+const V = '4.0', CACHE = 'maletin-' + V;
+const NUCLEO = ['./', 'index.html', 'manifest.json', 'version.js', 'app.js', 'auto.js', 'clave.js', 'claves.js', 'recupera.js', 'auditoria.js', 'exposicion.js', 'datos.js', 'logo.js', 'fuerza.js', 'jspdf.js', 'icono192.png', 'icono512.png', 'barlow500.woff2', 'barlow700.woff2', 'mono.woff2'];
 // La página pide estos archivos con ?v=VERSION: así nunca se mezcla una página nueva con archivos viejos
 const PROPIOS = /^(?!fuerza|jspdf).*\.js$/;
 
@@ -12,7 +12,7 @@ self.addEventListener('install', e => {
 
 self.addEventListener('activate', e => {
   e.waitUntil((async () => {
-    for (const k of await caches.keys()) if (k !== CACHE) await caches.delete(k);
+    for (const k of await caches.keys()) if (k.startsWith('maletin-') && k !== CACHE) await caches.delete(k);
     await self.clients.claim();
   })());
 });

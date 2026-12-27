@@ -2,14 +2,14 @@
 """Ayudante de Maletín de Redes para Termux. (c) 2026 Anibal Valdivia.
 
 Escucha solo dentro de este teléfono (127.0.0.1) y solo atiende a la app de avaldiviai.cl.
-No recibe comandos ni direcciones: únicamente revisa la red WiFi a la que el teléfono está
-conectado, y solo si es una red privada.
+No recibe comandos ni direcciones: revisa la red WiFi a la que el teléfono está conectado, si es
+privada, y desde afuera solo la dirección pública que él mismo tomó en ese WiFi hace menos de 3 horas.
 """
-import fcntl, ipaddress, json, os, re, shutil, signal, socket, struct, subprocess, sys, tempfile, threading, time
+import fcntl, ipaddress, json, os, re, shutil, signal, socket, struct, subprocess, sys, tempfile, threading, time, urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-VERSION = 2
+VERSION = 3
 PUERTO = 8765
 ORIGENES = {'https://avaldiviai.cl'} | set(filter(None, os.environ.get('MALETIN_ORIGEN', '').split(',')))
 PUERTOS = ('21-23,25,53,69,80,81,88,110,111,135,139,143,161,389,443,445,512-515,548,554,587,631,993,995,1080,1433,1723,1883,1900,'
@@ -308,6 +308,92 @@ def trabajo(modo, deep=False):
             subprocess.run([suelta], timeout=5, check=False)
 
 
+# ---------- Vista desde afuera ----------
+MARCA = os.environ.get('MALETIN_MARCA') or os.path.join(os.path.dirname(os.path.abspath(__file__)), 'afuera.json')
+VIGENCIA = 3 * 3600
+AFUERA = ('21-23,25,69,80,81,88,110,111,135,139,143,161,389,443,445,554,993,995,1433,1723,1883,2323,2375,3000,3306,3389,'
+          '5000,5001,5060,5432,5555,5900,5985,6379,7547,8000,8008,8080,8081,8088,8291,8443,8728,8888,9000,9100,9200,10000,27017,34567,37777')
+COMPARTIDA = ipaddress.ip_network('100.64.0.0/10')
+
+
+def ip_publica():
+    for u in ('https://api.ipify.org', 'https://checkip.amazonaws.com', 'https://ipv4.icanhazip.com'):
+        try:
+            with urllib.request.urlopen(urllib.request.Request(u, headers={'User-Agent': 'Maletin'}), timeout=6) as r:
+                d = ipaddress.IPv4Address(r.read(64).decode().strip())
+        except (OSError, ValueError):
+            continue
+        if d.is_global:
+            return str(d)
+    raise Aviso('No pude saber la dirección de internet. Comprueba que haya conexión.')
+
+
+def saltos(red):
+    """Mira los primeros saltos: 100.64/10 es una dirección compartida del proveedor; otra privada, una red intermedia."""
+    comp = duda = False
+    for n in (2, 3, 4):
+        try:
+            t = subprocess.run([prog('ping'), '-n', '-c', '1', '-t', str(n), '-W', '2', '1.1.1.1'], capture_output=True, text=True, timeout=5).stdout
+        except subprocess.TimeoutExpired:
+            continue
+        r = re.search(r'From (?:\S+ \()?(\d+\.\d+\.\d+\.\d+)', t)
+        if not r:
+            continue
+        d = ipaddress.ip_address(r[1])
+        comp = comp or d in COMPARTIDA
+        duda = duda or (any(d in p for p in PRIVADAS) and d not in red)
+    return comp, duda
+
+
+def marcar():
+    _, red = interfaz()  # exige estar en un WiFi privado
+    ip = ip_publica()
+    comp, duda = saltos(red)
+    m = {'ip': ip, 'cgnat': comp, 'duda': duda, 'f': int(time.time() * 1000)}
+    with open(MARCA, 'w') as h:
+        json.dump(m, h)
+    return m
+
+
+def marca_lista():
+    """Entrega la dirección guardada solo si es reciente, no es compartida y el teléfono ya está fuera de esa red."""
+    try:
+        with open(MARCA) as h:
+            m = json.load(h)
+        d = ipaddress.IPv4Address(m['ip'])
+    except (OSError, ValueError, KeyError, TypeError):
+        raise Aviso('Primero toma la dirección conectado al WiFi del cliente.')
+    if not 0 <= time.time() - m['f'] / 1000 < VIGENCIA:
+        raise Aviso('La dirección se tomó hace más de 3 horas y pudo cambiar. Tómala de nuevo en el local.')
+    if m.get('cgnat') or not d.is_global:
+        raise Aviso('Esa dirección la comparten varios clientes del proveedor. No se revisa.')
+    if ip_publica() == str(d):
+        raise Aviso('Sigues en el WiFi del cliente. Apaga el WiFi y deja solo los datos del celular.')
+    return str(d)
+
+
+def desde_afuera(ip):
+    despierto = shutil.which('termux-wake-lock')
+    try:
+        if despierto:
+            subprocess.run([despierto], timeout=5, check=False)
+        E.update(fase='Revisando desde internet', pct=5)
+        x = nmap(['-Pn', '-sT', '-sV', '--version-light', '--open', '--host-timeout', '280s', '-p', AFUERA, ip], 5, 99, 330)
+        # Si se acabó el tiempo no hay resultado: decir "sin puertos" sería falso
+        if 'timedout="true"' in x:
+            raise Aviso('La conexión está muy lenta y no se alcanzó a revisar. Prueba con mejor señal.')
+        E.update(res={'afuera': x, 'ip': ip, 'f': int(time.time() * 1000)}, fase='Listo', pct=100)
+    except Aviso as e:
+        E['error'] = str(e)
+    except Exception as e:
+        E['error'] = 'Falló el ayudante: %s' % str(e)[:160]
+    finally:
+        E['activo'] = False
+        suelta = shutil.which('termux-wake-unlock')
+        if suelta:
+            subprocess.run([suelta], timeout=5, check=False)
+
+
 class H(BaseHTTPRequestHandler):
     server_version = 'Maletin'
     sys_version = ''
@@ -368,6 +454,22 @@ class H(BaseHTTPRequestHandler):
                 E.update(id=int(time.time() * 1000), activo=True, fase='Empezando', pct=0, error='', res=None)
                 threading.Thread(target=trabajo, args=(ruta[1:], deep), daemon=True).start()
             return self.responde(200, {'id': E['id']})
+        if ruta == '/afuera/marcar':
+            try:
+                return self.responde(200, marcar())
+            except Aviso as e:
+                return self.responde(200, {'error': str(e)})
+        if ruta == '/afuera/revisar':
+            try:
+                ip = marca_lista()
+            except Aviso as e:
+                return self.responde(200, {'error': str(e)})
+            with candado:
+                if E['activo']:
+                    return self.responde(409, {'error': 'Ya hay una revisión en marcha.'})
+                E.update(id=int(time.time() * 1000), activo=True, fase='Empezando', pct=0, error='', res=None)
+                threading.Thread(target=desde_afuera, args=(ip,), daemon=True).start()
+            return self.responde(200, {'id': E['id'], 'ip': ip})
         if ruta == '/olvidar':  # la app ya guardó el resultado cifrado
             if not E['activo']:
                 E.update(res=None)

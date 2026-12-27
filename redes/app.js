@@ -102,7 +102,7 @@ function hallazgos(t) { // agrupa por puerto en el último dato de cada equipo
 const NAV = [['trabajos', 'Trabajos', 'M4 8h16v12H4zM9 8V4h6v4M4 13h16'], ['clientes', 'Clientes', 'M4 21V6l8-3 8 3v15M9 21v-5h6v5M9 9h.01M15 9h.01M9 12.5h.01M15 12.5h.01'], ['comandos', 'Comandos', 'M5 7l5 5-5 5M12 18h7'], ['calcular', 'Subredes', 'M12 4v5M5 20v-5h14v5M12 9v6M10 4h4M3 20h4M17 20h4M10 20h4M12 15v5']];
 let ruta = '', tab = {}, ctx = null, filtro = '', busca = '';
 const cli = t => D.clientes.get(t?.cli);
-const nomS = t => GUIAS[t.sint]?.t || { red: 'Revisión de red', claves: 'Revisión de claves', olvido: 'Clave olvidada', auditoria: 'Auditoría de seguridad' }[t.sint] || 'Trabajo';
+const nomS = t => GUIAS[t.sint]?.t || { red: 'Revisión de red', claves: 'Revisión de claves', olvido: 'Clave olvidada', auditoria: 'Auditoría de seguridad', exposicion: 'Exposición en internet' }[t.sint] || 'Trabajo';
 const nomT = t => cli(t)?.nom || 'Cliente sin asignar';
 const autOk = t => !!t?.aut?.firma;
 const cab = (tit, atras) => { $('#tit').textContent = tit; $('#top').innerHTML = (atras ? `<button data-ir="${atras}">‹ Volver</button>` : '') + `<button data-a="irVersion" aria-label="Versión ${VERSION}, ver detalles">v${VERSION}</button><button data-a="abreLat" class="mbtn" aria-label="Abrir menú">${ico('M4 7h16M4 12h16M4 17h16')}</button>`; pintaNueva(); };
@@ -125,11 +125,11 @@ function pintar(mant) {
   if (!DEK) return;
   const y = scrollY; ruta = location.hash.slice(1) || 'trabajos'; $('#est').textContent = '';
   const [k, id] = [ruta.slice(0, 2), ruta.slice(2)];
-  const v = { trabajos: vTrabajos, clientes: vClientes, comandos: vComandos, calcular: vCalcular, ajustes: vAjustes, conectar: vConectar }[ruta];
+  const v = { trabajos: vTrabajos, clientes: vClientes, comandos: vComandos, calcular: vCalcular, ajustes: vAjustes, conectar: vConectar, enlace: vEnlace }[ruta];
   if (v) v(); else if (k === 't-' && D.trabajos.has(id)) vTrabajo(D.trabajos.get(id)); else if (k === 'c-' && D.clientes.has(id)) vCliente(D.clientes.get(id));
   else { ruta = 'trabajos'; vTrabajos(); }
   document.querySelector('.tabs [aria-selected=true]')?.scrollIntoView({ block: 'nearest', inline: 'center' });
-  const act = k === 't-' ? 'trabajos' : k === 'c-' ? 'clientes' : ruta === 'conectar' ? 'trabajos' : ruta;
+  const act = k === 't-' ? 'trabajos' : k === 'c-' ? 'clientes' : ['conectar', 'enlace'].includes(ruta) ? 'trabajos' : ruta;
   $('#nav').innerHTML = NAV.map(n => `<a href="#${n[0]}"${n[0] === act ? ' aria-current="page"' : ''}>${ico(n[2])}${n[1]}</a>`).join('');
   scrollTo(0, mant ? y : 0);
 }
@@ -140,23 +140,25 @@ function filaT(t) {
 function vTrabajos() {
   cab('Maletín de Redes');
   const l = [...D.trabajos.values()].sort((a, b) => !!a.cerrado - !!b.cerrado || b.f - a.f), dias = (Date.now() - D.conf.respaldo) / 864e5;
-  m.innerHTML = `${AUTO ? `<button class="b p w grande" data-a="revisar">${ico(ICOR)}Ver la revisión en marcha</button>` : botonAuto()}<p class="mut ch">Conéctate al WiFi del cliente y toca el botón. Busca los equipos, prueba internet y marca lo que conviene revisar.</p><h2>¿Qué le pasa al cliente?</h2><div class="sint"><button data-a="nuevoT" data-v="olvido" class="olv">${ico('M7 11V8a5 5 0 0 1 10 0v3M5 11h14v10H5zM12 15v2')}Olvidó su clave</button>${Object.entries(GUIAS).map(([k, g]) => `<button data-a="nuevoT" data-v="${k}">${ico(g.i)}${g.t}</button>`).join('')}</div>
+  m.innerHTML = `${AUTO ? `<button class="b p w grande" data-a="revisar">${ico(ICOR)}Ver la revisión en marcha</button>` : botonAuto()}<p class="mut ch">Conéctate al WiFi del cliente y toca el botón. Busca los equipos, prueba internet y marca lo que conviene revisar.</p>${vencidasHtml()}<h2>¿Qué le pasa al cliente?</h2><div class="sint"><button data-a="nuevoT" data-v="olvido" class="olv">${ico('M7 11V8a5 5 0 0 1 10 0v3M5 11h14v10H5zM12 15v2')}Olvidó su clave</button>${Object.entries(GUIAS).map(([k, g]) => `<button data-a="nuevoT" data-v="${k}">${ico(g.i)}${g.t}</button>`).join('')}</div>
   <p class="mut ch">Toca el problema mientras hablas: se abre la guía con qué preguntar. El cliente lo asignas después.</p>
   <button class="audbtn" data-a="nuevoT" data-v="auditoria">${ico('M12 3l7 3v5c0 4-3 7-7 9-4-2-7-5-7-9V6z')}<span><b>Auditoría de seguridad</b><br><small>Revisa la red, las claves y las costumbres, y entrega un informe con puntaje</small></span></button>
+  <button class="audbtn" data-a="nuevoT" data-v="exposicion">${ico(AREAS.web[1])}<span><b>Exposición en internet</b><br><small>Con solo el dominio del cliente, muestra qué ve un atacante y cómo corregirlo</small></span></button>
+  <button class="audbtn" data-a="irEnlace">${ico('M10 14a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-1 1M14 10a4 4 0 0 0-6 0l-3 3a4 4 0 0 0 6 6l1-1')}<span><b>Enlace sospechoso</b><br><small>¿Le llegó un mensaje raro al cliente? Analízalo sin abrirlo</small></span></button>
   <button class="b w" data-a="nuevoT" data-v="claves" style="margin-bottom:10px">Revisar claves del cliente</button>
   <button class="b w" data-a="nuevoT" data-v="otro">Otro trabajo o visita</button>
   ${l.length && dias > 7 ? `<div class="nota">${D.conf.respaldo ? 'Tu último respaldo es del ' + fecha(D.conf.respaldo) + '.' : 'Aún no tienes respaldo.'} Tus datos están solo en este equipo. <a href="#ajustes">Respaldar ahora</a></div>` : ''}
   <h2>Tus trabajos</h2>${l.length ? `<ul class="lis">${l.slice(0, 100).map(filaT).join('')}</ul>${l.length > 100 ? '<p class="mut">Se muestran 100. Los demás están en la ficha de cada cliente.</p>' : ''}` : `<p class="mut">Todavía no hay trabajos. Toca un problema para empezar o mira cómo queda uno completo.</p><button class="b" data-a="ejemplo">Cargar un ejemplo</button>`}`;
 }
 
-const TABS = [['guia', 'Guía'], ['aut', 'Autorización'], ['esc', 'Escaneo'], ['cla', 'Claves'], ['inf', 'Informe']];
-const tabsDe = t => t.sint === 'auditoria' ? [['aud', 'Auditoría'], ['aut', 'Autorización'], ['esc', 'Escaneo'], ['cla', 'Claves'], ['inf', 'Informe']] : TABS;
+const TABS = [['guia', 'Guía'], ['aut', 'Autorización'], ['esc', 'Escaneo'], ['cla', 'Claves'], ['exp', 'Exposición'], ['inf', 'Informe']];
+const tabsDe = t => t.sint === 'auditoria' ? [['aud', 'Auditoría'], ...TABS.slice(1)] : t.sint === 'exposicion' ? [['exp', 'Exposición'], ['aut', 'Autorización'], ['inf', 'Informe']] : TABS;
 function vTrabajo(t) {
-  const c = cli(t), a = tab[t.id] || (t.sint === 'auditoria' ? 'aud' : GUIAS[t.sint] ? 'guia' : ['claves', 'olvido'].includes(t.sint) ? 'cla' : 'esc'), g = GUIAS[t.sint]; cab(nomT(t), 'trabajos');
+  const c = cli(t), a = tab[t.id] || (t.sint === 'auditoria' ? 'aud' : t.sint === 'exposicion' ? 'exp' : GUIAS[t.sint] ? 'guia' : ['claves', 'olvido'].includes(t.sint) ? 'cla' : 'esc'), g = GUIAS[t.sint]; cab(nomT(t), 'trabajos');
   m.innerHTML = `<div class="fila"><span>${esc(nomS(t))} · ${fecha(t.f)} ${hora(t.f)}</span>${c?.fono ? `<a href="tel:${esc(c.fono.replace(/[^\d+]/g, ''))}">${esc(c.fono)}</a>` : ''}</div>
   ${c ? `<p><a href="#c-${esc(c.id)}">Ver ficha del cliente</a></p>` : `<label for="selc">Cliente</label><div class="fila"><select id="selc" data-c="asignar" style="flex:2 1 180px"><option value="">Elegir cliente</option>${[...D.clientes.values()].sort((x, y) => x.nom.localeCompare(y.nom)).map(x => `<option value="${esc(x.id)}">${esc(x.nom || 'Sin nombre')}</option>`).join('')}</select><button class="b" data-a="cliDeT">Cliente nuevo</button></div>`}
   <div class="tabs" role="tablist">${tabsDe(t).map(x => `<button role="tab" aria-selected="${x[0] === a}" data-a="tab" data-v="${x[0]}">${x[1]}${x[0] === 'aut' && autOk(t) ? ' ✓' : ''}</button>`).join('')}</div>
-  <div>${{ aud: tAud, guia: tGuia, aut: tAut, esc: tEsc, cla: tCla, inf: tInf }[a](t, g)}</div>`;
+  <div>${{ aud: tAud, guia: tGuia, aut: tAut, esc: tEsc, cla: tCla, exp: tExp, inf: tInf }[a](t, g)}</div>`;
   if (a === 'aut' && !autOk(t)) firma();
 }
 const paso = (t, k, s, id) => `<div class="paso"><label><input type="checkbox" data-c="paso" data-k="${k}"${t.pasos[k] ? ' checked' : ''}><span>${esc(s)}</span></label></div>${id ? (solo(porId[id]) ? `<span class="et n">${solo(porId[id])}</span>` : '') + cmdHtml(texto(porId[id])) : ''}`;
@@ -303,11 +305,12 @@ async function pdf(t, soloArchivo) {
   const p = (s, { z: tz = 11, b = 0, col = [12, 26, 48], x = X, a = A } = {}) => { d.setFontSize(tz).setFont('helvetica', b ? 'bold' : 'normal'); d.splitTextToSize(ok(s), a).forEach(l => { cabe(tz * .45); d.setFontSize(tz).setFont('helvetica', b ? 'bold' : 'normal').setTextColor(...col); d.text(l, x, y); y += tz * .45; }); };
   const h = s => { cabe(22); y += 6; p(s, { z: 15, b: 1, col: [11, 79, 179] }); y += 1.5; };
   d.setFillColor(11, 79, 179).rect(0, 0, W, 38, 'F'); const lx = typeof LOGO === 'string' ? X + 28 : X; try { if (typeof LOGO === 'string') d.addImage(LOGO, 'PNG', X, 8, 22, 22); } catch (e) {}
-  y = 16; p(t.sint === 'auditoria' ? 'Informe de auditoría de seguridad' : 'Informe de revisión de red', { z: 19, b: 1, col: [255, 255, 255], x: lx, a: W - lx - 12 }); y = 26; p([D.conf.tec, D.conf.fono].filter(Boolean).join('  |  ') || 'Maletín de Redes', { col: [255, 255, 255], x: lx, a: W - lx - 12 }); y = 48;
+  y = 16; p(t.sint === 'auditoria' ? 'Informe de auditoría de seguridad' : t.sint === 'exposicion' ? 'Informe de exposición en internet' : 'Informe de revisión de red', { z: 19, b: 1, col: [255, 255, 255], x: lx, a: W - lx - 12 }); y = 26; p([D.conf.tec, D.conf.fono].filter(Boolean).join('  |  ') || 'Maletín de Redes', { col: [255, 255, 255], x: lx, a: W - lx - 12 }); y = 48;
   p(nomT(t), { z: 16, b: 1 }); y += 1; p([nomS(t), `Atendido el ${fecha(t.f)}`, c?.dir].filter(Boolean).join('  |  '));
   if (typeof puntaje === 'function' && evaluado(t)) { const pz = puntaje(t); const col = [[11, 107, 58], [74, 90, 116], [138, 75, 0], [179, 20, 29]][pz.niv]; y += 5; cabe(16); d.setFillColor(...col).roundedRect(X, y, 70, 13, 2.5, 2.5, 'F'); d.setTextColor(255, 255, 255).setFont('helvetica', 'bold').setFontSize(12).text(`${pz.s}/100   ${pz.txt}`, X + 6, y + 8.7); d.setFontSize(8).setFont('helvetica', 'normal').text('Puntaje de seguridad', X + 74, y + 8.5); y += 19; }
   const pl = plan(t), bl = (n, l, col) => { if (!l.length) return; cabe(16); y += 2; p(n, { b: 1, col }); l.forEach(i => p('- ' + i)); };
   if (pl.h.length + pl.s.length + pl.b.length) { h('Plan de mejora'); bl('Hoy', pl.h, [179, 20, 29]); bl('Esta semana', pl.s, [138, 75, 0]); bl('Lo que está bien', pl.b, [11, 107, 58]); }
+  pdfExpo(t, { h, p, cabe, sal: n => { y += n; } });
   if (t.prob) { h('Problema informado'); p(t.prob); } if (t.hecho) { h('Trabajo realizado'); p(t.hecho); }
   if (t.diag) { h('Estado de la conexión'); veredicto(t.diag).forEach(v => p(v[1] + ' ' + v[2], { b: v[0] > 1 })); filasDiag(t.diag).forEach(f => p(f[0] + ': ' + f[1], { z: 10, col: [74, 90, 116] })); }
   const g = hallazgos(t);
