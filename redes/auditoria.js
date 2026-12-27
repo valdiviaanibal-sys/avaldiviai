@@ -224,7 +224,29 @@ function perimetroEnPlan(t, pon) {
 }
 const barras = n => { n = +n || -100; const b = n >= -55 ? 4 : n >= -67 ? 3 : n >= -75 ? 2 : 1; return '▮'.repeat(b) + '▯'.repeat(4 - b); };
 const SEGN = { wpa3: 'WPA3', wpa2: 'WPA2', wpa: 'WPA', wep: 'WEP', abierta: 'Abierta' };
-function perimetroPanel(t) {
+const AYV = 2; // versión mínima del ayudante para el perímetro
+let PERI = null; // { tid, viejo, hasta }: esperando que se abra Termux, o que se actualice el ayudante
+const periHtml = t => PERI?.tid !== t.id ? '' : PERI.viejo ? `<div class="nota" id="peri"><b>Actualiza el ayudante de Termux</b><p>El que tienes es de una versión anterior. Se hace una vez y no borra nada.</p><ol class="pasos"><li>Copia esta línea.${cmdHtml(LINEA)}</li><li>Pégala en Termux y espera a que diga <b>LISTO</b>.</li><li>Vuelve aquí y toca otra vez el botón.</li></ol></div>`
+  : `<div class="nota" id="peri"><b>${PERI.hasta > Date.now() ? 'Abre Termux 10 segundos y vuelve' : 'Termux no alcanzó a leer las redes'}</b><p>${PERI.hasta > Date.now() ? 'Android no entrega las redes si Termux no está en pantalla. Al volver, aparecen solas aquí.' : 'Toca otra vez el botón, abre Termux 10 segundos y vuelve.'}</p>
+  <p><b>Para no tener que hacerlo nunca más:</b></p><ol class="pasos"><li>Ajustes del teléfono, Aplicaciones, <b>Termux:API</b>.</li><li>Permisos, Ubicación, <b>Permitir todo el tiempo</b>.</li><li>Haz lo mismo con la app <b>Termux</b>, si aparece Ubicación.</li></ol></div>`;
+async function guardaPeri(t, r) {
+  t.perimetro = { f: r.f || Date.now(), ssid: r.ssid, bssid: r.bssid, redes: r.redes }; if (PERI?.tid === t.id) PERI = null;
+  await guardar('trabajos', t); if (ruta === 't-' + t.id) pintar(1);
+  aviso(`${r.redes.length} redes detectadas${r.guardado ? ', medidas a las ' + hora(r.f) : ''}.`);
+}
+let periT, periO = 0;
+async function esperaPeri() {
+  clearTimeout(periT); const p = PERI; if (!DEK || !p || p.viejo) return;
+  const t = D.trabajos.get(p.tid); if (!t) { PERI = null; return; }
+  if (periO) return; periO = 1; let r; try { r = await ayu('/perimetro/listo'); } catch (e) {} finally { periO = 0; }
+  if (!DEK || PERI !== p) return;
+  if (r?.redes?.length) return guardaPeri(t, r);
+  if (Date.now() > p.hasta) { if (ruta === 't-' + t.id) pintar(1); return; }
+  periT = setTimeout(esperaPeri, 2500);
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden) esperaPeri(); });
+function perimetroPanel(t) { return periHtml(t) + listaPeri(t); }
+function listaPeri(t) {
   const pm = perimetroDe(t); if (!pm) return '';
   if (!pm.total) return '<div class="nota">No se detectaron redes. Enciende la ubicación del teléfono y Termux:API, y toca de nuevo.</div>';
   const fila = r => { const mn = r.ssid === pm.ssidC, yo = r.bssid === pm.con, mal = r.seg === 'abierta' || r.seg === 'wep'; return `<div class="wrow"><span class="wb">${barras(r.nivel)}</span><div style="flex:1"><b>${esc(r.ssid || '(oculta)')}</b>${yo ? ' <span class="ver0 ch">(esta)</span>' : r.propia && !mal ? ' <span class="ver0 ch">mismo router</span>' : mn ? ` <span class="${mal ? 'ver3' : 'ver2'} ch">mismo nombre</span>` : ''}<div class="mut ch">Canal ${esc(r.canal)} · <span class="${mal ? 'ver3' : ''}">${SEGN[r.seg] || r.seg}</span>${r.wps ? ' · WPS' : ''}</div></div></div>`; };
@@ -236,13 +258,15 @@ Object.assign(AA, {
   async verPerimetro(b) {
     const h = await hola(); if (!DEK) return;
     if (!h || h.negado) { conectar(ruta); if (h?.negado) setTimeout(negado, 100); return; }
+    const t = actual(), muestra = () => { if (ruta === 't-' + t.id) { pintar(1); document.querySelector('#peri')?.scrollIntoView({ block: 'center' }); } };
+    if ((h.v || 1) < AYV) { PERI = { tid: t.id, viejo: 1 }; return muestra(); }
     b.disabled = true; b.textContent = 'Buscando redes…';
     let r; try { r = await ayu('/perimetro', 0, 25000); } catch (e) { r = null; }
     if (!DEK) return;
     b.disabled = false; b.textContent = 'Ver redes del perímetro';
     if (!r || r.cod >= 400) return aviso('El ayudante no respondió. Suele ser una versión vieja: en Termux pega otra vez la línea de instalación y vuelve a intentar.');
     if (r.error) return aviso(r.error);
-    const t = actual(); t.perimetro = { f: Date.now(), ssid: r.ssid, bssid: r.bssid, redes: r.redes || [] }; await guardar('trabajos', t);
-    if (ruta === 't-' + t.id) { pintar(1); aviso(`${(r.redes || []).length} redes detectadas.`); }
+    if (r.redes?.length) return guardaPeri(t, r);
+    PERI = { tid: t.id, hasta: Date.now() + 15e4 }; muestra(); esperaPeri();
   }
 });

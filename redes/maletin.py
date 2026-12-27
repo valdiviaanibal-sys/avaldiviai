@@ -9,7 +9,7 @@ import fcntl, ipaddress, json, os, re, shutil, signal, socket, struct, subproces
 from concurrent.futures import ThreadPoolExecutor
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-VERSION = 1
+VERSION = 2
 PUERTO = 8765
 ORIGENES = {'https://avaldiviai.cl'} | set(filter(None, os.environ.get('MALETIN_ORIGEN', '').split(',')))
 PUERTOS = ('21-23,25,53,69,80,81,88,110,111,135,139,143,161,389,443,445,512-515,548,554,587,631,993,995,1080,1433,1723,1883,1900,'
@@ -155,25 +155,29 @@ def nmap(args, desde, hasta, espera):
 
 
 def perimetro():
-    """Redes WiFi vecinas (lectura pasiva de beacons). Necesita Termux:API y ubicacion."""
+    """Redes WiFi vecinas (lectura pasiva). Con Termux en segundo plano, Android entrega la lista vacia."""
     if not shutil.which('termux-wifi-scaninfo'):
-        return {'error': 'Instala la app Termux:API (desde F-Droid) y enciende la ubicacion para ver las redes.'}
-    import json as J
-    ci = {}
-    try: ci = J.loads(subprocess.run(['termux-wifi-connectioninfo'], capture_output=True, text=True, timeout=6).stdout or '{}')
+        return {'error': 'Falta Termux:API. Instala la app desde F-Droid y pega otra vez la linea de instalacion en Termux.'}
+    ci, txt = {}, ''
+    try: ci = json.loads(subprocess.run(['termux-wifi-connectioninfo'], capture_output=True, text=True, timeout=5).stdout or '{}')
     except Exception: pass
-    txt = ''
+    if not isinstance(ci, dict): ci = {}
     try:
-        q = subprocess.run(['termux-wifi-scaninfo'], capture_output=True, text=True, timeout=12)
+        q = subprocess.run(['termux-wifi-scaninfo'], capture_output=True, text=True, timeout=8)
         txt = (q.stdout or '') + (q.stderr or '')
-        sc = J.loads(q.stdout or '[]')
+        sc = json.loads(q.stdout or '[]')
     except subprocess.TimeoutExpired:
-        return {'error': 'Termux:API no respondio. Instala la app Termux:API desde F-Droid, abrela una vez y vuelve a intentar.'}
+        return {'segundo': True, 'motivo': 'Termux:API no respondio'}
     except Exception: sc = []
     if 'Google Play' in txt:
         return {'error': 'Tu Termux es el de Google Play y no puede leer el WiFi. Desinstalalo e instala Termux y Termux:API desde F-Droid.'}
-    if isinstance(sc, dict) and 'permission' in str(sc.get('error', '')).lower():
-        return {'error': 'Falta un permiso. En Ajustes, Aplicaciones, Termux:API, Permisos, activa Ubicacion.'}
+    if isinstance(sc, dict):
+        e = str(sc.get('error') or sc.get('API_ERROR') or '')
+        if 'permission' in e.lower():
+            return {'error': 'Falta un permiso. En Ajustes, Aplicaciones, Termux:API, Permisos, activa Ubicacion.'}
+        if 'location' in e.lower():
+            return {'error': 'La ubicacion del telefono esta apagada. Enciendela y vuelve a tocar el boton.'}
+        sc = []
     if not isinstance(sc, list): sc = []
     def canal(f):
         try: f = int(f)
@@ -188,10 +192,55 @@ def perimetro():
         f = n.get('frequency') or n.get('frequency_mhz') or n.get('frequency_MHz') or 0
         redes.append({'ssid': n.get('ssid') or '', 'bssid': (n.get('bssid') or '').lower(), 'nivel': n.get('rssi', n.get('level', n.get('signal_strength', 0))), 'canal': canal(f), 'seg': seg, 'wps': 'WPS' in cap})
     if not redes:
-        return {'error': 'No se detectaron redes. Revisa que la app Termux:API este instalada (desde F-Droid) y que la ubicacion este encendida.'}
+        return {'segundo': True, 'motivo': 'Android entrego la lista vacia'}
     ssid, bssid = ci.get('ssid') or '', (ci.get('bssid') or '').lower()
     if 'unknown' in ssid.lower() or bssid == '02:00:00:00:00:00': ssid, bssid = '', ''
-    return {'ssid': ssid, 'bssid': bssid, 'redes': redes}
+    return {'ssid': ssid, 'bssid': bssid, 'redes': redes, 'f': int(time.time() * 1000)}
+
+
+VISTO = None    # ultima lista de redes obtenida
+VIGILA = 0      # hasta cuando seguir intentando
+vig = threading.Lock()
+
+
+def vigilar(seg):
+    """Reintenta un rato: apenas la persona abre Termux, Android entrega las redes y quedan guardadas."""
+    global VIGILA
+    with vig:
+        corre = VIGILA > time.time()
+        VIGILA = time.time() + seg
+    if corre:
+        return
+
+    def vuelta():
+        global VISTO, VIGILA
+        while VIGILA > time.time():
+            r = perimetro()
+            if r.get('redes'):
+                VISTO = r
+                break
+            if r.get('error'):
+                break
+            time.sleep(2)
+        VIGILA = 0
+    threading.Thread(target=vuelta, daemon=True).start()
+
+
+def reciente(seg):
+    return VISTO if VISTO and time.time() * 1000 - VISTO['f'] < seg * 1000 else None
+
+
+def ver_redes():
+    global VISTO
+    r = perimetro()
+    if r.get('redes'):
+        VISTO = r
+    elif r.get('segundo'):
+        g = reciente(300)
+        if g:
+            return {**g, 'guardado': True}
+        vigilar(150)
+    return r
 
 
 def wifi_info():
@@ -302,7 +351,9 @@ class H(BaseHTTPRequestHandler):
         if self.path == '/estado':
             return self.responde(200, E)
         if self.path == '/perimetro':
-            return self.responde(200, {'v': VERSION, **perimetro()})
+            return self.responde(200, {'v': VERSION, **ver_redes()})
+        if self.path == '/perimetro/listo':  # respuesta inmediata mientras se espera
+            return self.responde(200, {'v': VERSION, **(reciente(150) or {'espera': VIGILA > time.time()})})
         self.responde(404, {'error': 'ruta'})
 
     def do_POST(self):
@@ -331,6 +382,8 @@ class H(BaseHTTPRequestHandler):
 
 if __name__ == '__main__':
     try:
-        ThreadingHTTPServer(('127.0.0.1', PUERTO), H).serve_forever()
+        srv = ThreadingHTTPServer(('127.0.0.1', PUERTO), H)
+        vigilar(40)  # recien encendido Termux suele estar en pantalla: buen momento para leer las redes
+        srv.serve_forever()
     except OSError:
         sys.exit(0)  # ya estaba encendido
