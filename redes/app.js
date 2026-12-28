@@ -102,7 +102,7 @@ function hallazgos(t) { // agrupa por puerto en el último dato de cada equipo
 const NAV = [['trabajos', 'Trabajos', 'M4 8h16v12H4zM9 8V4h6v4M4 13h16'], ['clientes', 'Clientes', 'M4 21V6l8-3 8 3v15M9 21v-5h6v5M9 9h.01M15 9h.01M9 12.5h.01M15 12.5h.01'], ['comandos', 'Comandos', 'M5 7l5 5-5 5M12 18h7'], ['calcular', 'Subredes', 'M12 4v5M5 20v-5h14v5M12 9v6M10 4h4M3 20h4M17 20h4M10 20h4M12 15v5']];
 let ruta = '', tab = {}, ctx = null, filtro = '', busca = '';
 const cli = t => D.clientes.get(t?.cli);
-const nomS = t => GUIAS[t.sint]?.t || { red: 'Revisión de red', claves: 'Revisión de claves', olvido: 'Clave olvidada', auditoria: 'Auditoría de seguridad', exposicion: 'Exposición en internet', cable: 'Cable o puerto con fallas' }[t.sint] || 'Trabajo';
+const nomS = t => GUIAS[t.sint]?.t || { red: 'Revisión de red', claves: 'Revisión de claves', olvido: 'Clave olvidada', auditoria: 'Auditoría de seguridad', exposicion: 'Exposición en internet', cable: 'Cable o puerto con fallas', cambio: 'Cambio de configuración', separar: 'Separar la red' }[t.sint] || 'Trabajo';
 const nomT = t => cli(t)?.nom || 'Cliente sin asignar';
 const autOk = t => !!t?.aut?.firma;
 const cab = (tit, atras) => { $('#tit').textContent = tit; $('#top').innerHTML = (atras ? `<button data-ir="${atras}">‹ Volver</button>` : '') + `<button data-a="irVersion" aria-label="Versión ${VERSION}, ver detalles">v${VERSION}</button><button data-a="abreLat" class="mbtn" aria-label="Abrir menú">${ico('M4 7h16M4 12h16M4 17h16')}</button>`; pintaNueva(); };
@@ -145,6 +145,8 @@ function vTrabajos() {
   <button class="audbtn" data-a="nuevoT" data-v="auditoria">${ico('M12 3l7 3v5c0 4-3 7-7 9-4-2-7-5-7-9V6z')}<span><b>Auditoría de seguridad</b><br><small>Revisa la red, las claves y las costumbres, y entrega un informe con puntaje</small></span></button>
   <button class="audbtn" data-a="nuevoT" data-v="exposicion">${ico(AREAS.web[1])}<span><b>Exposición en internet</b><br><small>Con solo el dominio del cliente, muestra qué ve un atacante y cómo corregirlo</small></span></button>
   <button class="audbtn" data-a="nuevoT" data-v="cable">${ico('M5 4h14v11h-3v4H8v-4H5zM9 4v4M12 4v4M15 4v4')}<span><b>Cable o puerto con fallas</b><br><small>Responde sí o no y te dice la causa probable, qué hacer y qué explicarle al cliente</small></span></button>
+  <button class="audbtn" data-a="nuevoT" data-v="cambio">${ico('M9 4h6v3H9zM15 5h3v16H6V5h3M9 14l2 2 4-4')}<span><b>Revisar antes de cambiar</b><br><small>Pega los comandos para Cisco o MikroTik y te avisa si cortan la red o te dejan afuera</small></span></button>
+  <button class="audbtn" data-a="nuevoT" data-v="separar">${ico('M4 5h16v14H4zM9.5 5v14M14.5 5v14')}<span><b>Separar la red</b><br><small>Visitas, cámaras y cajas aparte del trabajo, con el plan, los comandos y la propuesta</small></span></button>
   <button class="audbtn" data-a="irEnlace">${ico('M10 14a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-1 1M14 10a4 4 0 0 0-6 0l-3 3a4 4 0 0 0 6 6l1-1')}<span><b>Enlace sospechoso</b><br><small>¿Le llegó un mensaje raro al cliente? Analízalo sin abrirlo</small></span></button>
   <button class="b w" data-a="nuevoT" data-v="claves" style="margin-bottom:10px">Revisar claves del cliente</button>
   <button class="b w" data-a="nuevoT" data-v="otro">Otro trabajo o visita</button>
@@ -153,13 +155,13 @@ function vTrabajos() {
 }
 
 const TABS = [['guia', 'Guía'], ['aut', 'Autorización'], ['esc', 'Escaneo'], ['cla', 'Claves'], ['exp', 'Exposición'], ['inf', 'Informe']];
-const tabsDe = t => t.sint === 'auditoria' ? [['aud', 'Auditoría'], ...TABS.slice(1)] : t.sint === 'exposicion' ? [['exp', 'Exposición'], ['aut', 'Autorización'], ['inf', 'Informe']] : t.sint === 'cable' ? [['cab', 'Diagnóstico'], ['inf', 'Informe']] : ['lento', 'equipo', 'camaras', 'impresora', 'sininternet'].includes(t.sint) ? [TABS[0], ['cab', 'Cable'], ...TABS.slice(1)] : TABS;
+const tabsDe = t => t.sint === 'auditoria' ? [['aud', 'Auditoría'], ...TABS.slice(1)] : t.sint === 'exposicion' ? [['exp', 'Exposición'], ['aut', 'Autorización'], ['inf', 'Informe']] : t.sint === 'cable' ? [['cab', 'Diagnóstico'], ['inf', 'Informe']] : t.sint === 'cambio' ? [['cam', 'Revisar cambio'], ['inf', 'Informe']] : t.sint === 'separar' ? [['sep', 'Plan'], ['cam', 'Revisar cambio'], ['inf', 'Informe']] : ['lento', 'equipo', 'camaras', 'impresora', 'sininternet'].includes(t.sint) ? [TABS[0], ['cab', 'Cable'], ...TABS.slice(1)] : TABS;
 function vTrabajo(t) {
-  const c = cli(t), a = tab[t.id] || (t.sint === 'auditoria' ? 'aud' : t.sint === 'exposicion' ? 'exp' : t.sint === 'cable' ? 'cab' : GUIAS[t.sint] ? 'guia' : ['claves', 'olvido'].includes(t.sint) ? 'cla' : 'esc'), g = GUIAS[t.sint]; cab(nomT(t), 'trabajos');
+  const c = cli(t), a = tab[t.id] || (t.sint === 'auditoria' ? 'aud' : t.sint === 'exposicion' ? 'exp' : t.sint === 'cable' ? 'cab' : t.sint === 'cambio' ? 'cam' : t.sint === 'separar' ? 'sep' : GUIAS[t.sint] ? 'guia' : ['claves', 'olvido'].includes(t.sint) ? 'cla' : 'esc'), g = GUIAS[t.sint]; cab(nomT(t), 'trabajos');
   m.innerHTML = `<div class="fila"><span>${esc(nomS(t))} · ${fecha(t.f)} ${hora(t.f)}</span>${c?.fono ? `<a href="tel:${esc(c.fono.replace(/[^\d+]/g, ''))}">${esc(c.fono)}</a>` : ''}</div>
   ${c ? `<p><a href="#c-${esc(c.id)}">Ver ficha del cliente</a></p>` : `<label for="selc">Cliente</label><div class="fila"><select id="selc" data-c="asignar" style="flex:2 1 180px"><option value="">Elegir cliente</option>${[...D.clientes.values()].sort((x, y) => x.nom.localeCompare(y.nom)).map(x => `<option value="${esc(x.id)}">${esc(x.nom || 'Sin nombre')}</option>`).join('')}</select><button class="b" data-a="cliDeT">Cliente nuevo</button></div>`}
   <div class="tabs" role="tablist">${tabsDe(t).map(x => `<button role="tab" aria-selected="${x[0] === a}" data-a="tab" data-v="${x[0]}">${x[1]}${x[0] === 'aut' && autOk(t) ? ' ✓' : ''}</button>`).join('')}</div>
-  <div>${{ aud: tAud, guia: tGuia, cab: tCab, aut: tAut, esc: tEsc, cla: tCla, exp: tExp, inf: tInf }[a](t, g)}</div>`;
+  <div>${{ aud: tAud, guia: tGuia, cab: tCab, cam: tCam, sep: tSep, aut: tAut, esc: tEsc, cla: tCla, exp: tExp, inf: tInf }[a](t, g)}</div>`;
   if (a === 'aut' && !autOk(t)) firma();
 }
 const paso = (t, k, s, id) => `<div class="paso"><label><input type="checkbox" data-c="paso" data-k="${k}"${t.pasos[k] ? ' checked' : ''}><span>${esc(s)}</span></label></div>${id ? (solo(porId[id]) ? `<span class="et n">${solo(porId[id])}</span>` : '') + cmdHtml(texto(porId[id])) : ''}`;
