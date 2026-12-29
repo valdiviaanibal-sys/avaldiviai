@@ -12,3 +12,11 @@
 - Videos en `apps/video/` (1080x1920, música propia sintetizada). Fuentes en `_vitrina/video/`: `f2.py`/`f3.py` graban las apps con datos ficticios, `guion.py` define textos y tiempos, `filmar.py` filma, `sonido.py` crea la música. `videos.json` guarda los tiempos de cada parte.
 - La "A" de la marca reemplaza la A del nombre y del título principal (`LETRA` en generar.py).
 - Letra grande: `--zt` mide cuánto agranda la letra el teléfono. Dibujos y títulos lo compensan; textos de lectura no. Antes de publicar, correr `auditoria_letra.py` con 1.3x318 y 1.5x318.
+
+## Portada en 3D "Un día de trabajo" (/nueva/)
+- Es una página promocional para negocios chilenos, se ve en el celular, con lenguaje de señales de ruta. Energía 3, Ritmo 3, Movimiento 3.
+- Idea: el desplazamiento es el reloj. Un camión recorre siete paradas, de 07:30 a 21:30, y termina en la ciudad de noche. Motivo: la señal de ruta con borde interior.
+- Textos y datos en `_vitrina/dia.py` (sin opciones crea `nueva/index.html`; con `--portada` reemplaza `index.html`). Escena en `dia/mundo.js` (Three.js r180 local, licencia MIT). Comportamiento en `dia/pagina.js`.
+- Sin WebGL, con ahorro de datos o con `?sin3d` se usan las fotos `dia/img/d0-8` y `m0-8`. Con movimiento reducido no hay animación continua.
+- La barra superior tiene fondo casi opaco (fc) a propósito: opaco del todo, Chromium cortaba el borde inferior del 3D.
+- Clase `apretado`: se activa sola con letra muy grande; primero se ve la parada y después sube la señal.
