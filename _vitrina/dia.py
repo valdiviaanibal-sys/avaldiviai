@@ -1,4 +1,4 @@
-"""Portada en 3D "Un día de trabajo". Genera nueva/index.html (y con --portada, index.html).
+"""Portada en 3D "Un día de trabajo". Genera index.html (con --nueva, una copia de prueba en nueva/).
 Textos y datos aquí; escena en dia/mundo.js; comportamiento en dia/pagina.js."""
 import sys, json, urllib.parse as u, pathlib
 RAIZ = pathlib.Path(__file__).resolve().parent.parent
@@ -83,7 +83,6 @@ def pagina(pre, url, robots):
     ws = re.search(r'<path fill="currentColor" d="(M17\.472[^"]+)"', (RAIZ/"apps/rumbo.html").read_text()).group(1)
     h = h.replace("%%WS%%", ws)
     return h.replace('"apps/', f'"{pre}apps/').replace('"dia/', f'"{pre}dia/')
-if "--portada" in sys.argv: (RAIZ/"index.html").write_text(pagina("", SITIO, ""))
-elif "--muestra" in sys.argv: pathlib.Path(sys.argv[-1]).write_text(pagina("", SITIO, ""))
-else:
-    (RAIZ/"nueva").mkdir(exist_ok=True); (RAIZ/"nueva/index.html").write_text(pagina("../", SITIO+"nueva/", '<meta name="robots" content="noindex">'))
+if "--muestra" in sys.argv: pathlib.Path(sys.argv[-1]).write_text(pagina("", SITIO, ""))
+elif "--nueva" in sys.argv: (RAIZ/"nueva").mkdir(exist_ok=True); (RAIZ/"nueva/index.html").write_text(pagina("../", SITIO+"nueva/", '<meta name="robots" content="noindex">'))
+else: (RAIZ/"index.html").write_text(pagina("", SITIO, ""))

@@ -1,4 +1,4 @@
-"""Genera la vitrina de avaldiviai.cl: index.html y una ficha por app en apps/.
+"""Genera la portada anterior (anterior/index.html) y una ficha por app en apps/.
 Uso: python3 _vitrina/generar.py   (desde la raíz del repositorio)
 Regla: ninguna página de la vitrina enlaza a las apps, al catálogo real ni a descargas."""
 from pathlib import Path
@@ -135,7 +135,9 @@ def ficha(a):
 d = 'Adiós al cuaderno. Siete apps que ponen a la vista tus pedidos, cobros, stock y mercadería antes de que un olvido te cueste plata. Pruébalas en línea.'
 inicio = f'''<section class="hero"><div class="in"><h1><span class="oc">A</span>{LETRA}diós al cuaderno</h1><p>Pedidos, cobros, stock y mercadería a la vista, antes de que un olvido te cueste plata. Prueba las siete apps aquí mismo.</p><p class="acc"><button type="button" class="btn osc" id="abreVideo"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M7 4.500v15l13-7.500z"/></svg>Míralas en 36 segundos</button></p></div>
 <nav class="marcas" aria-label="Ir a una app">{"".join(f'<a href="#{a["id"]}" style="{var(a)}"><span>{a["n"]}</span></a>' for a in APPS)}</nav><nav class="libro" aria-label="Apps">{"".join(map(lomo, APPS))}</nav></section>{"".join(map(capitulo, APPS))}{mensaje("¿Te sirve alguna para tu negocio?")}<dialog id="cine" aria-label="Video de presentación"><button type="button" class="cerrar">Cerrar</button>{video("todas", "apps/", 36)}</dialog>'''
-(R/'index.html').write_text(pagina('Avaldivia: apps para ventas y comercio', d, 'og-inicio.jpg', SITIO, 'Vitrina o portafolio de siete apps para negocios chilenos: venta en ruta, catálogo con pedidos, punto de venta, recepción de cajas, carteles de oferta, soporte de redes y etiquetas nutricionales. Se recorre como un libro de lomos de color, con pantallas de cada app y contacto para pedir demostración.', inicio, 'apps/', 'index.html'), encoding='utf8')
+# la portada vigente la genera dia.py; esta es la anterior ("libro"), guardada en anterior/
+def respaldo(h): (R/'anterior').mkdir(exist_ok=True); (R/'anterior/index.html').write_text(h.replace('"apps/', '"../apps/').replace('href="index.html"', 'href="../"').replace('<link rel="canonical"', '<meta name="robots" content="noindex"><link rel="canonical"'))
+respaldo(pagina('Avaldivia: apps para ventas y comercio', d, 'og-inicio.jpg', SITIO, 'Vitrina o portafolio de siete apps para negocios chilenos: venta en ruta, catálogo con pedidos, punto de venta, recepción de cajas, carteles de oferta, soporte de redes y etiquetas nutricionales. Se recorre como un libro de lomos de color, con pantallas de cada app y contacto para pedir demostración.', inicio, 'apps/', 'index.html'), encoding='utf8')
 for a in APPS:
     (R/'apps'/f'{a["id"]}.html').write_text(pagina(f'{a["n"]}: {a["q"][0].lower()+a["q"][1:]}', a['d'], f'og-{a["id"]}.jpg', f'{SITIO}apps/{a["id"]}.html', f'Ficha de {a["n"]}. {a["d"]} Muestra pantallas, qué incluye y qué se necesita, con contacto para pedir demostración.', ficha(a), '', '../index.html'), encoding='utf8')
 print('Listo:', 1 + len(APPS), 'páginas')
