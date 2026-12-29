@@ -10,7 +10,7 @@ def giro(rx=0, ry=0, rz=0):
     cx, sx, cy, sy, cz, sz = math.cos(rx), math.sin(rx), math.cos(ry), math.sin(ry), math.cos(rz), math.sin(rz)
     return np.array([[cy, 0, sy], [0, 1, 0], [-sy, 0, cy]]) @ np.array([[1, 0, 0], [0, cx, -sx], [0, sx, cx]]) @ np.array([[cz, -sz, 0], [sz, cz, 0], [0, 0, 1]])
 class Forma:
-    def __init__(s): s.v, s.n, s.c, s.d, s.e, s.f, s.k, s.vid, s.let, s.pila = [], [], [], [], [], [], 0, [], [], [(np.eye(3), np.zeros(3))]
+    def __init__(s): s.v, s.n, s.c, s.d, s.e, s.f, s.k, s.vid, s.let, s.mt, s.m, s.pila = [], [], [], [], [], [], 0, [], [], [], 0, [(np.eye(3), np.zeros(3))]
     # transformaciones anidadas: with f.en(x,y,z,ry)
     def en(s, x=0, y=0, z=0, ry=0, esc=1, rx=0, rz=0):
         R, t = s.pila[-1]; r = giro(rx, ry, rz) * esc
@@ -18,11 +18,23 @@ class Forma:
             def __enter__(_): s.pila.append((R @ r, R @ np.array([x, y, z], float) + t))
             def __exit__(_, *a): s.pila.pop()
         return C()
+    def de(s, k):
+        """material de lo que se dibuja: 0 liso, 1 madera, 2 zinc, 3 estuco, 4 ladrillo, 5 hoja, 6 en adelante vehículos, 12 cartón, 13 terreno"""
+        class C:
+            def __enter__(_): _.a = s.m; s.m = k
+            def __exit__(_, *a): s.m = _.a
+        return C()
+    def malla(s, o, col, mat=None, ang=50, borra=True, **k):
+        """agrega un objeto de Blender"""
+        m = o.data; m.shade_smooth(); m.set_sharp_from_angle(angle=math.radians(ang)); m.calc_loop_triangles(); co = np.array([v.co for v in m.vertices]); vi = np.array([t.vertices[:] for t in m.loop_triangles]); li = np.array([t.loops[:] for t in m.loop_triangles]); cn = np.array([c.vector for c in m.corner_normals]); q = lambda a: np.stack([a[:, 0], a[:, 2], -a[:, 1]], 1)
+        with s.de(s.m if mat is None else mat): s.mete(q(co[vi].reshape(-1, 3)), q(cn[li].reshape(-1, 3)), np.arange(len(vi)*3).reshape(-1, 3), col, **k)
+        if borra: bpy.data.objects.remove(o)
     def mete(s, v, n, f, col, luz=0, luzd=0, var=.04):
         R, t = s.pila[-1]; v = np.asarray(v, float); n = np.asarray(n, float); m = len(v)
         n = n @ R.T; n /= np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-9)
         c = lin(col); c = c * (1 + rng.uniform(-var, var)) if c.ndim == 1 else c
-        c = np.broadcast_to(np.clip(c, 0, 1), (m, 3)); s.v.append(v @ R.T + t); s.n.append(n); s.c.append(c); s.d.append(c * luzd); s.e.append(c * luz)
+        if 1 <= s.m <= 4: g = (c * [.21, .72, .07]).sum(-1, keepdims=True); c = (c*.76 + g*.24)*.9  # pintura gastada por el clima
+        c = np.broadcast_to(np.clip(c, 0, 1), (m, 3)); s.v.append(v @ R.T + t); s.n.append(n); s.c.append(c); s.d.append(c * luzd); s.e.append(c * luz); s.mt.append(np.full(m, s.m))
         s.f.append(np.asarray(f, int) + s.k); s.k += m
     @staticmethod
     def _malla(a, b): i = np.arange(a * b).reshape(a, b); q = np.stack([i[:-1, :-1], i[1:, :-1], i[1:, 1:], i[:-1, 1:]], -1).reshape(-1, 4); return np.concatenate([q[:, [0, 1, 2]], q[:, [0, 2, 3]]])
@@ -63,16 +75,20 @@ class Forma:
         v = v.reshape(-1, 3); N = N.reshape(-1, 3); s.mete(v, N, s._orienta(v, N, s._malla(nu + 1, nw + 1)), col, luz, luzd, var)
     def zinc(s, o, u, w, col, onda=.3, alto=.045, paso=.55, var=.03):
         """plancha acanalada; las ondas avanzan por u"""
-        L = np.linalg.norm(u); m = max(2, round(L / onda)); nu = m * 5
-        s.plano(o, u, w, nu, max(1, round(np.linalg.norm(w) / paso)), col, lambda a, b: (alto * np.sin(a * m * 2 * np.pi), alto * m * 2 * np.pi / L * np.cos(a * m * 2 * np.pi)), var=var)
+        L = np.linalg.norm(u); m = max(2, round(L / onda)); nu = m * 5; a_, s.m = s.m, 2
+        s.plano(o, u, w, nu, max(1, round(np.linalg.norm(w) / paso)), col, lambda a, b: (alto * np.sin(a * m * 2 * np.pi), alto * m * 2 * np.pi / L * np.cos(a * m * 2 * np.pi)), var=var); s.m = a_
     def tablas(s, o, u, h, col, alto=.26, sale=.045, paso=.6):
         """tinglado de madera: tablas horizontales montadas"""
-        o, u = np.array(o, float), np.array(u, float); n = np.cross(u, [0, 1, 0]); n /= np.linalg.norm(n); m = max(1, round(h / alto)); a = h / m; k = max(1, round(np.linalg.norm(u) / paso)); base = lin(col)
+        o, u = np.array(o, float), np.array(u, float); n = np.cross(u, [0, 1, 0]); n /= np.linalg.norm(n); m = max(1, round(h / alto)); a = h / m; k = max(1, round(np.linalg.norm(u) / paso)); base = lin(col); a_, s.m = s.m, 1
         for i in range(m):
             c = base * (1 + rng.uniform(-.05, .05)); p = o + [0, i * a, 0] + n * sale; s.plano(p, u, np.array([0, a, 0]) - n * sale, k, 1, c, var=0); s.plano(o + [0, i * a, 0], u, n * sale, k, 1, c * .8, var=0) if i else 0
+        s.m = a_
     def texto(s, t, x, y, z, alto, col, fondo=.12, luz=0, ry=0, centro=True, rx=0):
         cu = bpy.data.curves.new('t', 'FONT'); cu.body = t; cu.font = bpy.data.fonts.load(str(AQUI / 'archivo800.ttf'), check_existing=True); cu.size = alto / .7; cu.extrude = fondo / 2; cu.bevel_depth = min(.018, alto * .02); cu.bevel_resolution = 0; cu.resolution_u = 4; cu.align_x = 'CENTER' if centro else 'LEFT'
         o = bpy.data.objects.new('t', cu); bpy.context.collection.objects.link(o); m = o.evaluated_get(bpy.context.evaluated_depsgraph_get()).to_mesh(); m.calc_loop_triangles(); co = np.array([v.co for v in m.vertices]); tr = np.array([l.vertices[:] for l in m.loop_triangles]); v = co[tr].reshape(-1, 3); g = np.cross(co[tr[:, 1]] - co[tr[:, 0]], co[tr[:, 2]] - co[tr[:, 0]]); ok = np.linalg.norm(g, axis=1) > 1e-10; v = v.reshape(-1, 3, 3)[ok].reshape(-1, 3); n = np.repeat(g[ok], 3, 0)
         bpy.data.objects.remove(o); R = giro(rx, ry); s.let.append((s.k, s.k+len(v))); s.mete(v @ R.T + [x, y, z], n @ R.T, np.arange(len(v)).reshape(-1, 3), col, luz, 0, 0)
+    def hastial(s, a, b, c, n, col, nu=8, nw=6):
+        """triángulo del techo, con puntos interiores para que la luz no se manche"""
+        a, b, c = (np.array(k, float) for k in (a, b, c)); u, w = np.meshgrid(np.linspace(0, 1, nu+1), np.linspace(0, .985, nw+1), indexing='ij'); v = ((a+(b-a)*u[..., None])*(1-w[..., None])+c*w[..., None]).reshape(-1, 3); N = np.tile(np.array(n, float), (len(v), 1)); q = s.m; s.m = 1; s.mete(v, N, s._orienta(v, N, s._malla(nu+1, nw+1)), col, var=0); s.m = q
     def cristal(s, x, y, z, w, h, ry=0): R, t = s.pila[-1]; q = np.array([[-w/2, 0, 0], [w/2, 0, 0], [w/2, h, 0], [-w/2, h, 0]]) @ giro(0, ry).T + [x, y, z]; s.vid.append(q @ R.T + t)
     def junta(s): return [np.concatenate(a) for a in (s.v, s.n, s.c, s.d, s.e, s.f)]

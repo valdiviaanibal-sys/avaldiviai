@@ -1,21 +1,35 @@
 """La calle: siete paradas de 26 de ancho y un tramo de relleno. Cada función recibe la Forma y dibuja en x local -13..13."""
-from forma import *
+from forma import *; from vehiculos import aplica
 F0 = -5.4  # línea de fachadas
 CREMA, BLANCO, NEGRO, ACERO, MADERA = '#f1e6cf', '#f4f1e8', '#1d2224', '#8d979b', '#8a5a36'
 NOCHE = '#ffd08a'
 def elige(l): return l[rng.integers(len(l))]
 
 # ---------- piezas chicas ----------
-def persona(f, x, z, ry=0, polera='#d9572f', pantalon='#2c3e57', piel='#d9a07a', pelo='#3a2418', y=.16, brazo=(.25, .25), gorro=None, falda=False, esc=1.0):
+def cuerpo(f, nodos, aristas, col, sub=2):
+    """malla orgánica a partir de un esqueleto con radios (x, y, z, rx, rz)"""
+    m = bpy.data.meshes.new('q'); m.from_pydata([(a[0], -a[2], a[1]) for a in nodos], aristas, []); o = bpy.data.objects.new('q', m); bpy.context.collection.objects.link(o); q = o.modifiers.new('s', 'SKIN'); q.use_smooth_shade = True; q.branch_smoothing = .6
+    if not m.skin_vertices: m.skin_vertices.new()
+    for k, a in enumerate(nodos): m.skin_vertices[0].data[k].radius = (a[3], a[4]); m.skin_vertices[0].data[k].use_root = k == 0
+    u = o.modifiers.new('u', 'SUBSURF'); u.levels = sub; aplica(o); f.malla(o, col, 0, 80)
+def persona(f, x, z, ry=0, polera='#d9572f', pantalon='#2c3e57', piel='#c98f6b', pelo='#2e1d14', y=.16, brazo=(.25, .25), gorro=None, falda=False, esc=1.0):
     with f.en(x, y, z, ry, esc):
-        for k in (-1, 1): f.tubo([k*.12, .06, 0], [k*.11, .85, 0], .085, pantalon, .11, 7, False, 2); f.caja(k*.12, 0, .05, .17, .11, .32, NEGRO, .05)
-        if falda: f.tubo([0, .5, 0], [0, 1, 0], .3, pantalon, .2, 10, False, 2)
-        f.caja(0, .8, 0, .46, .66, .28, polera, .12, .3, afina=1.08); f.tubo([0, 1.44, 0], [0, 1.56, 0], .07, piel, .07, 6, False)
-        for k, a in zip((-1, 1), brazo): p, c, m = [k*.27, 1.38, 0], [k*(.33), 1.12, .05 + a*.25], [k*.3, 1.0 + a*.45, .1 + a*.55]; f.tubo(p, c, .075, polera, .065, 6, True, 1); f.tubo(c, m, .055, piel, .05, 6, True, 1); f.bola(*m, .065, piel, nx=6, ny=4)
-        f.bola(0, 1.7, 0, .175, piel, (1, 1.12, 1)); f.bola(0, 1.745, -.025, .19, pelo, (1.02, 1.0, 1.04), medio=True)
-        for k in (-1, 1): f.caja(k*.065, 1.69, .165, .03, .045, .02, NEGRO, 0)
-        if gorro == 'chef': f.tubo([0, 1.8, 0], [0, 1.95, 0], .17, BLANCO, .18, 10); f.bola(0, 2.0, 0, .23, BLANCO, (1, .62, 1))
-        elif gorro: f.bola(0, 1.77, 0, .2, gorro, (1, .85, 1), medio=True); f.caja(0, 1.76, .2, .28, .03, .2, gorro, .01)
+        pierna = lambda k, a: [(k*.095, .88, 0, .105, .11), (k*.10, .52, .02+a, .072, .078), (k*.105, .10, -.02+a*.4, .052, .055)]
+        a = rng.uniform(-.05, .05); A, B_ = pierna(-1, a), pierna(1, -a); cuerpo(f, [(0, .96, 0, .15, .115), *A, *B_], [(0, 1), (1, 2), (2, 3), (0, 4), (4, 5), (5, 6)], pantalon)
+        for k, P in ((-1, A), (1, B_)): f.caja(k*.108, 0, P[2][2]+.055, .10, .10, .27, '#2a221d', .045, .1)
+        if falda: f.tubo([0, .56, 0], [0, 1.0, 0], .235, pantalon, .15, 18, False, 3)
+        N = [(0, .95, 0, .155, .112), (0, 1.12, .01, .14, .10), (0, 1.30, .015, .165, .115), (0, 1.43, 0, .075, .07)]; E = [(0, 1), (1, 2), (2, 3)]; M = []
+        for k, b in zip((-1, 1), brazo):
+            h = np.array([k*.185, 1.385, 0]); e = h+np.array([k*(.075-.02*b), -.255+.09*b, .02+.17*b]); d = np.array([-k*.05*b, -.25+.42*b, .05+.2*b]); w = e+d/np.linalg.norm(d)*.24; n = len(N); N += [(*h, .072, .072), (*e, .052, .054), (*(e+(w-e)*.86), .04, .042)]; E += [(2, n), (n, n+1), (n+1, n+2)]; M.append((w, (w-e)/.24))
+        cuerpo(f, N, E, polera); cuerpo(f, [(0, 1.42, 0, .052, .052), (0, 1.52, .012, .050, .055)], [(0, 1)], piel, 1)
+        for (w, d), k in zip(M, (-1, 1)): cuerpo(f, [(*(w-d*.05), .032, .03), (*(w+d*.03), .042, .024), (*(w+d*.115), .030, .016), (*(w+d*.05+[-k*.045, 0, .02]), .013, .013)], [(0, 1), (1, 2), (1, 3)], piel, 1)
+        f.bola(0, 1.635, .012, .098, piel, (.80, 1.16, .98), 18, 14); f.bola(0, 1.575, .038, .062, piel, (.92, .85, .95), 14, 10); f.bola(0, 1.615, .112, .016, piel, (.8, 1.3, 1), 8, 6); [f.bola(k*.080, 1.622, .0, .020, piel, (.45, 1.3, .8), 8, 6) for k in (-1, 1)]
+        for k in (-1, 1): f.bola(k*.031, 1.645, .092, .0115, '#f3efe9', (1.3, .8, .7), 8, 6); f.bola(k*.031, 1.645, .1, .0065, '#20150f', nx=8, ny=6); f.bola(k*.032, 1.668, .096, .016, pelo, (1.3, .3, .5), 8, 5)
+        f.bola(0, 1.578, .097, .020, '#a45f52', (1.25, .28, .45), 8, 5)
+        f.bola(0, 1.662, -.012, .104, pelo, (.86, 1.05, 1.0), 18, 10, .03, medio=True); f.bola(0, 1.625, -.040, .092, pelo, (.88, 1.12, .82), 14, 10, .04)
+        if falda: f.bola(0, 1.55, -.062, .085, pelo, (.95, 1.5, .6), 12, 9, .06)
+        if gorro == 'chef': f.tubo([0, 1.70, 0], [0, 1.79, 0], .097, BLANCO, .10, 20); f.bola(0, 1.83, 0, .135, BLANCO, (1, .55, 1), 16, 9, .05); f.caja(0, .62, .118, .30, .60, .012, BLANCO, .006)
+        elif gorro: f.bola(0, 1.675, -.004, .112, gorro, (.92, .95, 1.06), 20, 9, medio=True); f.caja(0, 1.672, .125, .165, .014, .10, gorro, .006, .1)
 def auto(f, x, z, col, ry=0, furgon=False, y=0):
     with f.en(x, y, z, ry):
         L = 4.1 if not furgon else 4.6
@@ -28,26 +42,32 @@ def auto(f, x, z, col, ry=0, furgon=False, y=0):
             for s in (-1, 1): f.tubo([k, .33, s*.68], [k, .33, s*.9], .33, '#17191a', lados=14); f.tubo([k, .33, s*.9], [k, .33, s*.92], .18, '#b9c0c3', lados=10)
         for s in (-.6, .6): f.caja(L/2-.01, .55, s, .06, .17, .34, '#fff4d8', .03, luz=1.5); f.caja(-L/2+.01, .58, s, .06, .16, .3, '#c22a1e', .03, luz=1)
         f.caja(L/2, .36, 0, .05, .14, .5, BLANCO, 0)
-def arbol(f, x, z, s=1, y=.1):
+def hojas(f, x, y, z, r, n, tam=.13, esc=(1, 1, 1), cols=('#5d8038', '#71933f', '#4d7034', '#86a24c', '#648844')):
+    """copa: núcleo oscuro y cientos de hojas sueltas alrededor"""
+    esc = np.array(esc); f.bola(x, y, z, r*.72, '#34491f', esc, 9, 7, .15); d = rng.normal(size=(n, 3)); d /= np.linalg.norm(d, axis=1, keepdims=True); c = np.array([x, y, z])+d*r*esc*rng.uniform(.68, 1.10, (n, 1))*(1+.16*np.sin(d[:, :1]*7+x)*np.cos(d[:, 1:2]*6+z))
+    a = np.cross(d+rng.normal(size=(n, 3))*.8, rng.normal(size=(n, 3))); a /= np.linalg.norm(a, axis=1, keepdims=True); b = np.cross(a, d+rng.normal(size=(n, 3))*.5); b /= np.linalg.norm(b, axis=1, keepdims=True); t = tam*rng.uniform(.6, 1.25, (n, 1)); v = np.stack([c-a*t, c-b*t*.42+a*t*.05, c+a*t, c+b*t*.42+a*t*.05], 1).reshape(-1, 3); m = d*.8+rng.normal(size=(n, 3))*.35; k = np.arange(n)[:, None]*4
+    col = np.stack([lin(q) for q in cols])[rng.integers(0, len(cols), n)]*rng.uniform(.72, 1.25, (n, 1))
+    ge = np.cross(v[1::4]-v[0::4], v[2::4]-v[0::4]); ge /= np.linalg.norm(ge, axis=1, keepdims=True); ge *= np.sign((ge*d).sum(1, keepdims=True)+1e-6); m = (ge*.55+d*.7).repeat(4, 0); F = np.concatenate([k+[0, 1, 2], k+[0, 2, 3]])
+    with f.de(5): f.mete(v, m, f._orienta(v, m, F), np.clip(col.repeat(4, 0), 0, 1), var=0)
+def arbol(f, x, z, s=1, y=.1, n=150):
     with f.en(x, y, z, rng.uniform(-.25, .25), s):
-        p = [np.array([0, 0, 0.]), np.array([.22, 1.1, 0]), np.array([.72, 2.1, .05]), np.array([1.35, 2.8, 0])]
-        for a, b, r1, r2 in zip(p, p[1:], (.2, .15, .1), (.15, .1, .06)): f.tubo(a, b, r1, '#6e5139', r2, 7, False, 2)
-        f.tubo(p[2], [.4, 2.9, .3], .07, '#6e5139', .04, 5, False)
-        for a, b, c, r in ((1.5, 3.05, 0, .85), (2.35, 3.1, .15, .68), (.8, 3.05, .25, .7), (1.2, 3.5, -.2, .62), (2.0, 3.45, -.1, .5), (.35, 2.75, -.15, .5), (2.9, 2.9, 0, .42)):
-            f.bola(a, b, c, r, elige(['#4c7a3c', '#5b8a43', '#416d3a', '#6a9449']), (1.25, .62, 1), 11, 7, .13)
+        p = [np.array([0, 0, 0.]), np.array([.10, .55, .02]), np.array([.30, 1.2, -.03]), np.array([.78, 2.0, .05]), np.array([1.3, 2.6, 0])]
+        for a, b, r1, r2 in zip(p, p[1:], (.24, .17, .145, .11), (.17, .145, .11, .07)): f.tubo(a, b, r1, '#5a4636', r2, 10, False, 3)
+        C = ((1.45, 2.95, 0, .62), (2.15, 3.05, .25, .52), (.75, 2.9, .3, .55), (1.2, 3.35, -.25, .5), (1.9, 3.4, -.15, .46), (.3, 2.6, -.2, .42), (2.75, 2.95, -.05, .4), (1.6, 2.75, .55, .44), (.9, 3.15, -.55, .42), (2.4, 3.3, .1, .36), (3.15, 2.75, .1, .27), (.05, 2.35, .15, .28))
+        for a, b, c, r in C: f.tubo(p[3] if a > .7 else p[2], [a, b, c], .05, '#5a4636', .02, 6, False, 2); hojas(f, a, b, c, r, int(n*r/.45), .12 if n > 90 else .2, (1.3, .62, 1.05))
 def lupino(f, x, z, y=.1):
-    c = elige(['#7a4fc0', '#a0479f', '#e06a9a', '#5b56cf', '#f0d8ee']); h = rng.uniform(.5, .85); f.tubo([x, y, z], [x+.06, y+h*.6, z], .015, '#4f7a3a', lados=3, tapas=False); f.tubo([x+.05, y+h*.45, z], [x+.13, y+h*1.15, z], .075, c, .012, 6, False, 3)
-    for k in range(3): a = rng.uniform(0, 6.3); f.bola(x+.15*math.cos(a), y+.12, z+.15*math.sin(a), .1, '#5c8a40', (1, .5, 1), 5, 3)
+    c = lin(elige(['#6a48b0', '#94418f', '#c9588a', '#5450bb', '#d9bfd6', '#7b59c4'])); h = rng.uniform(.5, .95); dx = rng.uniform(.03, .1); f.tubo([x, y, z], [x+dx, y+h, z], .012, '#5a7a40', .006, 5, False, 2); n = 44; t = np.linspace(.36, 1, n); a = np.arange(n)*2.4; r = .075*(1-t)**.6+.012; o = np.stack([np.cos(a), .5+0*a, np.sin(a)], 1); P = np.stack([x+dx*t, y+h*t, 0*t+z], 1)+o*r[:, None]*[1, 0, 1]; tg = np.stack([-np.sin(a), 0*a, np.cos(a)], 1); q = (.034*(1.15-t*.6))[:, None]
+    v = np.stack([P-tg*q, P+o*q*1.1, P+tg*q, P-[0, .02, 0]-o*q*.3], 1).reshape(-1, 3); k = np.arange(n)[:, None]*4; col = (c*(1-t[:, None]*.25)+t[:, None]**3*.22*lin('#dfe8c0'))*rng.uniform(.75, 1.2, (n, 1)); f.mete(v, o.repeat(4, 0), f._orienta(v, o.repeat(4, 0), np.concatenate([k+[0, 1, 2], k+[0, 2, 3]])), np.clip(col.repeat(4, 0), 0, 1), var=0)
+    m = 9; a = rng.uniform(0, 6.3, m); L = rng.uniform(.12, .22, m); d = np.stack([np.cos(a), .35+0*a, np.sin(a)], 1); g = np.stack([-np.sin(a), 0*a, np.cos(a)], 1)*.028; b = np.array([x, y+.02, z]); v = np.stack([b+0*d, b+d*L[:, None]*.6-g, b+d*L[:, None], b+d*L[:, None]*.6+g], 1).reshape(-1, 3); k = np.arange(m)[:, None]*4
+    with f.de(5): f.mete(v, np.tile([0, 1., .3], (m*4, 1)), np.concatenate([k+[0, 1, 2], k+[0, 2, 3]]), '#55773a')
 def pasto(f, x0, x1, z0, z1, n, y=.1, alto=.32):
-    x, z = rng.uniform(x0, x1, n), rng.uniform(z0, z1, n); v, nn, fa, col = [], [], [], []; k = 0
-    for a, b in zip(x, z):
-        base = lin(elige(['#8fa14a', '#a9a552', '#7d9444', '#c2b064', '#6f8a3e']))
-        for _ in range(4): t = rng.uniform(0, 6.3); h = alto*rng.uniform(.6, 1.25); d = np.array([math.cos(t), 0, math.sin(t)])*.035; p = np.array([a+rng.uniform(-.1, .1), y, b+rng.uniform(-.1, .1)]); v += [p-d, p+d, p+[h*.45, h, rng.uniform(-.08, .08)]]; nn += [[0, 1, .4]]*3; fa.append([k, k+1, k+2]); col += [base*.55, base*.55, base]; k += 3
-    c = np.array(col); f.mete(v, nn, fa, np.clip(c, 0, 1), var=0)
+    x, z = rng.uniform(x0, x1, n), rng.uniform(z0, z1, n); m = n*7; bx, bz = x.repeat(7)+rng.normal(0, .06, m), z.repeat(7)+rng.normal(0, .06, m); t = rng.uniform(0, 6.3, m); h = alto*rng.uniform(.5, 1.25, m); w = np.stack([np.cos(t), 0*t, np.sin(t)], 1)*.012; b = np.stack([bx, 0*bx+y, bz], 1); p = b+np.stack([h*.35+rng.normal(0, .05, m), h, rng.normal(0, .07, m)], 1); v = np.stack([b-w, b+w, p], 1).reshape(-1, 3); c = np.stack([lin(q) for q in ('#7d8a45', '#948f4d', '#6c7f3c', '#a89a5a')])[rng.integers(0, 4, m)]
+    ge = np.cross(v[1::3]-v[0::3], v[2::3]-v[0::3]); ge /= np.linalg.norm(ge, axis=1, keepdims=True); ge *= np.where(ge[:, 2:] < 0, -1, 1); N = (ge*.6+[0, .8, 0]).repeat(3, 0)
+    with f.de(5): f.mete(v, N, f._orienta(v, N, np.arange(m*3).reshape(-1, 3)), np.stack([c*.5, c*.5, c], 1).reshape(-1, 3), var=0)
 def farol(f, x, z=-3.7):
     f.tubo([x, .1, z], [x, .5, z], .12, NEGRO, .09, 8); f.tubo([x, .5, z], [x, 4.6, z], .055, NEGRO, .045, 7, False, 3); f.tubo([x, 4.55, z], [x+.55, 4.95, z], .035, NEGRO, lados=5); f.caja(x+.75, 4.86, z, .62, .1, .26, NEGRO, .04); f.caja(x+.75, 4.82, z, .5, .05, .2, '#fff1cf', .01, luz=14, luzd=.3); FAROLES.append((f.pila[-1][1][0]+x+.75, 4.75, z))
 def poste(f, x, z=-13.2, cruz=True):
-    f.tubo([x, 0, z], [x, 8.3, z], .16, '#6a5747', .11, 7, True, 5); f.caja(x, 7.5, z, .12, .14, 1.8, '#5b4a3c', .02, ry=0)
+    f.__setattr__('m', 1); f.tubo([x, 0, z], [x, 8.3, z], .16, '#6a5747', .11, 7, True, 5); f.__setattr__('m', 0); f.caja(x, 7.5, z, .12, .14, 1.8, '#5b4a3c', .02, ry=0)
     for k in (-.75, 0, .75): f.tubo([x, 7.64, z+k], [x, 7.86, z+k], .06, '#dfe6e4', .04, 6)
     if cruz: f.tubo([x+.32, 5.9, z], [x+.32, 6.9, z], .24, '#9aa5a6', lados=10)
 def ventana(f, x, y, z, w, h, col=BLANCO, luz=2.2, div=2, cortina=True, prof=.05):
@@ -68,21 +88,23 @@ def puerta(f, x, z, w=1.05, h=2.3, col='#7a3b2a', y=.16, vidrio=True):
 def casa(f, x, z, w, h, d, muro, techo, det=True, y=0, porche=False):
     """z = fachada"""
     with f.en(x, y, z):
-        th = rng.uniform(1.5, 2.3); f.caja(0, 0, -d/2, w+.12, .3, d+.12, '#8d8a82', .02); f.caja(0, .2, -d/2, w-.02, h-.2, d-.02, muro, 0, 1.2)
+        th = rng.uniform(1.5, 2.3); f.m = 3; f.caja(0, 0, -d/2, w+.12, .3, d+.12, '#8d8a82', .02); f.m = 0; f.caja(0, .2, -d/2, w-.02, h-.2, d-.02, muro, 0, 1.2)
         f.tablas([-w/2, .3, 0], [w, 0, 0], h-.3, muro, .24); f.tablas([w/2, .3, 0], [0, 0, -d], h-.3, muro, .24, paso=1); f.tablas([-w/2, .3, -d], [0, 0, d], h-.3, muro, .24, paso=1)
-        for s in (-1, 1): f.caja(s*w/2, .25, .03, .16, h-.2, .16, BLANCO, .02); T = np.array([[s*w/2, h, 0], [s*w/2, h, -d], [s*w/2, h+th, -d/2]]); f.mete(T, [[s, 0, 0]]*3, [[0, 1, 2]] if s > 0 else [[0, 2, 1]], muro)
+        for s in (-1, 1): f.caja(s*w/2, .25, .03, .16, h-.2, .16, BLANCO, .02); f.hastial([s*w/2, h, 0], [s*w/2, h, -d], [s*w/2, h+th, -d/2], [s, 0, 0], muro)
         a = .4; k = 1+a/(d/2); f.zinc([-w/2-a, h-(k-1)*th, a], [w+2*a, 0, 0], [0, th*k, -d/2*k], techo, .34); f.zinc([w/2+a, h-(k-1)*th, -d-a], [-w-2*a, 0, 0], [0, th*k, d/2*k], techo, .34)
         f.tubo([-w/2-a, h+th+.02, -d/2], [w/2+a, h+th+.02, -d/2], .09, techo, lados=6, tramos=4); f.tubo([-w/2-a, h-(k-1)*th-.03, a], [w/2+a, h-(k-1)*th-.03, a], .07, BLANCO, lados=6, tramos=5)
-        f.caja(w*.27, h+th*.45, -d*.33, .6, th*.75, .55, '#a4634a', .03); f.caja(w*.27, h+th*1.2, -d*.33, .74, .12, .68, '#7b7f80', .02)
+        f.m = 4; f.caja(w*.27, h+th*.45, -d*.33, .6, th*.75, .55, '#9a6350', .015); f.m = 0; f.caja(w*.27, h+th*1.2, -d*.33, .74, .12, .68, '#7b7f80', .02)
         lu = rng.uniform(1.2, 2.8) if rng.random() < .8 else 0
         puerta(f, -w*.27, 0, 1.0, 2.1, elige(['#8a3b2a', '#2f5a6a', '#3f6b45', '#d08a2c']), .3); [ventana(f, w*q, 1.15, 0, 1.05, 1.15, luz=lu) for q in (.06, .33)]
         f.caja(-w*.27, 2.62, .45, 1.6, .08, .95, techo, .02, rx=.18)
-        if det: [f.bola(w*q+rng.uniform(-.4, .4), .3, .35, .28, elige(['#4c7a3c', '#6a9449']), (1.2, .9, .9), 7, 5, .15) for q in (.06, .2, .36)]
+        if det: [hojas(f, w*q+rng.uniform(-.4, .4), .32, .38, .30, 90, .09, (1.2, .95, .9)) for q in (.06, .2, .36)]
 def cerca(f, x0, x1, z, col=BLANCO, y=.1):
+    f.m = 1
     for a in np.arange(x0, x1, .24): f.caja(a, y, z, .11, .78, .045, col, .012); 
     for h in (.22, .58): f.caja((x0+x1)/2, y+h, z-.045, x1-x0, .07, .04, col, .01, .8)
-def cajon(f, x, y, z, w=.85, d=.6, h=.42, fruta=None, col='#b98a55', ry=0):
-    with f.en(x, y, z, ry):
+    f.m = 0
+def cajon(f, x, y, z, w=.85, d=.6, h=.42, fruta=None, col='#a67c4e', ry=0):
+    with f.en(x, y, z, ry), f.de(1):
         for s in (-1, 1):
             for k in range(3): f.caja(0, k*h/3, s*d/2, w, h/3-.025, .035, col, .008, 2); f.caja(s*w/2, k*h/3, 0, .035, h/3-.025, d, col, .008, 2)
         f.caja(0, .02, 0, w*.95, h*.6, d*.95, '#5b4630', 0, 2)
@@ -91,7 +113,7 @@ def cajon(f, x, y, z, w=.85, d=.6, h=.42, fruta=None, col='#b98a55', ry=0):
                 for j in range(3): f.bola(-w*.38+i*w*.19, h*.86+rng.uniform(0, .06), -d*.3+j*d*.3, .1, fruta, nx=7, ny=5)
 def carton(f, x, y, z, s=.8, h=None, ry=0):
     h = h or s*.75
-    with f.en(x, y, z, ry): f.caja(0, 0, 0, s*1.15, h, s, elige(['#c89a62', '#bb8b54', '#d1a870']), .025); f.caja(0, h, 0, .14, .012, s*.99, '#e3c693', 0); f.caja(-s*.2, h*.3, s/2, s*.42, h*.38, .012, BLANCO, 0); f.caja(-s*.22, h*.36, s/2+.01, s*.3, h*.12, .006, NEGRO, 0)
+    with f.en(x, y, z, ry), f.de(12): f.caja(0, 0, 0, s*1.15, h, s, elige(['#b98d5c', '#a97d4e', '#c09a69']), .02); f.caja(0, h, 0, .14, .012, s*.99, '#e3c693', 0); f.caja(-s*.2, h*.3, s/2, s*.42, h*.38, .012, BLANCO, 0); f.caja(-s*.22, h*.36, s/2+.01, s*.3, h*.12, .006, NEGRO, 0)
 def estante(f, x, z, w, niveles=4, h=2.3, d=.5, y=.16, llena='mix', col='#e9ecec', ry=0):
     PAL = dict(mix=['#e4572e', '#ffc61a', '#1a5fc4', '#17915a', '#f3f0e6', '#c43b7a', '#7fc4d8', '#8a4bb0'], pan=['#d58a3c', '#c97830', '#e3a856', '#b5642a'], frio=['#e8483c', '#3fa7dd', '#f6f3ea', '#58b368', '#ffd34d', '#f08a24'])[llena]
     with f.en(x, y, z, ry):
@@ -108,8 +130,10 @@ def estante(f, x, z, w, niveles=4, h=2.3, d=.5, y=.16, llena='mix', col='#e9ecec
                     else: f.caja(X+bw/2, a+.05, .06, bw*.93, bh, .3, c, .012, 2); X += bw
 def aire(f, x, y, z): f.caja(x, y, z, 1.5, .8, 1.1, '#cfd5d5', .04); f.tubo([x, y+.8, z], [x, y+.88, z], .38, NEGRO, lados=16); [f.caja(x, y+.15+k*.12, z+.56, 1.2, .03, .02, ACERO, 0) for k in range(5)]
 def macetero(f, x, z, w=1.2, y=.16):
-    f.caja(x, y, z, w, .42, .42, '#7a4a2e', .03); 
-    for i in range(int(w*7)): a = rng.uniform(-w*.42, w*.42); f.bola(x+a, y+.5+rng.uniform(-.04, .12), z+rng.uniform(-.12, .12), .11, elige(['#e4486a', '#ffcf3a', '#f4f1e8', '#4c7a3c', '#5b8a43', '#4c7a3c']), nx=6, ny=4)
+    with f.de(1): f.caja(x, y, z, w, .42, .42, '#6f4a32', .03)
+    f.caja(x, y+.40, z, w*.94, .03, .36, '#33261c', 0)
+    for i in range(int(w*2.6)+1): hojas(f, x-w*.38+i*w*.76/max(1, int(w*2.6)), y+.54, z, .17, 60, .06)
+    for i in range(int(w*13)): f.bola(x+rng.uniform(-w*.45, w*.45), y+.60+rng.uniform(-.06, .12), z+rng.uniform(-.1, .2), rng.uniform(.028, .045), elige(['#c93a55', '#e8b93a', '#efe9df', '#b5459a']), (1, .7, 1), 7, 5, .2)
 def silla_mesa(f, x, z):
     f.tubo([x, .16, z], [x, .92, z], .045, NEGRO, lados=6); f.tubo([x, .92, z], [x, .97, z], .46, '#b98a55', lados=18); f.tubo([x, .16, z], [x, .2, z], .28, NEGRO, lados=12); f.tubo([x-.12, .97, z+.05], [x-.12, 1.07, z+.05], .055, BLANCO, .065, 8); f.bola(x+.15, 1.0, z, .1, '#d58a3c', (1.3, .7, 1), 7, 5)
     for s in (-1, 1): f.caja(x+s*.72, .58, z, .42, .05, .42, '#b3341f', .02); f.caja(x+s*.91, .62, z, .05, .5, .42, '#b3341f', .02); [f.tubo([x+s*.72+a, .16, z+b], [x+s*.72+a*.9, .58, z+b*.9], .02, NEGRO, lados=4, tapas=False) for a in (-.17, .17) for b in (-.17, .17)]
@@ -128,7 +152,8 @@ def local(f, x0, x1, h, d, huecos, muro, piso='#cdb89a', dentro='#efe6d6', luz=5
         if b-a < .02 or y1-y0 < .02: return
         if tipo == 'tablas': f.tablas([a, y0, z], [b-a, 0, 0], y1-y0, muro); f.caja((a+b)/2, y0, z-.12, b-a, y1-y0, .2, muro, 0, 1)
         elif tipo == 'zinc': f.caja((a+b)/2, y0, z-.12, b-a, y1-y0, .2, muro, 0, 1); f.zinc([a, y0, z+.03], [b-a, 0, 0], [0, y1-y0, 0], muro, .26, .04)
-        else: f.caja((a+b)/2, y0, z-.1, b-a, y1-y0, .24, muro, .015, .45)
+        else:
+            f.m = 3; f.caja((a+b)/2, y0, z-.1, b-a, y1-y0, .24, muro, .015, .45); f.m = 0
     X = x0
     for a, b, y0, y1 in sorted(huecos): paño(X, a, .1, h); paño(a, b, .1, y0); paño(a, b, y1, h); X = b
     paño(X, x1, .1, h)
@@ -137,7 +162,7 @@ def local(f, x0, x1, h, d, huecos, muro, piso='#cdb89a', dentro='#efe6d6', luz=5
             o = [a, .1, z if s > 0 else z-d]; (f.tablas(o, u, h-.1, muro, paso=1) if tipo == 'tablas' else f.zinc(o, u, [0, h-.1, 0], muro, .3, .04, .9) if tipo == 'zinc' else f.plano(o, u, [0, h+.1, 0], 6, 6, muro))
 def techo2(f, x0, x1, y, th, d, col, muro, a=.5, z=F0, onda=.3):
     w = x1-x0; k = 1+a/(d/2)
-    for s in (-1, 1): X = x1 if s > 0 else x0; f.mete([[X, y, z], [X, y, z-d], [X, y+th, z-d/2]], [[s, 0, 0]]*3, [[0, 1, 2]] if s > 0 else [[0, 2, 1]], muro)
+    for s in (-1, 1): X = x1 if s > 0 else x0; f.hastial([X, y, z], [X, y, z-d], [X, y+th, z-d/2], [s, 0, 0], muro)
     f.zinc([x0-a, y-(k-1)*th, z+a], [w+2*a, 0, 0], [0, th*k, -d/2*k], col, onda); f.zinc([x1+a, y-(k-1)*th, z-d-a], [-w-2*a, 0, 0], [0, th*k, d/2*k], col, onda)
     f.tubo([x0-a, y+th+.03, z-d/2], [x1+a, y+th+.03, z-d/2], .11, col, lados=7, tramos=8); f.caja((x0+x1)/2, y-(k-1)*th-.16, z+a, w+2*a, .16, .06, BLANCO, .02); f.tubo([x0-a, y-(k-1)*th-.04, z+a+.08], [x1+a, y-(k-1)*th-.04, z+a+.08], .08, '#dfe3e2', lados=6, tramos=8)
     for s in (-1, 1):
@@ -152,10 +177,11 @@ def fondo_comun(f, i):
     r = [('#f1e6cf', '#b3341f'), ('#e4b84d', '#3c6f8a'), ('#9cc0c4', '#7b3b2f'), ('#d97b56', '#54636a'), ('#dfe5e0', '#3f7d58'), ('#8fb08a', '#c4702e'), ('#c6574a', '#dfe3e2'), ('#7f9fc0', '#8c3b2e')]
     for k, x in enumerate((-9.6, -1.2, 7.4)): m, t = r[(i*3+k*5) % 8]; casa(f, x+rng.uniform(-.6, .6), -15.2-(k % 2)*2.2, rng.uniform(5.2, 6.4), rng.uniform(2.9, 3.7), rng.uniform(4.4, 5.4), m, t)
     for x in (-13+4.3, 3.2, 11.6): arbol(f, x+rng.uniform(-.5, .5), -24.5+rng.uniform(-1.5, 1.5), rng.uniform(1.1, 1.5), -.1)
-    arbol(f, -5.6, -14.3, 1.1); arbol(f, 11.5, -13.7, 1.0); poste(f, -13); pasto(f, -13, 13, -14.5, -12, 60); cerca(f, -4.8, 2.6, -12.6)
+    arbol(f, -5.6, -14.3, 1.1); arbol(f, 11.5, -13.7, 1.0); poste(f, -13); pasto(f, -13, 13, -14.5, -11.8, 170); pasto(f, 3.6, 13, -11.8, -5.9, 190); pasto(f, -13, -10.9, -11.8, -5.9, 60); cerca(f, -4.8, 2.6, -12.6)
 def frente_comun(f, i, llena=True):
+    f.m = 3
     for x in np.arange(-13+.65, 13, 1.3): f.caja(x, .0, -3.12, 1.27, .17, .2, '#c9c6bd', .03); f.caja(x, 0, 3.3, 1.27, .15, .2, '#c9c6bd', .03)
-    pasto(f, -13, 13, 3.8, 9.5, 420); pasto(f, -13, 13, 3.6, 4.3, 90, alto=.22)
+    f.m = 0
     for _ in range(46): c = elige([-10, -8.4, 2.2, 10.8]); lupino(f, c+rng.normal(0, .8), 5.6+rng.normal(0, .75))
     for _ in range(9): x, z = rng.uniform(-13, 13), rng.uniform(4.6, 9); f.bola(x, .06, z, rng.uniform(.14, .34), '#a29c90', (1.3, .7, 1), 7, 4, .2)
     farol(f, -12.1); farol(f, 3.4) if i != 6 else farol(f, 2.2)
@@ -184,7 +210,7 @@ def bodega(f):
     for s in (-.72, .72): f.caja(-3.1, .16, -4.05+s, .34, 2.6, .16, '#23303a', .04); f.caja(-3.1, 1.2, -4.05+s*.86, .16, 1.0, .03, '#2ee6a0', .01, luz=5, luzd=1.2)
     f.caja(-3.1, 2.7, -4.05, .44, .34, 1.7, '#23303a', .06)
     for x, y, r in ((1.0, .32, .1), (2.0, .32, -.1), (1.45, .95, .25), (.95, .95, .0)): carton(f, x-.2, y, -4.75+.0, .8, ry=r)
-    f.caja(1.3, .16, -4.75, 2.6, .14, 1.0, '#94714a', .02)
+    f.__setattr__('m', 1); f.caja(1.3, .16, -4.75, 2.6, .14, 1.0, '#94714a', .02); f.__setattr__('m', 0)
     persona(f, -1.5, -3.5, 2.6, '#ff6a1a', '#27323a', gorro='#ffc61a', brazo=(.9, .5)); persona(f, -7.6, -6.6, .3, '#1a5fc4', '#2b2b2b', brazo=(.7, .7), gorro='#f4f1e8')
     with f.en(-7.7, .16, -8.1, 0):  # grúa horquilla
         f.caja(0, .3, 0, 1.2, .75, 1.7, '#ffc61a', .1); f.caja(0, 1.0, -.5, 1.1, .4, .6, NEGRO, .08); [f.tubo([a, 1, b], [a*.9, 2.2, b*.7], .04, NEGRO, lados=5) for a in (-.5, .5) for b in (-.7, .6)]; f.caja(0, 2.18, 0, 1.1, .06, 1.2, NEGRO, .02); [f.caja(a, .1, 1.0, .1, 2.6, .1, NEGRO, .02) for a in (-.35, .35)]; [f.caja(a, .35, 1.5, .14, .06, 1.0, ACERO, .01) for a in (-.3, .3)]; carton(f, 0, .42, 1.55, .9); [f.tubo([s*.5, .25, q], [s*.64, .25, q], .25, NEGRO, lados=10) for s in (-1, 1) for q in (-.6, .55)]
@@ -205,7 +231,7 @@ def panaderia(f):
     persona(f, -4.9, F0-4.6, .1, BLANCO, BLANCO, gorro='chef', brazo=(.7, .7)); persona(f, -5.9, F0-2.3, 2.9, '#3f7d58', '#4a3a5a', pelo='#7a4a22', falda=True); persona(f, 1.0, -4.3, -.35, BLANCO, '#e8e4da', gorro='chef', brazo=(.95, .3), pelo='#2b1a12')
     silla_mesa(f, -6.6, -4.15); silla_mesa(f, -3.9, -4.15); macetero(f, -8.2, -4.7, .8); macetero(f, .75, -5.0, .6)
     with f.en(-2.0, .16, -4.2, .25, rx=-.0): f.caja(0, 0, 0, .75, 1.15, .06, '#6b4326', .02, rx=-.16); f.caja(0, .15, .05, .6, .85, .03, '#22302b', .01, rx=-.16); f.texto('PAN', 0, .72, .07, .17, BLANCO, .01, 0, rx=-.16); f.texto('CALIENTE', 0, .45, .11, .09, '#ffd34d', .01, 0, rx=-.16)
-    f.caja(-6.2, 5.4, F0-4.8, .95, 3.0, .95, '#a8583f', .03, .5); [f.caja(-6.2, 5.5+k*.27, F0-4.8, .97, .03, .97, '#8a4531', 0) for k in range(10)]; f.caja(-6.2, 8.4, F0-4.8, 1.15, .18, 1.15, '#7c7f7e', .03)
+    f.m = 4; f.caja(-6.2, 5.4, F0-4.8, .95, 3.0, .95, '#9a6350', .015, .5); f.m = 0; f.caja(-6.2, 8.4, F0-4.8, 1.15, .18, 1.15, '#7c7f7e', .03)
 def supermercado(f):
     h = 4.6; local(f, -11, 3.4, h, 9, [(-10.6, -3.6, .3, 3.5), (-3.3, -.9, .16, 3.3), (-.6, 3.0, .3, 3.5)], '#f4efe2', '#dfe2de', '#f7f5ee', 9, luzd=1.4)
     marco(f, -10.6, -3.6, .3, 3.5, '#10264d', 4); marco(f, -.6, 3.0, .3, 3.5, '#10264d', 2); marco(f, -3.3, -.9, .16, 3.3, '#10264d', 2)
@@ -234,7 +260,7 @@ def ruta(f):
     macetero(f, -6.3, -5.0, .9); macetero(f, -.6, -5.05, .7)
 def almacen(f):
     M_ = '#cf5a38'; h = 3.9; local(f, -9.2, 1.9, h, 7, [(-8.6, -4.6, .85, 2.9), (-3.4, -2.1, .16, 2.75), (-1.3, 1.3, .85, 2.9)], M_, '#8a5f3c', '#f3e3c3', 6)
-    [f.caja(x, .1, F0+.08, .42, h+1.0, .3, '#f3e3c3', .04) for x in (-9.0, -4.05, -1.7+.0, 1.7)]; f.caja(-3.65, h-.05, F0+.12, 11.6, .28, .42, '#f3e3c3', .05, .8); f.caja(-3.65, h+.2, F0-.05, 11.2, 1.0, .3, M_, .03, .8); f.caja(-3.65, h+1.15, F0+.0, 11.6, .2, .5, '#f3e3c3', .04, .8); f.caja(-3.65, h, F0-3.7, 11, .3, 6.6, '#77706a', 0, 1.5)
+    [f.caja(x, .1, F0+.08, .42, h+1.0, .3, '#f3e3c3', .04) for x in (-9.0, -4.05, -1.7+.0, 1.7)]; f.caja(-3.65, h-.05, F0+.12, 11.6, .28, .42, '#f3e3c3', .05, .8); f.__setattr__('m', 3); f.caja(-3.65, h+.2, F0-.05, 11.2, 1.0, .3, M_, .03, .8); f.__setattr__('m', 0); f.caja(-3.65, h+1.15, F0+.0, 11.6, .2, .5, '#f3e3c3', .04, .8); f.caja(-3.65, h, F0-3.7, 11, .3, 6.6, '#77706a', 0, 1.5)
     f.caja(-3.65, h+.28, F0+.2, 7.4, 1.55, .16, '#7f2411', .07); f.texto('ALMACÉN', -3.65, h+1.12, F0+.32, .46, '#fff2df', .1, 2.4); f.texto('DOÑA ROSA', -3.65, h+.43, F0+.32, .46, '#ffd38a', .1, 2.4)
     marco(f, -8.6, -4.6, .85, 2.9, '#fff2df', 3); marco(f, -1.3, 1.3, .85, 2.9, '#fff2df', 2); puerta(f, -2.75, F0, 1.15, 2.45, '#2f5a45'); toldo(f, -8.9, -4.4, 3.55, F0+.1, 1.3, .5, '#2f7a55', '#fff2df'); toldo(f, -1.5, 1.5, 3.55, F0+.1, 1.3, .5, '#2f7a55', '#fff2df')
     estante(f, -6.6, F0-3.2, 4.4, 5, 2.8, .5, col='#8a5a36'); estante(f, 0, F0-3.2, 2.8, 5, 2.8, .5, col='#8a5a36'); f.caja(-6.6, .16, F0-1.6, 4.2, 1.0, .6, '#8a5a36', .04); persona(f, -6.3, F0-2.4, 0, '#c43b7a', '#3a3a3a', pelo='#d8d5cf', brazo=(.6, .6)); [f.tubo([-7.8+k*.4, 1.16, F0-1.6], [-7.8+k*.4, 1.5, F0-1.6], .11, '#cfe3e0', lados=8) for k in range(3)]
@@ -247,7 +273,7 @@ def almacen(f):
     for s in (0, .36): f.tubo([-3.95+s, .16, -4.95], [-3.95+s, .95, -4.95], .16, ['#d8d5cf', '#e8a22e'][s > 0], lados=10); f.tubo([-3.95+s, .95, -4.95], [-3.95+s, 1.1, -4.95], .06, ACERO, lados=8)
 def redes(f):
     M_ = '#2563c0'; h = 6.6; local(f, -8.4, .9, 3.4, 6.5, [(-7.8, -3.4, .5, 2.8), (-1.6, -.3, .16, 2.65)], M_, '#8a96a0', '#e6edf5', 7)
-    f.caja(-3.75, 3.4, F0-3.25, 9.3, 3.3, 6.5, M_, .05, .33); f.caja(-3.75, 6.7, F0-3.25, 9.7, .3, 6.9, '#0d3a86', .05, 1); f.caja(-3.75, 3.32, F0+.08, 9.5, .16, .3, BLANCO, .03, .8)
+    f.__setattr__('m', 3); f.caja(-3.75, 3.4, F0-3.25, 9.3, 3.3, 6.5, M_, .05, .33); f.__setattr__('m', 0); f.caja(-3.75, 6.7, F0-3.25, 9.7, .3, 6.9, '#0d3a86', .05, 1); f.caja(-3.75, 3.32, F0+.08, 9.5, .16, .3, BLANCO, .03, .8)
     for x in (-7.2, -4.95, -2.6, -.4): ventana(f, x, 4.2, F0, 1.45, 1.6, luz=3 if x != -4.95 else 1.4, div=2, cortina=x != -.4)
     marco(f, -7.8, -3.4, .5, 2.8, BLANCO, 3); puerta(f, -.95, F0, 1.15, 2.4, '#0d3a86'); f.caja(-3.75, 2.92, F0+.2, 8.2, .8, .22, '#0d3a86', .05); f.texto('SOPORTE DE REDES', -3.75, 3.09, F0+.34, .48, BLANCO, .1, 2.6)
     for x in (-7.0, -5.9, -4.8):  # gabinetes con luces

@@ -22,3 +22,4 @@
 - Sin WebGL, con ahorro de datos o con `?sin3d` se usan las fotos `dia/img/d0-8` y `m0-8`.
 - Clase `apretado`: con letra muy grande se oculta el párrafo para no achicar la calle.
 - La barra superior tiene fondo casi opaco (fc): opaco del todo, Chromium cortaba el 3D.
+- Realismo (29-dic-2026): `modelo/vehiculos.py` arma camión, SUV y camioneta con superficies curvas (diseño propio, sin marca); `modelo/detalle.py` genera el desgaste de madera, zinc, estuco, ladrillo y cartón. `mundo.js` suma reflejos según el material y dibuja el pasto con viento. `hornear.py 26` guarda avances en /tmp/horno (borrarlo si cambia un modelo).
