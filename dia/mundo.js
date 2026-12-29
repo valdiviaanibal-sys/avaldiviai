@@ -1,7 +1,7 @@
 /* La calle de Avaldivia en 3D. © 2026 Anibal Valdivia.
    Los modelos y su luz (día y noche) se calculan antes con Blender (_vitrina/modelo); aquí se dibujan, se mezclan según la hora y se mueven. */
 import * as T from './lib/three.module.min.js';
-const AQUI = import.meta.url, IMG = n => new URL('../apps/img/' + n, AQUI).href, CALLE = n => new URL('calle/' + n + '?v=6', AQUI).href, GENTE = n => new URL('gente/' + n + '?v=6', AQUI).href;
+const AQUI = import.meta.url, IMG = n => new URL('../apps/img/' + n, AQUI).href, CALLE = n => new URL('calle/' + n + '?v=7', AQUI).href, GENTE = n => new URL('gente/' + n + '?v=7', AQUI).href;
 const quieto = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const mezcla = (a, b, k) => a + (b - a) * k, tope = (v, a, b) => Math.min(b, Math.max(a, v)), suave = k => k * k * (3 - 2 * k), paso = (a, b, v) => suave(tope((v - a) / (b - a), 0, 1));
 export const PARADAS = [
@@ -26,9 +26,9 @@ const LUZ = [
   ['#0a1734', '#26507a', '#8fb0e8', .1, 2.5, [-.3, .5], '#33496f'],
 ].map(([a, h, s, d, n, p, c]) => ({ a: new T.Color(a), h: new T.Color(h), s: new T.Color(s), d, n, p, c: new T.Color(c) }));
 
-const U = { dia: { value: new T.Color() }, noche: { value: 0 }, hor: { value: new T.Color() }, alto: { value: new T.Color() }, sol: { value: new T.Vector3() }, solc: { value: new T.Color() }, nube: { value: new T.Color() }, t: { value: 0 }, bruma: { value: new T.Vector2(70, 330) }, tono: { value: 1 }, modo: { value: 0 }, moja: { value: .5 }, res: { value: new T.Vector2(1, 1) }, tRef: { value: null }, hayRef: { value: 0 }, tSomb: { value: null }, mSomb: { value: new T.Matrix4() }, hayS: { value: 0 } };
+const U = { dia: { value: new T.Color() }, noche: { value: 0 }, hor: { value: new T.Color() }, alto: { value: new T.Color() }, sol: { value: new T.Vector3() }, solc: { value: new T.Color() }, nube: { value: new T.Color() }, t: { value: 0 }, bruma: { value: new T.Vector2(70, 330) }, tono: { value: 1 }, modo: { value: 0 }, sat: { value: 1.24 }, moja: { value: .5 }, res: { value: new T.Vector2(1, 1) }, tRef: { value: null }, hayRef: { value: 0 }, tSomb: { value: null }, mSomb: { value: new T.Matrix4() }, hayS: { value: 0 } };
 /* tono de película (ACES) y niebla que toma el color del sol. tono = 0 al dibujar el reflejo; modo = 1 al dibujar la silueta para la sombra */
-const CAB = `uniform float tono,modo;vec3 aces(vec3 x){x=max(mix(vec3(dot(x,vec3(.25,.65,.10))),x,1.24),0.)*1.42;x=mat3(.59719,.07600,.02840,.35458,.90834,.13383,.04823,.01566,.83777)*x;x=(x*(x+.0245786)-.000090537)/(x*(.983729*x+.4329510)+.238081);return clamp(mat3(1.60475,-.10208,-.00327,-.53108,1.10813,-.07276,-.07367,-.00605,1.07602)*x,0.,1.);}
+const CAB = `uniform float tono,modo,sat;vec3 aces(vec3 x){x=max(mix(vec3(dot(x,vec3(.25,.65,.10))),x,sat),0.)*1.42;x=mat3(.59719,.07600,.02840,.35458,.90834,.13383,.04823,.01566,.83777)*x;x=(x*(x+.0245786)-.000090537)/(x*(.983729*x+.4329510)+.238081);return clamp(mat3(1.60475,-.10208,-.00327,-.53108,1.10813,-.07276,-.07367,-.00605,1.07602)*x,0.,1.);}
 `;
 const FIN = '\nif(tono>.5)gl_FragColor.rgb=aces(max(gl_FragColor.rgb,0.));\n#include <colorspace_fragment>\n';
 const BRUMA = 'float b=smoothstep(bruma.x,bruma.y,vD);c=mix(c,hor,b*.86);';
@@ -267,7 +267,7 @@ c+=(texture2D(b1,u).rgb*.55+texture2D(b2,u).rgb*.75)*fu;vec2 q=u-.5;c*=1.-dot(q,
     camina(s, B.x);
     pasan.forEach(a => { const u = s * a.p.v + Math.sin(s * .21 + a.f0) * 1.6, x = ((a.x0 + a.p.d * u) % VUELTA + VUELTA) % VUELTA - VUELTA / 2; a.o.position.set(x, Math.sin(s * 9 + a.f0) * .006, a.p.z + Math.sin(s * .3 + a.f0) * .08); a.ru.forEach(r => { r.rotation.z = -(u / a.R) % 6.2832; }); a.f.material.opacity = tope(n, 0, 1) * .9; a.at.material.opacity = tope(n, 0, 1) * .8; });
     P.forEach((p, j) => { const si = !elegidas || t < 7.4 || elegidas.has(p.id), f = i === 7 ? k : i === 0 ? 1 - k : 0; p.brillo += ((si ? 1 : .1) - p.brillo) * Math.min(1, dt * 5); if (Math.abs(p.brillo - (si ? 1 : .1)) > .01) pide(); if (p.pan.material.map) p.pan.material.color.setScalar(p.brillo * (1 - .16 * tope(n / 1.6, 0, 1))); p.giro = Math.max(0, (p.giro ?? 0) - dt * 2.2); p.e.rotation.y = mezcla(-.1, Math.atan2(A.x - p.x - 6.4, A.z + 4.3) * .9, f) + Math.sin(suave(p.giro) * Math.PI) * .5; const z = (p.ancha ? 1 - .32 * (i === 7 ? k : 0) : 1) + (i === 7 && elegidas && si ? k * .3 : 0); p.e.scale.setScalar(p.e.scale.x + (z - p.e.scale.x) * Math.min(1, dt * 6)); p.g.visible = f > 0 || Math.abs(p.x - A.x) < 46; if (p.g.visible && (Math.abs(t - 1 - j) < 1.2 || f > 0)) movil[j](s); });
-    aves.forEach(g => { const u = g.userData, w = s * .28 + u.f; g.position.set(u.x + Math.cos(w) * u.r, u.y + Math.sin(w * 1.7), -18 + Math.sin(w) * u.r * .5); g.rotation.y = -w - Math.PI / 2; const f = Math.sin(s * 5.5 + u.f) * .5; g.children[0].rotation.z = f; g.children[1].rotation.z = -f; g.visible = n < 1.6; }); const ve = camAnt === null || manual ? 0 : (cam.position.x - camAnt) / Math.max(dt, .008) * .0007; camAnt = cam.position.x; U.moja.value = mezcla(MOJA[i], MOJA[i + 1], k); dibuja(s, n, d, ve, B);
+    aves.forEach(g => { const u = g.userData, w = s * .28 + u.f; g.position.set(u.x + Math.cos(w) * u.r, u.y + Math.sin(w * 1.7), -18 + Math.sin(w) * u.r * .5); g.rotation.y = -w - Math.PI / 2; const f = Math.sin(s * 5.5 + u.f) * .5; g.children[0].rotation.z = f; g.children[1].rotation.z = -f; g.visible = n < 1.6; }); const ve = camAnt === null || manual ? 0 : (cam.position.x - camAnt) / Math.max(dt, .008) * .0007; camAnt = cam.position.x; U.sat.value = mezcla(1.24, .98, tope(n, 0, 1)); U.moja.value = mezcla(MOJA[i], MOJA[i + 1], k); dibuja(s, n, d, ve, B);
   }
   let antes = 0, reloj = 0, cuadros = 0, suma = 0;
   function ciclo(ahora) {

@@ -52,7 +52,7 @@ def pagina(pre, url, robots):
 <meta name="description" content="{DESC}"><meta name="theme-color" content="#101715">{robots}
 <link rel="icon" href="apps/img/icono.svg" type="image/svg+xml"><link rel="alternate icon" href="apps/img/icono.png"><link rel="apple-touch-icon" href="apps/img/icono.png"><link rel="canonical" href="{url}">
 <meta property="og:type" content="website"><meta property="og:locale" content="es_CL"><meta property="og:title" content="De la primera caja al cierre del día"><meta property="og:description" content="{DESC}"><meta property="og:url" content="{url}"><meta property="og:image" content="{SITIO}dia/img/og.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
-<link rel="preload" href="apps/archivo.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="dia/estilo.css?v=6">
+<link rel="preload" href="apps/archivo.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="dia/estilo.css?v=7">
 <script type="application/ld+json">{json.dumps(ld,ensure_ascii=False)}</script></head><body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="ws" viewBox="0 0 24 24"><path fill="currentColor" d="%%WS%%"/></symbol></svg>
 <a class="salto" href="#contenido">Ir al contenido</a>
@@ -78,7 +78,7 @@ def pagina(pre, url, robots):
 <footer><div class="in"><p class="gran">{MARCA}</p><nav aria-label="Apps">{"".join(f'<a href="{ficha(a[0])}">{a[2]}</a>' for a in APPS)}</nav><p>© 2026 Anibal Valdivia. Todos los derechos reservados. Punta Arenas, Chile.</p><p>Las pantallas, los locales y los precios de la ciudad son ficticios.</p></div></footer>
 <dialog id="cine" aria-label="Video de presentación"><button type="button" class="b claro">Cerrar</button><video src="apps/video/todas.mp4" poster="apps/video/todas.webp" width="1080" height="1920" preload="none" playsinline controls aria-label="Presentación de las siete apps, 36 segundos, sin voz: el texto va en pantalla"></video></dialog>
 <script type="application/json" id="rubros">{json.dumps([[n,[[k,N[k],v] for k,v in d.items()]] for n,d in RUBROS],ensure_ascii=False)}</script>
-<script type="module" src="dia/pagina.js?v=6"></script></body></html>'''
+<script type="module" src="dia/pagina.js?v=7"></script></body></html>'''
     import re
     ws = re.search(r'<path fill="currentColor" d="(M17\.472[^"]+)"', (RAIZ/"apps/rumbo.html").read_text()).group(1)
     h = h.replace("%%WS%%", ws)
