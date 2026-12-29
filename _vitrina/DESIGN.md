@@ -15,8 +15,10 @@
 
 ## Portada en 3D "Un día de trabajo" (/nueva/)
 - Es una página promocional para negocios chilenos, se ve en el celular, con lenguaje de señales de ruta. Energía 3, Ritmo 3, Movimiento 3.
-- Idea: el desplazamiento es el reloj. Un camión recorre siete paradas, de 07:30 a 21:30, y termina en la ciudad de noche. Motivo: la señal de ruta con borde interior.
-- Textos y datos en `_vitrina/dia.py` (sin opciones crea `nueva/index.html`; con `--portada` reemplaza `index.html`). Escena en `dia/mundo.js` (Three.js r180 local, licencia MIT). Comportamiento en `dia/pagina.js`.
-- Sin WebGL, con ahorro de datos o con `?sin3d` se usan las fotos `dia/img/d0-8` y `m0-8`. Con movimiento reducido no hay animación continua.
-- La barra superior tiene fondo casi opaco (fc) a propósito: opaco del todo, Chromium cortaba el borde inferior del 3D.
-- Clase `apretado`: se activa sola con letra muy grande; primero se ve la parada y después sube la señal.
+- Recorrido horizontal (pedido por Valdivia): cada parada es una lámina; arriba la calle, abajo la información. Nunca se sobreponen. El desplazamiento marca la hora.
+- Textos en `_vitrina/dia.py` (sin opciones crea `nueva/index.html`; con `--portada` reemplaza `index.html`).
+- Modelos en `_vitrina/modelo/` (Python con `pip install bpy scipy`): `forma.py` piezas, `calle.py` paradas, `hornear.py` calcula la luz de día y de noche con Cycles y exporta `dia/calle/`. Todo: `hornear.py 40` (unos 35 min). Un tramo: `hornear.py 40 0`.
+- `dia/mundo.js` (Three.js r180 local, MIT) mezcla día y noche según la hora y anima camión, cajas, sellos, carteles y mar.
+- Sin WebGL, con ahorro de datos o con `?sin3d` se usan las fotos `dia/img/d0-8` y `m0-8`.
+- Clase `apretado`: con letra muy grande se oculta el párrafo para no achicar la calle.
+- La barra superior tiene fondo casi opaco (fc): opaco del todo, Chromium cortaba el 3D.

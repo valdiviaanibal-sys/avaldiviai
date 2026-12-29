@@ -3,41 +3,48 @@ const $ = q => document.querySelector(q), $$ = q => [...document.querySelectorAl
 const clp = new Intl.NumberFormat('es-CL', { maximumFractionDigits: 0 }), dec = new Intl.NumberFormat('es-CL', { maximumFractionDigits: 1 });
 const wa = t => 'https://wa.me/56975662920?text=' + encodeURIComponent(t), quieto = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-/* el desplazamiento es el reloj */
-const tramos = $$('[data-p]'), HORAS = [340, 450, 525, 600, 690, 900, 1060, 1290, 1410], reloj = $('#reloj'), camino = $$('.tramo a'), foto = $('#foto'), viaje = $('#viaje');
-let topes = [], mundo = null, paso = -1, t = 0;
-const medir = () => { raiz.classList.toggle('apretado', $$('.senal').slice(0, 7).some(e => e.offsetHeight > innerHeight * .64)); topes = tramos.map(s => s.getBoundingClientRect().top + scrollY); topes.push(viaje.getBoundingClientRect().bottom + scrollY); mira(); };
-function mira() {
-  const y = scrollY + 1; let i = 0; while (i < 8 && y >= topes[i + 1]) i++;
-  t = Math.min(8, i + Math.max(0, Math.min(1, (y - topes[i]) / (topes[i + 1] - topes[i])))); if (i === 8) t = 8;
-  const f = t - i, k = i < 8 ? Math.max(0, Math.min(1, (f - .42) / .5)) : 0, m = Math.round(HORAS[i] + ((HORAS[i + 1] ?? HORAS[i]) - HORAS[i]) * k * k * (3 - 2 * k));
-  reloj.textContent = String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
-  raiz.classList.toggle('fuera', y > topes[9] - innerHeight * .4); mundo?.ir(t);
-  const p = Math.min(8, i + (k > .5 ? 1 : 0)); if (p !== paso) { paso = p; camino.forEach((a, j) => { a.classList.toggle('ya', j + 1 < p); a.classList.toggle('es', j + 1 === p); if (j + 1 === p) a.setAttribute('aria-current', 'step'); else a.removeAttribute('aria-current'); }); if (raiz.classList.contains('sin3d')) ponFoto(p); }
+/* el recorrido es horizontal y marca la hora */
+const carril = $('#carril'), viaje = $('#viaje'), laminas = $$('.parada'), HORAS = [340, 450, 525, 600, 690, 900, 1060, 1290, 1410], reloj = $('#reloj'), camino = $$('.tramo a'), foto = $('#foto'), ant = $('#ant'), sig = $('#sig');
+let mundo = null, actual = -1, t = 0, meta = null;
+function mide() {
+  /* la calle ocupa todo lo que la información deja libre, y nunca se tapan */
+  const cab = parseFloat(getComputedStyle(viaje).paddingTop), libre = raiz.clientHeight - cab, alto = () => Math.max(...laminas.map(l => { const s = l.querySelector('.senal'); s.style.alignSelf = 'start'; const h = s.offsetHeight; s.style.alignSelf = ''; return h; }));
+  raiz.classList.remove('apretado'); let a = alto(); if (innerWidth < 768 && a > libre * .56) { raiz.classList.add('apretado'); a = alto(); }
+  viaje.style.setProperty('--he', Math.round(Math.max(libre - a, Math.min(libre * .42, 420), 220)) + 'px'); carril.scrollLeft = Math.max(0, actual) * carril.clientWidth;
 }
-const ponFoto = p => { const v = matchMedia('(max-aspect-ratio: 19/20)').matches ? 'm' : 'd'; foto.previousElementSibling?.remove(); foto.src = new URL(`img/${v}${p}.webp`, import.meta.url).href; };
-let pend = false; addEventListener('scroll', () => { if (!pend) { pend = true; requestAnimationFrame(() => { pend = false; mira(); }); } }, { passive: true });
-new ResizeObserver(medir).observe(document.body); medir();
+function mira() {
+  t = Math.min(8, Math.max(0, carril.scrollLeft / (carril.clientWidth || 1))); const i = Math.min(7, Math.floor(t)), k = t - i, m = Math.round(HORAS[i] + (HORAS[i + 1] - HORAS[i]) * k);
+  reloj.textContent = String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'); mundo?.ir(t);
+  const p = Math.round(t); if (meta === p && Math.abs(t - p) < .02) meta = null; if (p !== actual) { actual = p; camino.forEach((a, j) => { a.classList.toggle('ya', j + 1 < p); a.classList.toggle('es', j + 1 === p); j + 1 === p ? a.setAttribute('aria-current', 'step') : a.removeAttribute('aria-current'); }); ant.disabled = p === 0; sig.disabled = p === 8; sig.classList.toggle('llama', p === 0); laminas.forEach((l, j) => { l.inert = j !== p; }); if (raiz.classList.contains('sin3d')) ponFoto(p); }
+}
+const ponFoto = p => { foto.previousElementSibling?.remove(); foto.src = new URL(`img/${innerWidth < 768 ? 'm' : 'd'}${p}.webp`, import.meta.url).href; };
+const va = p => { p = Math.max(0, Math.min(8, p)); meta = p; carril.scrollTo({ left: p * carril.clientWidth, behavior: quieto || Math.abs(p - t) > 2.5 ? 'auto' : 'smooth' }); };
+let pend = false; carril.addEventListener('scroll', () => { if (!pend) { pend = true; requestAnimationFrame(() => { pend = false; mira(); }); } }, { passive: true });
+addEventListener('scroll', () => raiz.classList.toggle('fuera', scrollY > viaje.offsetHeight - 160), { passive: true });
+ant.addEventListener('click', () => va((meta ?? actual) - 1)); sig.addEventListener('click', () => va((meta ?? actual) + 1));
+let ancho = 0, altoV = 0; const revisa = () => { if (innerWidth !== ancho || Math.abs(innerHeight - altoV) > 120) { ancho = innerWidth; altoV = innerHeight; mide(); mira(); } }; addEventListener('resize', revisa); revisa(); document.fonts?.ready.then(() => { mide(); mira(); });
+/* en computador, la rueda avanza de parada en parada; después de la última sigue la página */
+let quietoHasta = 0; viaje.addEventListener('wheel', e => { if (e.ctrlKey || Math.abs(e.deltaX) > Math.abs(e.deltaY) || scrollY > 60) return; const d = Math.sign(e.deltaY), ahora = performance.now(), p = meta ?? actual; if ((d > 0 && p >= 8 && ahora > quietoHasta) || (d < 0 && p <= 0)) return; e.preventDefault(); if (Math.abs(e.deltaY) < 6 || ahora < quietoHasta) return; quietoHasta = ahora + 750; va(p + d); }, { passive: false });
+addEventListener('keydown', e => { if (scrollY > viaje.offsetHeight / 2 || /INPUT|TEXTAREA/.test(document.activeElement?.tagName) || $('#cine').open) return; if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); va((meta ?? actual) + (e.key === 'ArrowRight' ? 1 : -1)); } });
 
-/* llegar a una parada con el camión ya detenido y la señal a la vista */
-const irA = (id, foco) => { const s = document.getElementById(id); if (!s) return; const dentro = viaje.contains(s); scrollTo({ top: s.getBoundingClientRect().top + scrollY + (dentro ? (id === 'inicio' ? 0 : 4) : -(document.querySelector('header').offsetHeight - 2)), behavior: quieto ? 'auto' : 'smooth' }); if (foco) { s.tabIndex = -1; s.focus({ preventScroll: true }); } };
+const irA = (id, foco) => { const s = document.getElementById(id); if (!s) return; if (viaje.contains(s)) { scrollTo({ top: 0, behavior: quieto ? 'auto' : 'smooth' }); va(+s.dataset.p); } else { scrollTo({ top: s.getBoundingClientRect().top + scrollY - ($('.barra').offsetHeight + 6), behavior: quieto ? 'auto' : 'smooth' }); if (foco) { s.tabIndex = -1; s.focus({ preventScroll: true }); } } };
 document.addEventListener('click', e => { const a = e.target.closest('a[href^="#"]'); if (!a) return; const id = a.getAttribute('href').slice(1); if (id === 'contenido') return; e.preventDefault(); $('.menu').open = false; if (a.dataset.pide) { $$('.op input').forEach(c => { c.checked = c.value === a.dataset.pide; }); arma(); } irA(id, true); });
 document.addEventListener('click', e => { if (!e.target.closest('.menu')) $('.menu').open = false; }); addEventListener('keydown', e => { if (e.key === 'Escape' && $('.menu').open) { $('.menu').open = false; $('.menu summary').focus(); } });
 
 /* ciudad en 3D; si el equipo no puede, quedan las fotos de cada parada */
 const puede = () => { try { return !!document.createElement('canvas').getContext('webgl2'); } catch { return false; } };
-const sin = () => { raiz.classList.remove('con3d'); raiz.classList.add('sin3d'); ponFoto(Math.max(0, paso)); };
+const sin = () => { raiz.classList.remove('con3d'); raiz.classList.add('sin3d'); ponFoto(Math.max(0, actual)); };
 if (new URLSearchParams(location.search).has('sin3d') || !puede() || navigator.connection?.saveData) sin();
-else import('./mundo.js').then(async m => { mundo = await m.crear($('#escena')); mundo.ir(t); raiz.classList.add('con3d'); mundo.alTocar((i, noche) => noche ? irA(m.PARADAS[i].id) : mundo.pantalla(i)); $('#escena canvas').addEventListener('webglcontextlost', () => { mundo = null; sin(); }); if (new URLSearchParams(location.search).has('foto')) window.mundo = mundo; }).catch(e => { console.warn('Sin 3D:', e); sin(); });
+else import('./mundo.js?v=2').then(async m => { mundo = await m.crear($('#escena'), carril); mundo.ir(t); raiz.classList.add('con3d'); mundo.alTocar((i, noche) => noche ? irA(m.PARADAS[i].id) : mundo.pantalla(i)); $('#escena canvas').addEventListener('webglcontextlost', () => { mundo = null; sin(); }); if (new URLSearchParams(location.search).has('foto')) window.mundo = mundo; }).catch(e => { console.warn('Sin 3D:', e); sin(); });
 $$('[data-otra]').forEach(b => b.addEventListener('click', () => mundo?.pantalla(+b.dataset.otra)));
 
 /* elige tu negocio */
 const RUBROS = JSON.parse($('#rubros').textContent), sirve = $('#sirve');
 $$('[data-r]').forEach(b => b.addEventListener('click', () => {
-  const ya = b.getAttribute('aria-pressed') === 'true'; $$('[data-r]').forEach(x => x.setAttribute('aria-pressed', String(x === b && !ya))); sirve.replaceChildren(); if (ya) { mundo?.enciende(null); return; }
+  const ya = b.getAttribute('aria-pressed') === 'true'; $$('[data-r]').forEach(x => x.setAttribute('aria-pressed', String(x === b && !ya))); sirve.replaceChildren(); $('#pista').hidden = !ya; if (ya) { mundo?.enciende(null); mide(); return; }
   const [rubro, lista] = RUBROS[+b.dataset.r]; mundo?.enciende(lista.map(l => l[0])); const ul = document.createElement('ul');
-  for (const [id, nom, por] of lista) { const li = document.createElement('li'), a = document.createElement('a'); a.href = `https://avaldiviai.cl/apps/${id}.html`; a.textContent = nom; li.append(a, '. ' + por + '.'); ul.append(li); }
-  const nombres = new Intl.ListFormat('es', { type: 'conjunction' }).format(lista.map(l => l[1])), c = document.createElement('a'); c.className = 'b wa'; c.href = wa(`Hola Anibal, tengo: ${rubro.toLowerCase()}. Quiero ver ${nombres}.`); c.textContent = lista.length > 1 ? `Pedir demostración de estas ${lista.length}` : 'Pedir demostración'; sirve.append(ul, c);
+  for (const [id, nom, por] of lista) { const li = document.createElement('li'), a = document.createElement('a'); a.href = `https://avaldiviai.cl/apps/${id}.html`; a.textContent = nom; const r = document.createElement('span'); r.textContent = '. ' + por + '.'; li.append(a, r); ul.append(li); }
+  const nombres = new Intl.ListFormat('es', { type: 'conjunction' }).format(lista.map(l => l[1])), c = document.createElement('a'); c.className = 'b wa'; c.href = wa(`Hola Anibal, tengo: ${rubro.toLowerCase()}. Quiero ver ${nombres}.`); c.textContent = lista.length > 1 ? `Pedir demostración de estas ${lista.length}` : 'Pedir demostración'; sirve.append(ul, c); mide();
 }));
 
 /* calculadora */

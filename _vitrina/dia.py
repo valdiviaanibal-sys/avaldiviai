@@ -35,8 +35,8 @@ DESC = "Siete apps para recibir mercadería, vender en ruta, tomar pedidos, cobr
 
 def parada(i, a):
     id, hora, nom, ofi, tit, txt, nota, seg, f, t, ac, *_ = a
-    return f'''<section class="parada" id="{id}" data-p="{i+1}" style="--f:{f};--t:{t};--a:{ac}"><div class="senal"><p class="hr"><time>{hora}</time><span><b>{nom}</b>{ofi}</span></p><h2>{tit}</h2><p>{txt}</p>{f'<p class="nota">{nota}</p>' if nota else ''}
-<p class="acc"><a class="b" href="{ficha(id,'#probar')}">Probar {nom}</a><a class="l" href="{ficha(id,'#video')}">Video de {seg} s</a><button type="button" class="l otra" data-otra="{i}">Otra pantalla</button><a class="l pide" href="#mensaje" data-pide="{nom}">Pedir demostración</a></p></div></section>'''
+    return f'''<section class="parada" id="{id}" data-p="{i+1}" aria-label="{hora}, {nom}" style="--f:{f};--t:{t};--a:{ac}"><div class="hueco"></div><div class="senal"><p class="hr"><time>{hora}</time><span><b>{nom}</b>{ofi}</span></p><div class="dice"><h2>{tit}</h2><p>{txt}{f' <b>{nota}</b>' if nota else ''}</p></div>
+<p class="acc"><a class="b" href="{ficha(id,'#probar')}">Probar {CORTO.get(id,nom)}</a><a class="l" href="{ficha(id,'#video')}">Video de {seg} s</a><button type="button" class="l otra" data-otra="{i}">Otra pantalla</button><a class="l pide" href="#mensaje" data-pide="{nom}">Pedir demostración</a></p></div></section>'''
 
 def pagina(pre, url, robots):
     ld = {"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":SITIO+"#org","name":"Avaldivia","url":SITIO,"logo":SITIO+"apps/img/icono.png","founder":{"@type":"Person","name":"Anibal Valdivia"},"areaServed":"CL","address":{"@type":"PostalAddress","addressLocality":"Punta Arenas","addressCountry":"CL"},"contactPoint":{"@type":"ContactPoint","telephone":"+56975662920","contactType":"sales","availableLanguage":"es"}},
@@ -47,20 +47,21 @@ def pagina(pre, url, robots):
     h = f'''<!DOCTYPE html>
 <html lang="es-CL"><head><meta charset="utf-8">
 <title>Avaldivia: apps para vender, recibir y cobrar</title>
-<meta name="claude:search" content="Sitio de Avaldivia, siete apps para negocios chilenos, contado como un día de trabajo en una ciudad en 3D: un camión recorre bodega, panadería, supermercado, ruta, almacén, soporte de redes y minimarket mientras cambia la luz. Incluye selector por rubro, calculadora de horas perdidas, fichas, preguntas y contacto por WhatsApp.">
+<meta name="claude:search" content="Sitio de Avaldivia, siete apps para negocios chilenos, contado como un día de trabajo en una calle en 3D que se recorre deslizando hacia el lado: un camión pasa por bodega, panadería, supermercado, ruta, almacén, soporte de redes y minimarket mientras cambia la luz. Incluye selector por rubro, calculadora de horas perdidas, fichas, preguntas y contacto por WhatsApp.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="description" content="{DESC}"><meta name="theme-color" content="#101715">{robots}
 <link rel="icon" href="apps/img/icono.svg" type="image/svg+xml"><link rel="alternate icon" href="apps/img/icono.png"><link rel="apple-touch-icon" href="apps/img/icono.png"><link rel="canonical" href="{url}">
 <meta property="og:type" content="website"><meta property="og:locale" content="es_CL"><meta property="og:title" content="De la primera caja al cierre del día"><meta property="og:description" content="{DESC}"><meta property="og:url" content="{url}"><meta property="og:image" content="{SITIO}dia/img/og.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
-<link rel="preload" href="apps/archivo.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="dia/estilo.css">
+<link rel="preload" href="apps/archivo.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="dia/estilo.css?v=2">
 <script type="application/ld+json">{json.dumps(ld,ensure_ascii=False)}</script></head><body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="ws" viewBox="0 0 24 24"><path fill="currentColor" d="%%WS%%"/></symbol></svg>
 <a class="salto" href="#contenido">Ir al contenido</a>
 <header><div class="barra"><a class="marca" href="#inicio">{MARCA}</a><p class="reloj" aria-hidden="true"><span id="reloj">05:40</span></p><nav class="ancho" aria-label="Principal">{menu}</nav><a class="b wa" href="#mensaje" aria-label="Escríbeme por WhatsApp">{WS}<span>Escríbeme</span></a><details class="menu"><summary aria-label="Menú"><i></i></summary><nav aria-label="Menú">{menu}</nav></details></div><nav class="tramo" aria-label="Paradas del día">{tramo}</nav></header>
-<main id="contenido"><div id="viaje"><div class="escena" id="escena"><picture><source media="(max-aspect-ratio: 19/20)" srcset="dia/img/m0.webp"><img id="foto" src="dia/img/d0.webp" alt="" fetchpriority="high"></picture><canvas aria-hidden="true"></canvas></div>
-<div class="tiempo"><section class="inicio" id="inicio" data-p="0"><div class="tit"><h1>De la primera caja al cierre del día</h1><p>Siete apps para recibir mercadería, vender, tomar pedidos y cobrar. Recorre un día de trabajo y mira qué te ahorra cada una.</p></div><p class="acc"><a class="b" href="#agroscan">Empezar el día</a><button type="button" class="b claro" id="cinebtn">Ver las siete en 36 segundos</button></p></section>
+<main id="contenido"><section id="viaje" aria-label="Un día de trabajo, parada por parada"><div class="escena" id="escena"><picture><source media="(max-width: 47.99rem)" srcset="dia/img/m0.webp"><img id="foto" src="dia/img/d0.webp" alt="" fetchpriority="high"></picture><canvas aria-hidden="true"></canvas></div>
+<div class="carril" id="carril" tabindex="0" role="group" aria-label="Desliza hacia el lado para recorrer el día"><section class="parada inicio" id="inicio" data-p="0"><div class="hueco"></div><div class="senal"><div class="dice"><h1>De la primera caja al cierre del día</h1><p>Siete apps para recibir mercadería, vender, tomar pedidos y cobrar. Desliza hacia el lado y recorre un día de trabajo.</p></div><p class="acc"><a class="b" href="#agroscan">Empezar el día</a><button type="button" class="b claro" id="cinebtn">Ver las siete en 36 segundos</button></p></div></section>
 {"".join(parada(i,a) for i,a in enumerate(APPS))}
-<section class="parada noche" id="rubro" data-p="8"><div class="senal"><h2>¿Cuál es tu negocio?</h2><p>Elígelo y la ciudad enciende lo que te sirve.</p><div class="rubros" role="group" aria-label="Tipo de negocio">{"".join(f'<button type="button" aria-pressed="false" data-r="{i}">{r[0]}</button>' for i,r in enumerate(RUBROS))}</div><div id="sirve" aria-live="polite"></div></div></section></div></div>
+<section class="parada noche" id="rubro" data-p="8" aria-label="¿Cuál es tu negocio?"><div class="hueco"></div><div class="senal"><div class="dice"><h2>¿Cuál es tu negocio?</h2><p id="pista">Elígelo y la calle enciende lo que te sirve.</p><div id="sirve" aria-live="polite"></div></div><div class="rubros" role="group" aria-label="Tipo de negocio">{"".join(f'<button type="button" aria-pressed="false" data-r="{i}">{r[0]}</button>' for i,r in enumerate(RUBROS))}</div></div></section></div>
+<button type="button" class="fl ant" id="ant" aria-label="Parada anterior"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><button type="button" class="fl sig" id="sig" aria-label="Parada siguiente"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></section>
 <section class="calc" id="cuaderno"><div class="in"><div><h2>¿Cuánto te cuesta anotar todo dos veces?</h2><p>Primero en el cuaderno, después en limpio. Pon tus números y mira cuánto se va al mes.</p>
 <label for="c-min"><span>Minutos al día pasando pedidos, stock o cobros en limpio</span><output id="o-min" for="c-min">45 min</output></label><input id="c-min" type="range" min="5" max="240" step="5" value="45">
 <label for="c-per"><span>Personas que lo hacen</span><output id="o-per" for="c-per">2</output></label><input id="c-per" type="range" min="1" max="20" value="2">
@@ -77,7 +78,7 @@ def pagina(pre, url, robots):
 <footer><div class="in"><p class="gran">{MARCA}</p><nav aria-label="Apps">{"".join(f'<a href="{ficha(a[0])}">{a[2]}</a>' for a in APPS)}</nav><p>© 2026 Anibal Valdivia. Todos los derechos reservados. Punta Arenas, Chile.</p><p>Las pantallas, los locales y los precios de la ciudad son ficticios.</p></div></footer>
 <dialog id="cine" aria-label="Video de presentación"><button type="button" class="b claro">Cerrar</button><video src="apps/video/todas.mp4" poster="apps/video/todas.webp" width="1080" height="1920" preload="none" playsinline controls aria-label="Presentación de las siete apps, 36 segundos, sin voz: el texto va en pantalla"></video></dialog>
 <script type="application/json" id="rubros">{json.dumps([[n,[[k,N[k],v] for k,v in d.items()]] for n,d in RUBROS],ensure_ascii=False)}</script>
-<script type="module" src="dia/pagina.js"></script></body></html>'''
+<script type="module" src="dia/pagina.js?v=2"></script></body></html>'''
     import re
     ws = re.search(r'<path fill="currentColor" d="(M17\.472[^"]+)"', (RAIZ/"apps/rumbo.html").read_text()).group(1)
     h = h.replace("%%WS%%", ws)
