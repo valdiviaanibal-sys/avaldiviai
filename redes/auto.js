@@ -113,6 +113,7 @@ const ACC = {
     if (!h || h.negado) { b.textContent = x; if (h?.negado) return negado(); $('#ayr').textContent = 'Todavía no responde. Abre Termux, comprueba que no muestre un error y vuelve a intentar.'; return; }
     aviso('Conectado.'); const t = volverA?.startsWith('t-') && D.trabajos.get(volverA.slice(2)), q = t?.quiere;
     if (q) { ir('t-' + t.id); return empezar(t, q); }
+    if (t) return ir('t-' + t.id);
     const n = nuevoTrab('red'); await guardar('trabajos', n); return empezar(n, 'todo');
   }
 };
