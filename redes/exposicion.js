@@ -94,9 +94,10 @@ const COMUN = ['mail', 'correo', 'autodiscover', 'tienda', 'shop', 'app', 'api',
 const SOLTABLE = /(github\.io|herokuapp\.com|herokudns\.com|azurewebsites\.net|cloudapp\.net|trafficmanager\.net|blob\.core\.windows\.net|s3[.\w-]*\.amazonaws\.com|elasticbeanstalk\.com|netlify\.app|vercel\.app|pages\.dev|myshopify\.com|wordpress\.com|surge\.sh|fly\.dev|web\.app)$/;
 async function verSubs(dom, R) {
   const { hall: H, falta: F } = R, rz = raizDom(dom), com = await doh('zz' + uid().slice(0, 8).replace(/\W/g, '') + '.' + rz, 'A'), comodin = datos(com, 1).concat(datos(com, 5));
-  const nombres = [...new Set([...R.nombres, ...[...Object.keys(PUERTAS), ...COMUN].map(x => x + '.' + rz)])].slice(0, 140); let nulos = 0;
+  const nombres = [...new Set([...R.nombres, ...[...Object.keys(PUERTAS), ...COMUN].map(x => x + '.' + rz)])].slice(0, 140); let nulos = 0, van = 0;
+  if (R.mas?.length) nombres.push(...R.mas.filter(x => !nombres.includes(x)));
   const r = await enTandas(nombres, 10, async h => {
-    const j = await doh(h, 'A'); if (!j) { nulos++; return null; }
+    const j = await doh(h, 'A'); R.avisa?.(++van, nombres.length); if (!j) { nulos++; return null; }
     const ip = datos(j, 1), cn = datos(j, 5); if (!ip.length && !cn.length) return null;
     const pub = R.nombres.includes(h); if (comodin.length && !pub && ip.concat(cn).every(x => comodin.includes(x))) return null;
     const et = h.slice(0, -rz.length - 1).split('.'); return { h, ip, cn: cn.at(-1) || '', que: et.map(x => PUERTAS[x]).find(Boolean) || '', priv: ip.length > 0 && ip.every(privada), huer: !!cn.length && !ip.length && j.Status === 3 };
@@ -144,12 +145,13 @@ function hallDe(e) {
 
 /* ---------- Radiografía completa ---------- */
 const FASES = [['correo', 'Correo y suplantación'], ['dns', 'Dominio y listas de peligro'], ['web', 'Sitio web y certificado'], ['subs', 'Subdominios a la vista'], ['pare', 'Dominios parecidos']];
-async function radiografia(ent, avisa = () => {}) {
+async function radiografia(ent, avisa = () => {}, mas = []) {
   const dom = limpiaDom(ent).replace(/^.*@/, '').replace(/[:?#].*$/, '').replace(/\.$/, '');
   if (dom.length > 253 || !/^([a-z0-9]([a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,}$/.test(dom)) return { error: 'Escribe un dominio válido, como empresa.cl' };
   if (/^(gmail|hotmail|outlook|yahoo|live|icloud)\.(com|cl|es)$/.test(dom)) return { error: 'Ese correo es de un servicio público. Escribe el dominio propio del cliente, si tiene.' };
   avisa('correo'); const so = await doh(dom, 'SOA'); if (!so) return { error: 'No se pudo consultar. Revisa tu internet.' }; if (so.Status === 3) return { error: 'El dominio no existe o está mal escrito. Revisa el nombre.' };
   const R = { v: 2, dom, f: Date.now(), hall: [], bien: [], falta: [], ips: [], ns: [], nombres: [], subs: [], pare: [], libres: [], mx: [] };
+  const suyos = [...new Set(mas)].filter(x => x.endsWith('.' + raizDom(dom))).slice(0, 500); if (suyos.length) R.mas = suyos;
   for (const [k, fn] of [['correo', verCorreo], ['dns', verDominio], ['web', verWeb], ['subs', verSubs], ['pare', verParecidos]]) { avisa(k); try { await fn(dom, R); } catch (e) { console.error(e); R.falta.push(FASES.find(x => x[0] === k)[1]); } }
   delete R.nombres; return R;
 }
@@ -186,8 +188,9 @@ function tExp(t) {
   ${ur.length ? `<h2>Lo que hay que corregir</h2>${ur.map(tarjeta).join('')}` : ''}
   ${me.length ? `<h2>Mejoras recomendadas</h2>${me.map(tarjeta).join('')}` : ''}
   <h2>Correos filtrados</h2><p>Con el cliente al lado, comprueba sus correos en el sitio oficial. Es gratis y no pide claves.</p><a class="b enl" href="https://haveibeenpwned.com/" target="_blank" rel="noopener noreferrer">Abrir Have I Been Pwned</a><p style="margin-top:14px">¿Apareció alguno?</p><div class="so">${[['si', 'Sí'], ['no', 'No']].map(o => `<button class="b" data-a="filtra" data-v="${o[0]}" aria-pressed="${e.filtra === o[0]}">${o[1]}</button>`).join('')}</div>
+  ${amaHtml(t)}
   ${tAfuera(t)}
-  ${e.subs.length ? `<h2>Subdominios encontrados (${e.subs.length})</h2><ul class="lis elis">${e.subs.slice(0, 60).map(x => `<li><b>${esc(x.h)}</b><div class="mut ch">${x.huer ? '<span class="ver2">Apunta a algo que ya no existe</span>' : x.priv ? '<span class="ver2">Muestra una dirección interna</span>' : x.que ? 'Parece ' + esc(x.que) : 'Activo'}</div></li>`).join('')}</ul>${e.comodin ? '<p class="mut ch">El dominio responde a cualquier subdominio, así que se muestran solo los comprobados.</p>' : ''}` : ''}
+  ${e.subs.length ? `<h2>Subdominios encontrados (${e.subs.length})</h2><ul class="lis elis">${e.subs.slice(0, 200).map(x => `<li><b>${esc(x.h)}</b><div class="mut ch">${x.huer ? '<span class="ver2">Apunta a algo que ya no existe</span>' : x.priv ? '<span class="ver2">Muestra una dirección interna</span>' : x.que ? 'Parece ' + esc(x.que) : 'Activo'}</div></li>`).join('')}</ul>${e.subs.length > 200 ? `<p class="mut ch">Y ${e.subs.length - 200} más.</p>` : ''}${e.comodin ? '<p class="mut ch">El dominio responde a cualquier subdominio, así que se muestran solo los comprobados.</p>' : ''}` : ''}
   ${e.pare.length ? `<h2>Dominios parecidos</h2><p class="mut ch">Existir no los hace falsos. Pregúntale al cliente cuáles son suyos.</p><ul class="lis elis">${[...aj, ...pro].map(x => `<li class="fila"><span style="flex:1 1 150px"><b>${esc(x.d)}</b><br><small class="mut">${x.mismo ? 'Usa el mismo DNS que el cliente' : x.mx ? 'Puede enviar y recibir correos' : 'Registrado, sin correo'}</small></span><button class="b" style="flex:none" data-a="propio" data-v="${esc(x.d)}" aria-pressed="${!aj.includes(x)}">${aj.includes(x) ? 'Es del cliente' : 'Del cliente ✓'}</button></li>`).join('')}</ul>` : ''}
   ${e.libres.length ? `<p class="nota">Sin uso visible, conviene ver si están libres y registrarlos: <b>${e.libres.map(esc).join(', ')}</b>.</p>` : ''}
   ${e.bien.length ? `<h2>Lo que está bien</h2><ul class="pl">${e.bien.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
@@ -278,10 +281,10 @@ Object.assign(AA, {
     const E = EXPO = { tid: t.id, k: 'correo' }, ver = () => { if (ruta === 't-' + t.id && (tab[t.id] || '') === 'exp') pintar(1); }; tab[t.id] = 'exp'; ver();
     // Corre aparte para no bloquear los demás botones
     (async () => {
-      let e; try { e = await radiografia(d, k => { if (EXPO === E) { E.k = k; const x = document.querySelector('#expom'); if (x && ruta === 't-' + t.id) x.outerHTML = marcha(); } }); } catch (x) { console.error(x); e = { error: 'No se pudo terminar la revisión. Intenta de nuevo.' }; }
+      let e; try { e = await radiografia(d, k => { if (EXPO === E) { E.k = k; const x = document.querySelector('#expom'); if (x && ruta === 't-' + t.id) x.outerHTML = marcha(); } }, [t, ...D.trabajos.values()].flatMap(x => x.expo?.mas || [])); } catch (x) { console.error(x); e = { error: 'No se pudo terminar la revisión. Intenta de nuevo.' }; }
       if (EXPO === E) EXPO = null; if (!DEK || !D.trabajos.has(t.id)) return; const a = t.expo;
       if (e.error) { if (a?.v === 2) { ver(); return aviso(e.error); } t.expo = { ...e, dom: limpiaDom(d) }; }
-      else { const pv = a?.v === 2 && a.dom === e.dom ? a : [...D.trabajos.values()].filter(x => x.id !== t.id && x.expo?.v === 2 && x.expo.dom === e.dom).map(x => x.expo).sort((x, y) => y.f - x.f)[0]; if (pv?.propios) e.propios = pv.propios; if (pv?.filtra) e.filtra = pv.filtra; if (a?.v === 2 && a.dom === e.dom) t.expoAnt = a; else delete t.expoAnt; t.expo = e; }
+      else { const pv = a?.v === 2 && a.dom === e.dom ? a : [...D.trabajos.values()].filter(x => x.id !== t.id && x.expo?.v === 2 && x.expo.dom === e.dom).map(x => x.expo).sort((x, y) => y.f - x.f)[0]; if (pv?.propios) e.propios = pv.propios; if (pv?.filtra) e.filtra = pv.filtra; if (pv?.masR && e.mas) e.masR = pv.masR; if (a?.v === 2 && a.dom === e.dom) t.expoAnt = a; else delete t.expoAnt; t.expo = e; }
       await guardar('trabajos', t); const c = cli(t); if (c && !e.error && c.dom !== e.dom) { c.dom = e.dom; await guardar('clientes', c); }
       ver(); if (!e.error) aviso('Revisión de exposición lista.');
     })();
@@ -316,7 +319,7 @@ function pdfExpo(t, { h, p, cabe, sal }) {
     h('Exposición en internet: ' + e.dom); p(`Qué puede ver y aprovechar un atacante sin entrar a la empresa. Revisado el ${fecha(e.f)} con fuentes públicas.`, { z: 10, col: g }); sal(2);
     Object.entries(AREAS).forEach(([k, x]) => { const n = estArea(e, k); p(`${x[0]}: ${n === -1 ? 'sin comprobar' : n === -2 ? 'sin sitio web' : ['bien', 'con mejoras', 'corregir esta semana', 'corregir hoy'][n]}`, { b: 1, col: col[Math.max(0, n)] === col[0] && n < 0 ? g : col[Math.max(0, n)] }); }); sal(3);
     hallDe(e).forEach(x => { cabe(24); p(x.t, { b: 1, col: col[x.n] }); p(x.p); p('Qué hacer: ' + x.f); if (x.r) p(`Registro ${x.r[0]}, nombre ${x.r[1]}: ${x.r[2]}`, { z: 9.5, col: g }); if (x.x) p(x.x, { z: 9.5, col: g }); sal(3); });
-    if (e.subs.length) { p(`Subdominios encontrados (${e.subs.length})`, { b: 1 }); p(e.subs.slice(0, 40).map(x => x.h).join(', '), { z: 10 }); sal(2); }
+    if (e.subs.length) { p(`Subdominios encontrados (${e.subs.length})`, { b: 1 }); p(e.subs.slice(0, 40).map(x => x.h).join(', ') + (e.subs.length > 40 ? ` y ${e.subs.length - 40} más` : ''), { z: 10 }); if (e.masR) p(`Incluye una búsqueda ampliada del ${fecha(e.masR.f)}: ${e.masR.n} ${e.masR.n === 1 ? 'nombre leído' : 'nombres leídos'} y ${e.masR.nuevos.length} ${e.masR.nuevos.length === 1 ? 'activo nuevo' : 'activos nuevos'}.`, { z: 9.5, col: g }); sal(2); }
     if (ajenos(e).length) { p('Dominios parecidos registrados', { b: 1 }); p(ajenos(e).map(x => x.d + (x.mx ? ' (con correo)' : '')).join(', '), { z: 10 }); p('Que existan no significa que sean una estafa.', { z: 9, col: g }); sal(2); }
     if (e.falta.length) { p('Sin comprobar', { b: 1 }); e.falta.forEach(x => p('- ' + x, { z: 10, col: g })); }
     const c = cambiosExpo(t); if (c) { h('Avance desde el ' + fecha(c.f)); if (c.listo.length) { p('Resuelto', { b: 1, col: col[0] }); c.listo.forEach(x => p('- ' + x.t)); } if (c.nuevo.length) { p('Nuevo', { b: 1, col: col[3] }); c.nuevo.forEach(x => p('- ' + x.t)); } if (c.subs.length) p('Subdominios nuevos: ' + c.subs.join(', ')); if (c.pare.length) p('Dominios parecidos nuevos: ' + c.pare.join(', ')); if (!(c.listo.length + c.nuevo.length + c.subs.length + c.pare.length)) p('Sin cambios.'); }
