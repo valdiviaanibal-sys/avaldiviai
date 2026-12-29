@@ -35,7 +35,7 @@ document.addEventListener('click', e => { if (!e.target.closest('.menu')) $('.me
 const puede = () => { try { return !!document.createElement('canvas').getContext('webgl2'); } catch { return false; } };
 const sin = () => { raiz.classList.remove('con3d'); raiz.classList.add('sin3d'); ponFoto(Math.max(0, actual)); };
 if (new URLSearchParams(location.search).has('sin3d') || !puede() || navigator.connection?.saveData) sin();
-else import('./mundo.js?v=4').then(async m => { mundo = await m.crear($('#escena'), carril); mundo.ir(t); raiz.classList.add('con3d'); mundo.alTocar((i, noche) => noche ? irA(m.PARADAS[i].id) : mundo.pantalla(i)); $('#escena canvas').addEventListener('webglcontextlost', () => { mundo = null; sin(); }); if (new URLSearchParams(location.search).has('foto')) window.mundo = mundo; }).catch(e => { console.warn('Sin 3D:', e); sin(); });
+else import('./mundo.js?v=5').then(async m => { mundo = await m.crear($('#escena'), carril); mundo.ir(t); raiz.classList.add('con3d'); mundo.alTocar((i, noche) => noche ? irA(m.PARADAS[i].id) : mundo.pantalla(i)); $('#escena canvas').addEventListener('webglcontextlost', () => { mundo = null; sin(); }); if (new URLSearchParams(location.search).has('foto')) window.mundo = mundo; }).catch(e => { console.warn('Sin 3D:', e); sin(); });
 $$('[data-otra]').forEach(b => b.addEventListener('click', () => mundo?.pantalla(+b.dataset.otra)));
 
 /* elige tu negocio */

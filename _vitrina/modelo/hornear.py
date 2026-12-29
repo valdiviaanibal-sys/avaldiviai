@@ -18,25 +18,26 @@ def ruido(h, w, s, sem): r = np.random.default_rng(sem).standard_normal((h, w));
 PX = 60; Z0, Z1 = -5.7, 10.0; W, H = 26*PX, int((Z1-Z0)*PX)
 def suelo_img(i):
     z = np.linspace(Z0, Z1, H)[:, None]*np.ones((1, W)); x = (np.arange(W)/PX-13)[None]*np.ones((H, 1)); im = np.zeros((H, W, 3)); s = lambda h: lin(h)
-    asf = s('#565550')*(1+.10*ruido(H, W, .7, i)+.07*ruido(H, W, 14, i+9)+.05*ruido(H, W, 50, i+3))[..., None]; asf = asf*(1+.10*np.exp(-((np.abs(np.abs(z)-1.6)-.75)/.35)**2))[..., None]
+    asf = s('#565550')*(1+.10*ruido(H, W, .7, i)+.07*ruido(H, W, 14, i+9)+.05*ruido(H, W, 50, i+3))[..., None]; car = np.minimum(np.minimum(np.abs(z+1.55), np.abs(z-1.75)), np.abs(z-5.05)); asf = asf*(1+.10*np.exp(-((car-.75)/.35)**2)-.07*np.exp(-(car/.3)**2))[..., None]
     ver = s('#86984a')*(1+.16*ruido(H, W, 1.2, i+20)+.16*ruido(H, W, 22, i+30))[..., None]; q = np.clip((ruido(H, W, 30, i+40)-.5)*1.2, 0, 1)[..., None]; ver = ver*(1-q)+s('#b7a462')*q*(1+.1*ruido(H, W, 1, i+50))[..., None]
     b = np.floor((x+13)/1.3).astype(int); c = np.floor((z+5.7)/1.3).astype(int); jr = np.random.default_rng(i+70).uniform(-.09, .09, (40, 40)); bal = s('#c3bdb0')*(1+jr[b % 40, c % 40]+.05*ruido(H, W, 1.2, i+60)+.04*ruido(H, W, 12, i+61))[..., None]; j = (np.abs(((x+13) % 1.3)-.65) > .625) | (np.abs(((z+5.7) % 1.3)-.65) > .625); bal = np.where(j[..., None], bal*.55, bal)
-    im = np.where((z < -3.1)[..., None], bal, np.where((z < 3.3)[..., None], asf, ver)); u = (x+13) % 5.2; ra = (np.abs(z) < .075) & (u < 2.4); im = np.where((ra & (ruido(H, W, 1.6, i+80) < 1.7))[..., None], s('#e9e4d2'), im)
-    for k in (-2.85, 2.85): im = np.where(((np.abs(z-k) < .05) & (ruido(H, W, 1.6, i+81) < 1.8))[..., None], s('#d9d4c4'), im)
-    if i in (2, 5): pc = (np.abs(x-(-2 if i == 2 else -7.5)) < 1.6) & (np.abs(z) < 2.7) & (((z+2.7) % .9) < .5); im = np.where(pc[..., None], s('#efeadb')*(1+.05*ruido(H, W, 2, 5))[..., None], im)
+    im = np.where((z < -3.1)[..., None], bal, np.where((z < 6.9)[..., None], asf, ver)); u = (x+13) % 5.2; ra = (np.abs(z-3.4) < .075) & (u < 2.4); im = np.where((ra & (ruido(H, W, 1.6, i+80) < 1.7))[..., None], s('#e9e4d2'), im)
+    im = np.where(((np.abs(np.abs(z-.1)-.12) < .05) & (ruido(H, W, 1.6, i+82) < 1.7))[..., None], s('#e3ad2c'), im)
+    for k in (-2.85, 6.6): im = np.where(((np.abs(z-k) < .05) & (ruido(H, W, 1.6, i+81) < 1.8))[..., None], s('#d9d4c4'), im)
+    if i in (2, 5): pc = (np.abs(x-(-2 if i == 2 else -7.5)) < 1.6) & (z > -2.7) & (z < 6.45) & (((z+2.7) % .9) < .5); im = np.where(pc[..., None], s('#efeadb')*(1+.05*ruido(H, W, 2, 5))[..., None], im)
     from PIL import ImageDraw; g = Image.new('L', (W, H), 0); dr = ImageDraw.Draw(g); q = np.random.default_rng(i+200)
-    for _ in range(13):
-        a, b, t = q.uniform(0, W), q.uniform((-2.9-Z0)*PX, (3.1-Z0)*PX), q.uniform(0, 6.3); L = [(a, b)]
+    for _ in range(20):
+        a, b, t = q.uniform(0, W), q.uniform((-2.9-Z0)*PX, (6.7-Z0)*PX), q.uniform(0, 6.3); L = [(a, b)]
         for _ in range(q.integers(12, 45)): t += q.normal(0, .45); a += math.cos(t)*9; b += math.sin(t)*9; L.append((a, b))
         dr.line(L, fill=int(q.uniform(120, 230)), width=int(q.integers(1, 4)))
-    en = (np.abs(z) < 3.0)[..., None]; im = np.where(en, im*(1-.6*(np.asarray(g)/255.)[..., None]), im)
-    for _ in range(3): a, b, w_, h_ = q.uniform(-12, 10), q.uniform(-2.4, 1.6), q.uniform(1, 3), q.uniform(.7, 1.5); m_ = ((x > a) & (x < a+w_) & (z > b) & (z < b+h_))[..., None]; im = np.where(m_ & en, im*.74, im)
+    en = ((z > -3.0) & (z < 6.6))[..., None]; im = np.where(en, im*(1-.6*(np.asarray(g)/255.)[..., None]), im)
+    for _ in range(5): a, b, w_, h_ = q.uniform(-12, 10), q.uniform(-2.4, 5.2), q.uniform(1, 3), q.uniform(.7, 1.5); m_ = ((x > a) & (x < a+w_) & (z > b) & (z < b+h_))[..., None]; im = np.where(m_ & en, im*.74, im)
     for _ in range(9): a, b, w_ = q.uniform(-13, 13), q.uniform(-5.4, 2.8), q.uniform(.1, .5); im = im*(1-.4*np.exp(-(((x-a)/w_)**2+((z-b)/(w_*.7))**2)))[..., None]
     r = np.hypot(x-9, z-1.2); im = np.where((r < .42)[..., None], s('#33383b')*(1+.5*(((x*9).astype(int)+(z*9).astype(int)) % 2))[..., None], im); im = np.where((np.abs(r-.45) < .035)[..., None], s('#23272a'), im); im = np.where(((np.abs(x+4) < .35) & (np.abs(z+2.86) < .16))[..., None], s('#1b1e20'), im)
     return np.clip(im, 0, 1)
 def suelo(i, cx):
     a = suelo_img(i); im = bpy.data.images.new(f's{i}', W, H, float_buffer=True); im.colorspace_settings.name = 'Non-Color'; im.pixels.foreach_set(np.concatenate([a[::-1], np.ones((H, W, 1))], 2).astype('f4').ravel()); mt = material(f'suelo{i}', im); v, t, f = [], [], []
-    for z0, z1, y in ((Z0, -3.1, .16), (-3.1, 3.3, 0), (3.3, Z1, .1)): k = len(v); v += [[cx-13, y, z0], [cx+13, y, z0], [cx+13, y, z1], [cx-13, y, z1]]; f.append([k, k+3, k+2, k+1]); t += [[0, z0], [1, z0], [1, z1], [0, z1]]
+    for z0, z1, y in ((Z0, -3.1, .16), (-3.1, 6.9, 0), (6.9, Z1, .1)): k = len(v); v += [[cx-13, y, z0], [cx+13, y, z0], [cx+13, y, z1], [cx-13, y, z1]]; f.append([k, k+3, k+2, k+1]); t += [[0, z0], [1, z0], [1, z1], [0, z1]]
     m = bpy.data.meshes.new(f'suelo{i}'); m.from_pydata(B(np.array(v, float)).tolist(), [], f); uv = m.uv_layers.new(); t = np.array(t, float); t[:, 1] = 1-(t[:, 1]-Z0)/(Z1-Z0)
     for l in m.loops: uv.data[l.index].uv = t[l.vertex_index]
     m.materials.append(mt); o = bpy.data.objects.new(f'suelo{i}', m); bpy.context.collection.objects.link(o); return o
@@ -80,12 +81,11 @@ def vehiculo(a):
             with f.de(m): f.mete(q(v), q(n), np.arange(len(v)).reshape(-1, 3), c, var=0)
     return g
 _antes = set(bpy.data.objects)
+NUEVOS = dict(auto=V.camioneta_o_suv('auto', '#c9ced1'), furgon=V.furgon('#e9ecea'), bus=V.bus('#e8e6de'), remolque=V.camion('#c9ced1', True)) if not os.environ.get('RAPIDO') else {}
 _cam, _suv, _pick = V.camion(), V.camioneta_o_suv('suv', '#5d7480'), V.camioneta_o_suv('pickup', '#8e2a24')
-json.dump({k: dict(ejes=[round(float(e), 3) for e in a[1]], r=a[2], z=round(float(a[3]), 3)) for k, a in (('camion', _cam), ('suv', _suv), ('pickup', _pick))}, open(SAL/'vehiculos.json', 'w'))
+json.dump({k: dict(ejes=[round(float(e), 3) for e in a[1]], r=a[2], z=round(float(a[3]), 3)) for k, a in (('camion', _cam), ('suv', _suv), ('pickup', _pick), *NUEVOS.items())}, open(SAL/'vehiculos.json', 'w'))
 _rue, _ruc = V.rueda(.37, .25), V.rueda(.44, .27, camion=True)
 for o in set(bpy.data.objects)-_antes: bpy.data.objects.remove(o)  # restos de las booleanas
-def paso(*a, **k): return lambda f: persona(f, 0, 0, 0, *a, y=0, brazo=(0, 0), **k)
-ANDAN = dict(anda0=paso('#3d5a73', '#2b2f36', mochila='#7a3b2a'), anda1=paso('#b5485f', '#2f3a4d', pelo='#20130d', falda=True, lleva='bolsa'), anda2=paso('#d9d3c4', '#5b4a3a', gorro='#33424c', pelo='#6e6a66', piel='#b87f5e'), anda3=paso('#ff6a1a', '#27323a', gorro='#ff6a1a', lleva='tablet'), anda4=paso('#4f7a5a', '#3b4658', pelo='#7a4a22', piel='#dba784', mochila='#24303a'), anda5=paso('#8a6db0', '#23262c', pelo='#a8763f', piel='#e0b091', lleva='bolsa'), anda6=paso('#2a2d33', '#6b6f73', pelo='#141010', piel='#a8714f', lleva='fono'), anda7=paso('#e0b23a', '#3a5a78', pelo='#3a2418', mochila='#a8322a', esc=.72))
 def cajita(f): carton(f, 0, 0, 0, .78, .62)
 def pin(f): f.bola(0, 2.35, 0, .85, '#ffffff', nx=24, ny=16); f.tubo([0, 0, 0], [0, 1.95, 0], .02, '#ffffff', .74, 24, False, 6)
 def equipo(w, h):
@@ -93,7 +93,7 @@ def equipo(w, h):
         r = .3; f.caja(0, .0, 0, w+.5, h+.5, .5, '#171b1d', .22, .7); f.caja(0, .06, .03, w+.38, h+.38, .47, '#3a4246', .2, .9)
         f.caja(w/2+.26, h*.62, 0, .06, .8, .16, '#3a4246', .02)
     return g
-PIEZAS = dict(**ANDAN, camion=vehiculo(_cam[0]), suv=vehiculo(_suv[0]), pickup=vehiculo(_pick[0]), rueda=vehiculo(_rue), ruedac=vehiculo(_ruc), caja=cajita, pin=pin, celular=equipo(4.1, 8.87), monitor=equipo(9.6, 6))
+PIEZAS = dict(camion=vehiculo(_cam[0]), suv=vehiculo(_suv[0]), pickup=vehiculo(_pick[0]), rueda=vehiculo(_rue), ruedac=vehiculo(_ruc), caja=cajita, pin=pin, celular=equipo(4.1, 8.87), monitor=equipo(9.6, 6), **{k: vehiculo(a[0]) for k, a in NUEVOS.items()})
 FORMAS = {}
 for j, (k, fn) in enumerate(PIEZAS.items()): import forma; f = Forma(); fn(f); FORMAS[k] = f; d = f.junta(); d[0] = d[0]+[j*60-150, 400 if k != 'rueda' and k != 'camion' else 400, 0]; obs[k] = objeto(k, *d); info[k] = (j*60-150, 400)
 # luces
@@ -119,6 +119,8 @@ def une(l, spp):
     return o
 def codifica(c): return np.clip(np.sqrt(np.clip(c, 0, 4)/4)*255+.5, 0, 255).astype('u1')
 def exporta(nom, v, n, f, d, e, extra, centro, mt, alb, hu=None, gente=()):
+    if hu is not None and len(gente): f = f[(hu[f][:, :, 1] == 0).all(1)]  # las personas del modelo solo dejan su sombra: las que se ven salen de personas.py
+    gente = ()
     hu = np.zeros((len(v), 3)) if hu is None or not len(gente) else hu
     # une vértices casi iguales y promedia el ruido
     k = np.concatenate([np.round(v*400), np.round(n*6), mt[:, None], np.round(np.sqrt(alb)*24), hu[:, :2]], 1).astype('i4'); _, i, inv = np.unique(k, axis=0, return_index=True, return_inverse=True); inv = inv.ravel(); c = np.bincount(inv)[:, None]; m = lambda a: np.stack([np.bincount(inv, a[:, j]) for j in range(3)], 1)/c; v, n, d, e, mt = v[i]-centro, n[i], m(d), m(e), mt[i]; hu = hu[i]; f = inv[f]; f = f[(f[:, 0] != f[:, 1]) & (f[:, 1] != f[:, 2]) & (f[:, 0] != f[:, 2])]
@@ -144,13 +146,12 @@ for noche in (0, 1):
         ar = TMP/f'{k}_{noche}.npy'
         if ar.exists() and len(q := np.load(ar)) == largo(k): res[k, noche] = q; continue
         solo(k); modo(noche)
-        if str(k).startswith('anda'): bg.inputs[0].default_value = (1, 1, 1, 1); bg.inputs[1].default_value = 1; sun.energy = 0  # solo color y sombra propia: la luz la pone mundo.js según hacia dónde camina
         res[k, noche] = une(obs[k], SPP) if isinstance(obs[k], list) else vert(obs[k], SPP); np.save(ar, res[k, noche]); print('  luz', k, noche, round(time.time()-t0), 's', flush=True)
     modo(noche)
     for i in ([] if os.environ.get("SINSUELO") else [int(a) for a in os.environ["SUELOS"].split(",")] if os.environ.get("SUELOS") else SOLO):
         # la luz del suelo se calcula a media resolución y se multiplica por la textura completa
         solo(i); h, w = H//2, W//2; o = sue[i]; b = bpy.data.images.new(f'h{i}{noche}', w, h, float_buffer=True); N = o.data.materials[0].node_tree.nodes; N['horno'].image = b; N.active = N['horno']; C.samples = max(8, SPP//3); activa(o); R.use_pass_color = R.use_pass_emit = False; bpy.ops.object.bake(type='DIFFUSE', target='IMAGE_TEXTURES'); R.use_pass_color = R.use_pass_emit = True; a = np.zeros(w*h*4, 'f4'); b.pixels.foreach_get(a); il = np.minimum(a.reshape(h, w, 4)[::-1, :, :3], 14)
-        fr = [int((q-Z0)*PX/2) for q in (-3.1, 3.3)]; il = np.concatenate([gaussian_filter(p, (1.5, 1.5, 0), mode='nearest') for p in np.split(il, fr)]); il = il.repeat(2, 0).repeat(2, 1)[:H, :W]; fr = [2*q for q in fr]; il = np.concatenate([il, il[-1:].repeat(max(0, H-len(il)), 0)]); il = np.concatenate([gaussian_filter(p, (1, 1, 0), mode='nearest') for p in np.split(il, fr)])
+        fr = [int((q-Z0)*PX/2) for q in (-3.1, 6.9)]; il = np.concatenate([gaussian_filter(p, (1.5, 1.5, 0), mode='nearest') for p in np.split(il, fr)]); il = il.repeat(2, 0).repeat(2, 1)[:H, :W]; fr = [2*q for q in fr]; il = np.concatenate([il, il[-1:].repeat(max(0, H-len(il)), 0)]); il = np.concatenate([gaussian_filter(p, (1, 1, 0), mode='nearest') for p in np.split(il, fr)])
         Image.fromarray(codifica(il*suelo_img(i))).save(SAL/f's{i}{"n" if noche else "d"}.webp', quality=82, method=6); print('  suelo', i, noche, round(time.time()-t0), 's', flush=True)
 for k in {a for a, _ in res}:
     fo = info[k]

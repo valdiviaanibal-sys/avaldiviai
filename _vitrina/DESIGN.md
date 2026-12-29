@@ -24,6 +24,9 @@
 - La barra superior tiene fondo casi opaco (fc): opaco del todo, Chromium cortaba el 3D.
 - Realismo (29-dic-2026): `modelo/vehiculos.py` arma camión, SUV y camioneta con superficies curvas (diseño propio, sin marca); `modelo/detalle.py` genera el desgaste de madera, zinc, estuco, ladrillo y cartón. `mundo.js` suma reflejos según el material y dibuja el pasto con viento. `hornear.py 26` guarda avances en /tmp/horno (borrarlo si cambia un modelo).
 
-## Personas en movimiento (29-12-2026)
+## Personas y tránsito (29-12-2026)
 
-24 peatones caminan por la vereda en dos carriles y esquivan los postes. Las personas de los locales y el perro se mueven en su lugar. Los huesos van en cada vertice (`hu`) y el movimiento lo calcula la tarjeta grafica en `persona(P)` de `dia/mundo.js`. Los modelos salen de `persona()` y `perro()` en `_vitrina/modelo/calle.py`.
+- Personas y perro: Microsoft Rocketbox (MIT, licencia en `dia/gente/LICENCIA.txt`). `_vitrina/modelo/personas.py` las aligera y saca los movimientos capturados de personas reales. `posa()` en `dia/mundo.js` calcula el esqueleto. Cada peatón avanza a la velocidad de su paso para que el pie no resbale.
+- `PUESTOS` dice quién está en cada local y qué hace; `ANDAN` y `VUELVEN`, quiénes caminan.
+- Las personas de `calle.py` solo aportan su sombra: `hornear.py` no las exporta.
+- Calzada de tres pistas: al fondo vienen, la del medio adelanta y la de adelante es del camión de la marca. `FLOTA` define vehículos y colores.

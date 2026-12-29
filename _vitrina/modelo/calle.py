@@ -44,13 +44,13 @@ def persona(f, x, z, ry=0, polera='#d9572f', pantalon='#2c3e57', piel='#c98f6b',
         elif gorro: f.bola(0, 1.675, -.004, .112, gorro, (.92, .95, 1.06), 20, 9, medio=True); f.caja(0, 1.672, .125, .165, .014, .10, gorro, .006, .1)
         hueso(None)
 def perro(f, x, z, ry, col='#a8713d'):
-    """la cola (hueso 7) se mueve sola"""
+    """solo deja su sombra: el que se ve sale de personas.py"""
     q = len(f.gente); f.gente.append([x+f.pila[-1][1][0], z, ry])
     with f.en(x, .16, z, ry):
         T = [(0, .43, -.20, .075, .085), (0, .42, 0, .08, .088), (0, .44, .20, .088, .105), (0, .56, .31, .055, .062), (0, .66, .37, .058, .062), (0, .635, .47, .032, .030)]; N = list(T); E = [(k, k+1) for k in range(5)]
         for k in (-1, 1):
             for b, zz, d in ((2, .20, .02), (0, -.20, -.05)): n = len(N); N += [(k*.075, .27, zz+d*.6, .036, .042), (k*.075, .13, zz+d*.2, .022, .024), (k*.075, .025, zz+.03, .026, .034)]; E += [(b, n), (n, n+1), (n+1, n+2)]
-        cuerpo(f, N, E, col); [f.bola(k*.055, .70, .345, .035, '#7a4d28', (.5, 1.5, .9), 10, 8) for k in (-1, 1)]; [f.bola(k*.030, .675, .425, .009, '#120c08', nx=8, ny=6) for k in (-1, 1)]; f.bola(0, .645, .505, .015, '#120c08', nx=8, ny=6); f.tubo([0, .52, .275], [0, .55, .30], .068, '#b3341f', lados=16)
+        f.q = (q, lambda v: (np.full(len(v), 1), np.full(len(v), 255))); cuerpo(f, N, E, col); [f.bola(k*.055, .70, .345, .035, '#7a4d28', (.5, 1.5, .9), 10, 8) for k in (-1, 1)]; [f.bola(k*.030, .675, .425, .009, '#120c08', nx=8, ny=6) for k in (-1, 1)]; f.bola(0, .645, .505, .015, '#120c08', nx=8, ny=6); f.tubo([0, .52, .275], [0, .55, .30], .068, '#b3341f', lados=16)
         f.q = (q, lambda v: (np.full(len(v), 7), 255*np.clip((-.24-v[:, 2])/.24, 0, 1))); cuerpo(f, [(0, .46, -.26, .026, .026), (0, .55, -.36, .021, .021), (0, .66, -.41, .013, .013)], [(0, 1), (1, 2)], col); f.q = None
 def auto(f, x, z, col, ry=0, furgon=False, y=0):
     with f.en(x, y, z, ry):
@@ -202,10 +202,10 @@ def fondo_comun(f, i):
     arbol(f, -5.6, -14.3 if i != 2 else -21, 1.1); arbol(f, 11.5, -13.7, 1.0); poste(f, -13); pasto(f, -13, 13, -14.5, -11.8, 170); pasto(f, 3.6, 13, -11.8, -5.9, 190); pasto(f, -13, -10.9, -11.8, -5.9, 60); cerca(f, -4.8, 2.6, -12.6)
 def frente_comun(f, i, llena=True):
     f.m = 3
-    for x in np.arange(-13+.65, 13, 1.3): f.caja(x, .0, -3.12, 1.27, .17, .2, '#c9c6bd', .03); f.caja(x, 0, 3.3, 1.27, .15, .2, '#c9c6bd', .03)
+    for x in np.arange(-13+.65, 13, 1.3): f.caja(x, .0, -3.12, 1.27, .17, .2, '#c9c6bd', .03); f.caja(x, 0, 6.9, 1.27, .15, .2, '#c9c6bd', .03)
     f.m = 0
-    for _ in range(46): c = elige([-10, -8.4, 2.2, 10.8]); lupino(f, c+rng.normal(0, .8), 5.6+rng.normal(0, .75))
-    for _ in range(9): x, z = rng.uniform(-13, 13), rng.uniform(4.6, 9); f.bola(x, .06, z, rng.uniform(.14, .34), '#a29c90', (1.3, .7, 1), 7, 4, .2)
+    for _ in range(46): c = elige([-10, -8.4, 2.2, 10.8]); lupino(f, c+rng.normal(0, .8), 8.5+rng.normal(0, .45))
+    for _ in range(9): x, z = rng.uniform(-13, 13), rng.uniform(7.5, 9.6); f.bola(x, .06, z, rng.uniform(.14, .34), '#a29c90', (1.3, .7, 1), 7, 4, .2)
     farol(f, -12.1); farol(f, 3.4) if i != 6 else farol(f, 2.2)
 
 # ---------- las siete paradas ----------
