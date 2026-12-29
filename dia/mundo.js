@@ -1,7 +1,7 @@
 /* La calle de Avaldivia en 3D. © 2026 Anibal Valdivia.
    Los modelos y su luz (día y noche) se calculan antes con Blender (_vitrina/modelo); aquí se dibujan, se mezclan según la hora y se mueven. */
 import * as T from './lib/three.module.min.js';
-const AQUI = import.meta.url, IMG = n => new URL('../apps/img/' + n, AQUI).href, CALLE = n => new URL('calle/' + n + '?v=3', AQUI).href;
+const AQUI = import.meta.url, IMG = n => new URL('../apps/img/' + n, AQUI).href, CALLE = n => new URL('calle/' + n + '?v=4', AQUI).href;
 const quieto = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const mezcla = (a, b, k) => a + (b - a) * k, tope = (v, a, b) => Math.min(b, Math.max(a, v)), suave = k => k * k * (3 - 2 * k), paso = (a, b, v) => suave(tope((v - a) / (b - a), 0, 1));
 export const PARADAS = [
@@ -32,7 +32,25 @@ const BRUMA = 'float b=smoothstep(bruma.x,bruma.y,vD);c=mix(c,hor,b*.86);';
 /* Un solo material para todo: suma la luz calculada, el desgaste de cada superficie y los reflejos del cielo.
    m: 0 liso, 1 madera, 2 zinc, 3 estuco, 4 ladrillo, 5 hoja, 6 pintura de auto, 7 vidrio, 8 metal, 9 goma, 10 plástico, 11 foco, 12 cartón, 13 terreno */
 const uDet = { value: null };
-const mate = () => new T.ShaderMaterial({ side: T.DoubleSide, uniforms: { ...U, det: uDet, k: { value: new T.Color(1, 1, 1) } }, vertexShader: `precision highp float;attribute vec3 dia_,noche_,nor;attribute float mat_;uniform vec3 dia,k;uniform float noche,t;varying vec3 vC,vW,vN;varying float vD;flat varying int vM;void main(){vC=(dia_*dia_*4.*dia+noche_*noche_*4.*noche)*k;vec4 w=modelMatrix*vec4(position,1.);vM=int(mat_+.5);if(vM==5){float a=min(max(w.y-.2,0.),4.)*.018;w.x+=a*(sin(t*2.1+w.x*.9+w.z*.7)+.5*sin(t*5.3+w.x*4.+w.y*5.));w.y+=a*.35*sin(t*4.1+w.z*4.);}vW=w.xyz;vN=mat3(modelMatrix)*nor;vec4 p=viewMatrix*w;vD=-p.z;gl_Position=projectionMatrix*p;}`, fragmentShader: `precision highp float;precision highp sampler2DArray;varying vec3 vC,vW,vN;varying float vD;flat varying int vM;uniform sampler2DArray det;uniform vec3 hor,alto,sol,solc,dia;uniform float noche;uniform vec2 bruma;
+/* Personas: el movimiento se calcula en la tarjeta gráfica. hu = (quién, hueso, peso); gente = (x, z, giro, carácter).
+   Huesos: 1 torso, 2 cabeza, 3-4 brazos, 5-6 piernas. anda = 0 en su puesto, 1 caminando; fase = avance del paso */
+const GENTE = `attribute vec3 hu;uniform vec4 gente[12];uniform float anda,fase;
+vec3 gx(vec3 p,vec3 o,float a){vec3 d=p-o;float c=cos(a),s=sin(a);return o+vec3(d.x,d.y*c+d.z*s,d.z*c-d.y*s);}
+vec3 gy(vec3 p,float a){float c=cos(a),s=sin(a);return vec3(p.x*c+p.z*s,p.y,p.z*c-p.x*s);}
+vec3 persona(vec3 P){int h=int(hu.y+.5);if(h==0)return P;vec4 g=gente[int(hu.x+.5)];float b=anda>.5?0.:.16;vec3 p=gy(P-vec3(g.x,b,g.y),-g.z);float w=hu.z/255.,q=g.w,l=(h==3||h==5)?-1.:1.;
+if(anda>.5){float A=.40,f=fase+(l<0.?0.:3.14159),a=A*sin(f);
+if(h>=5){float k=.10+.85*max(0.,cos(f))*max(0.,cos(f)),u=smoothstep(1.0,.80,p.y),r=smoothstep(.58,.46,p.y),e=smoothstep(.17,.07,p.y);vec3 c=vec3(l*.1,.90,0.),n=gx(vec3(l*.1,.52,.02),c,-a);vec3 m=gx(p,c,-a),i=gx(p,c,-a+k)+0.;i+=n-gx(vec3(l*.1,.52,.02),c,-a+k);vec3 o=mix(m,i,r);o.y+=e*.0;p=mix(p,o,u);}
+else{float y=p.y;if(h>=3&&w>0.){vec3 c=vec3(l*.185,1.385,0.),j=vec3(l*.24,1.13,.02),o=p;float x=smoothstep(1.17,1.08,o.y);o=mix(o,gx(o,j,-(.30+.22*sin(f+3.14159))),x);o=gx(o,c,-.34*sin(f+3.14159));p=mix(p,o,w);}
+float tw=.07*sin(fase)*smoothstep(.9,1.3,y)*(h==2?.2:1.);p=gy(p,tw);p.z+=.035*max(0.,y-.95);if(h==2)p=gy(p,.16*sin(fase*.13+q));}
+p.y-=.90*(1.-cos(A*sin(fase)));}
+else if(h==7){p.x+=w*.13*sin(t*9.);}
+else{float y=p.y,al=smoothstep(.05,1.,y);
+if(h>=3&&h<=4){float g1=smoothstep(.15,.75,sin(t*.43+q*2.7+l));vec3 c=vec3(l*.185,1.385,0.);vec3 o=gx(p,c,-(.05*sin(t*1.1+q+l)+g1*(.16+.15*sin(t*3.1+q*5.))));o.x+=l*g1*.03*sin(t*2.3+q);p=mix(p,o,w);}
+if(h==2){float v=.55*sin(t*.31+q*1.9)+.25*sin(t*.83+q*4.1);v=clamp(v*1.5,-.62,.62);vec3 o=gy(p,v);o=gx(o,vec3(0.,1.5,0.),.07*sin(t*.9+q*3.));p=mix(p,o,w);}
+if(h<5)p=gy(p,.13*sin(t*.37+q*2.3)*smoothstep(.95,1.3,y));p.z+=.010*sin(t*1.7+q)*smoothstep(1.05,1.3,y);
+p.x+=.040*sin(t*.55+q*1.7)*al;p.z+=.022*sin(t*.47+q*3.1)*al;}
+return gy(p,g.z)+vec3(g.x,b,g.y);}`;
+const mate = (gente = []) => new T.ShaderMaterial({ side: T.DoubleSide, uniforms: { ...U, det: uDet, k: { value: new T.Color(1, 1, 1) }, gente: { value: [...Array(12)].map((_, i) => { const g = gente[i]; return new T.Vector4(g?.[0] ?? 0, g?.[1] ?? 0, g?.[2] ?? 0, g ? (g[0] * 3.7 + i * 2.1) % 6.28 : 0); }) }, anda: { value: 0 }, fase: { value: 0 }, cerca: { value: 0 } }, vertexShader: `precision highp float;attribute vec3 dia_,noche_,nor;attribute float mat_;uniform vec3 dia,k;uniform float noche,t,cerca;${GENTE}varying vec3 vC,vW,vN;varying float vD;flat varying int vM;void main(){vC=(dia_*dia_*4.*dia+noche_*noche_*4.*noche+dia_*dia_*4.*cerca*noche*vec3(1.,.80,.56))*k;if(anda>.5){vec3 n=normalize(mat3(modelMatrix)*nor),a=dia_*dia_*4.;float s=max(dot(n,normalize(vec3(-.52,.72,.62))),0.);vC=a*dia*(vec3(.42,.60,.86)*(.75+.25*n.y)+vec3(1.,.82,.58)*1.34*s+vec3(.30,.27,.21)*(.6-.4*n.y))+a*noche*(vec3(.02,.03,.06)+vec3(1.,.74,.46)*cerca*(.55+.45*max(n.y,-n.z)));}vec4 w=modelMatrix*vec4(persona(position),1.);vM=int(mat_+.5);if(vM==5){float a=min(max(w.y-.2,0.),4.)*.018;w.x+=a*(sin(t*2.1+w.x*.9+w.z*.7)+.5*sin(t*5.3+w.x*4.+w.y*5.));w.y+=a*.35*sin(t*4.1+w.z*4.);}vW=w.xyz;vN=mat3(modelMatrix)*nor;vec4 p=viewMatrix*w;vD=-p.z;gl_Position=projectionMatrix*p;}`, fragmentShader: `precision highp float;precision highp sampler2DArray;varying vec3 vC,vW,vN;varying float vD;flat varying int vM;uniform sampler2DArray det;uniform vec3 hor,alto,sol,solc,dia;uniform float noche;uniform vec2 bruma;
 vec3 amb(vec3 r){vec3 c=mix(hor,alto,pow(smoothstep(0.,.55,r.y),.7));c=mix(c,vec3(.10,.10,.095)*(dia+.06*noche),smoothstep(.02,-.05,r.y));c=mix(c,hor*.50+.02*noche,smoothstep(.13,.09,r.y)*smoothstep(-.04,.0,r.y));return c;}
 void main(){vec3 c=vC,n=normalize(vN),v=normalize(cameraPosition-vW);if(dot(n,v)<0.)n=-n;
 if((vM>=1&&vM<=4)||vM>=12){int l=vM==12?4:vM==13?2:vM-1;vec3 a=abs(n);vec2 u=a.x>.78?vec2(vW.z,vW.y):vec2(vW.x,vW.y*1.0-vW.z*(vM==2||a.y>.6?.8:0.));if(vM==13)u=vW.xz*.09+vW.y*.05;else if(a.y>.85&&vM!=2)u=vW.xz;u*=vM==4?.62:vM==12?.9:.38;vec4 d=texture(det,vec3(u,float(l)));float f=vM==13?.9:1.;c*=1.+(d.r*1.992-1.)*f;float g=dot(c,vec3(.3,.6,.1));vec3 o=vM==2?vec3(1.05,.52,.27):vM==1?vec3(1.02,.90,.74):vec3(.62,.58,.52);c=mix(c,g*o,d.g*(vM==2?.62:vM==1?.5:.55));}
@@ -51,8 +69,9 @@ async function trae(nombre) {
   for (let k = 0; k < 3; k++) { let s = 0; const e = (c.hi[k] - c.lo[k]) / 65535; for (let i = 0; i < n; i++) { s = (s + u[k * n + i] + (u[(3 + k) * n + i] << 8)) & 65535; pos[i * 3 + k] = c.lo[k] + s * e; } } o = 6 * n;
   for (const a of [dia, noc]) { for (let k = 0; k < 3; k++) { let s = 0; for (let i = 0; i < n; i++) { s = (s + u[o++]) & 255; a[i * 3 + k] = s; } } }
   for (let k = 0; k < 3; k++) { let s = 0; for (let i = 0; i < n; i++) { s = (s + u[o++]) & 255; nor[i * 3 + k] = s; } } { let s = 0; for (let i = 0; i < n; i++) { s = (s + u[o++]) & 255; mt[i] = s; } }
+  const hu = c.gente?.length ? new Uint8Array(n * 3) : null; if (hu) for (let k = 0; k < 3; k++) { let s = 0; for (let i = 0; i < n; i++) { s = (s + u[o++]) & 255; hu[i * 3 + k] = s; } }
   const idx = new Uint32Array(c.i); let s = 0; for (let i = 0; i < c.i; i++) { const z = u[o + i] | (u[o + c.i + i] << 8) | (u[o + 2 * c.i + i] << 16); s += (z >>> 1) ^ -(z & 1); idx[i] = s; }
-  const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(pos, 3)); g.setAttribute('dia_', new T.BufferAttribute(dia, 3, true)); g.setAttribute('noche_', new T.BufferAttribute(noc, 3, true)); g.setAttribute('nor', new T.BufferAttribute(nor, 3)); g.setAttribute('mat_', new T.BufferAttribute(mt, 1)); g.setIndex(new T.BufferAttribute(idx, 1)); g.userData = c; return g;
+  const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(pos, 3)); g.setAttribute('dia_', new T.BufferAttribute(dia, 3, true)); g.setAttribute('noche_', new T.BufferAttribute(noc, 3, true)); g.setAttribute('nor', new T.BufferAttribute(nor, 3)); g.setAttribute('mat_', new T.BufferAttribute(mt, 1)); if (hu) g.setAttribute('hu', new T.BufferAttribute(hu, 3)); g.setIndex(new T.BufferAttribute(idx, 1)); g.userData = c; return g;
 }
 
 export async function crear(escena, toques, avance) {
@@ -78,8 +97,8 @@ export async function crear(escena, toques, avance) {
   const tramos = {}; let hechos = 0;
   async function tramo(i, xs) {
     if (tramos[i]) return tramos[i];
-    return tramos[i] = (async () => { const [g, d, n] = await Promise.all([trae('t' + i), textura(CALLE(`s${i}d.webp`), false), textura(CALLE(`s${i}n.webp`), false)]), ms = mSuelo(d, n), mp = mPasto(d, n), v = g.userData.vid ?? [], gv = new T.BufferGeometry(); gv.setAttribute('position', new T.Float32BufferAttribute(v.flat(), 3)); gv.setIndex(v.flatMap((_, k) => [0, 1, 2, 0, 2, 3].map(a => a + k * 4)));
-      for (const x of xs) { const o = new T.Group(); o.position.x = x; o.add(new T.Mesh(g, mMate), new T.Mesh(gSuelo, ms)); const c = new T.Mesh(gv, vidrio); c.renderOrder = 2; o.add(c, new T.Mesh(matas, mp)); S.add(o); } avance?.(++hechos); pide(); })();
+    return tramos[i] = (async () => { const [g, d, n] = await Promise.all([trae('t' + i), textura(CALLE(`s${i}d.webp`), false), textura(CALLE(`s${i}n.webp`), false)]), ms = mSuelo(d, n), mp = mPasto(d, n), v = g.userData.vid ?? [], mg = mate(g.userData.gente), gv = new T.BufferGeometry(); gv.setAttribute('position', new T.Float32BufferAttribute(v.flat(), 3)); gv.setIndex(v.flatMap((_, k) => [0, 1, 2, 0, 2, 3].map(a => a + k * 4)));
+      for (const x of xs) { const o = new T.Group(); o.position.x = x; o.add(new T.Mesh(g, mg), new T.Mesh(gSuelo, ms)); const c = new T.Mesh(gv, vidrio); c.renderOrder = 2; o.add(c, new T.Mesh(matas, mp)); S.add(o); } avance?.(++hechos); pide(); })();
   }
   const pieza = {}; const usa = async n => pieza[n] ??= trae(n);
   const [gCam, gRueC, gCaja, gPin, gCel, gMon, gSuv, gPick, gRue, gFon, EJES] = await Promise.all([...['camion', 'ruedac', 'caja', 'pin', 'celular', 'monitor', 'suv', 'pickup', 'rueda', 'fondo'].map(usa), fetch(CALLE('vehiculos.json')).then(r => r.json())]);
@@ -144,6 +163,10 @@ export async function crear(escena, toques, avance) {
   const lona = new T.MeshBasicMaterial({ map: marca, transparent: true }); camion.userData.lona = lona; { const pl = new T.Mesh(new T.PlaneGeometry(4.0, 2.11), lona); pl.position.set(-1.1, 2.2, 1.112); camion.add(pl); const so = sombra(9.6, 4.6, .8); so.position.set(0, .02, .1); camion.add(so); }
   const focos = luzP([3.32, 1.1, .78, 3.32, 1.1, -.78], '#fff0c8', 3.2); camion.add(focos); const pozo = sombra(9, 5, 0); pozo.material = new T.MeshBasicMaterial({ map: halo, color: '#ffe2a6', transparent: true, opacity: 0, depthWrite: false, blending: T.AdditiveBlending }); pozo.position.set(7.4, .04, 0); camion.add(pozo); camion.scale.setScalar(.88);
   const pasan = [[gSuv, EJES.suv, 0, 5.6, .70], [gPick, EJES.pickup, 62, 5.6, .72]].map(([g, e, d, v, y]) => { const [o, ru, R] = arma(g, gRue, e), s = sombra(6.6, 3.5, .8); s.position.y = .02; const f = luzP([2.2, y, .62, 2.2, y, -.62], '#fff0c8', 2.2); o.add(s, f); o.rotation.y = Math.PI; return { o, ru, R, d, v, f }; });
+  /* peatones: dos sentidos por la vereda, a paso constante; se corren un poco al llegar a un farol */
+  const peatones = []; const LARGO = 236, postes = []; fetch(CALLE('faroles.json')).then(r => r.json()).then(l => l.forEach(p => postes.push(p[0] - .75))).catch(() => {});
+  Promise.all([0, 1, 2, 3, 4, 5, 6, 7].map(i => trae('anda' + i))).then(gs => { for (let j = 0; j < 24; j++) { const d = j % 2 ? 1 : -1, c = (j * 5 + (j >> 1)) % 8, m = mate([[0, 0, 0]]), o = new T.Group(), esc = c === 7 ? .72 : 1; m.uniforms.anda.value = 1; m.uniforms.cerca.value = .16; m.uniforms.gente.value[0].w = j * 1.7; const me = new T.Mesh(gs[c], m), s = sombra(1.15, .85, .75); me.rotation.y = d * Math.PI / 2; s.position.set(.12, .015, .05); o.add(me, s); S.add(o); peatones.push({ o, m, d, esc, x0: (j >> 1) * LARGO / 12 + ((j * 37) % 11) - 5, v: d > 0 ? 1.18 : 1.05 }); } pide(); }).catch(() => {});
+  const camina = s => peatones.forEach(p => { const a = ((p.x0 + p.d * p.v * s) % LARGO + LARGO) % LARGO - LARGO / 2; let z = p.d > 0 ? -3.36 : -3.68; if (p.d < 0) for (const f of postes) { const q = (a - f) / .85; if (Math.abs(q) < 3) z -= .36 * Math.exp(-q * q); } p.o.position.set(a, .165, z); p.m.uniforms.fase.value = p.v * s / (p.esc * .70 * 2) * Math.PI * 2 + p.x0; });
   /* gaviotas */
   const aves = [...Array(9)].map((_, i) => { const g = new T.Group(); for (const k of [1, -1]) { const s = new T.Shape(); s.moveTo(0, .16); s.quadraticCurveTo(.6, .3, 1.25, -.08); s.quadraticCurveTo(.6, .06, 0, -.12); const a = new T.Mesh(new T.ShapeGeometry(s, 5).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ color: '#f7f9fa', side: T.DoubleSide })); a.scale.x = k; g.add(a); } g.userData = { f: i * 1.7, r: 8 + (i * 7) % 15, y: 11 + (i * 3) % 7, x: -96 + i * 24 }; S.add(g); return g; });
 
@@ -159,6 +182,7 @@ export async function crear(escena, toques, avance) {
     const d = mezcla(l.d, m.d, k), n = mezcla(l.n, m.n, k); U.dia.value.copy(l.s).lerp(m.s, k).multiplyScalar(d); U.noche.value = n; U.alto.value.copy(l.a).lerp(m.a, k); U.hor.value.copy(l.h).lerp(m.h, k); U.nube.value.copy(l.c).lerp(m.c, k); U.solc.value.copy(l.s).lerp(m.s, k); U.sol.value.set(mezcla(l.p[0], m.p[0], k), mezcla(l.p[1], m.p[1], k), -.8).normalize(); U.t.value = s; const ex = Math.max(i === 0 ? 1 - k : 0, i === 7 ? k : 0); U.bruma.value.set(80, mezcla(430, 480, ex)); if (sur) sur.visible = ex > 0;
     cielo.position.copy(cam.position); mar.position.x = cam.position.x; faroles.material.opacity = tope(n * .8 - .4, 0, 1); neones.material.opacity = tope(n * .6 - .3, 0, 1) * .22; const luzO = tope(d + n * .16, .3, 1); camion.userData.lona.color.setScalar(luzO).multiply(c1.copy(U.solc.value).lerp(BLANCO, .5));
     const xs = [-88, ...P.map(p => p.x + 7.7), 118], xc = mezcla(xs[i], xs[i + 1], k); camion.position.set(xc, Math.abs(Math.sin(xc * 2)) * .02, 2.1); if (xAnt !== null) ruedas.forEach(r => { r.rotation.z -= (xc - xAnt) / .39; }); xAnt = xc; focos.material.opacity = tope(n, 0, 1) * .9; pozo.material.opacity = tope(n, 0, 1) * .3;
+    camina(s);
     pasan.forEach(a => { const x = 34 - (s * a.v + a.d) % 124; a.o.position.set(B.x + x, 0, -1.55); a.ru.forEach(r => { r.rotation.z = s * a.v / a.R % 6.2832; }); a.f.material.opacity = tope(n, 0, 1) * .9; });
     P.forEach((p, j) => { const si = !elegidas || t < 7.4 || elegidas.has(p.id), f = i === 7 ? k : i === 0 ? 1 - k : 0; p.brillo += ((si ? 1 : .1) - p.brillo) * Math.min(1, dt * 5); if (Math.abs(p.brillo - (si ? 1 : .1)) > .01) pide(); if (p.pan.material.map) p.pan.material.color.setScalar(p.brillo); p.giro = Math.max(0, (p.giro ?? 0) - dt * 2.2); p.e.rotation.y = mezcla(-.1, Math.atan2(A.x - p.x - 6.4, A.z + 4.3) * .9, f) + Math.sin(suave(p.giro) * Math.PI) * .5; const z = (p.ancha ? 1 - .32 * (i === 7 ? k : 0) : 1) + (i === 7 && elegidas && si ? k * .3 : 0); p.e.scale.setScalar(p.e.scale.x + (z - p.e.scale.x) * Math.min(1, dt * 6)); p.g.visible = f > 0 || Math.abs(p.x - A.x) < 46; if (p.g.visible && (Math.abs(t - 1 - j) < 1.2 || f > 0)) movil[j](s); });
     aves.forEach(g => { const u = g.userData, w = s * .28 + u.f; g.position.set(u.x + Math.cos(w) * u.r, u.y + Math.sin(w * 1.7), -18 + Math.sin(w) * u.r * .5); g.rotation.y = -w - Math.PI / 2; const f = Math.sin(s * 5.5 + u.f) * .5; g.children[0].rotation.z = f; g.children[1].rotation.z = -f; g.visible = n < 1.6; }); R.render(S, cam);
@@ -181,6 +205,6 @@ export async function crear(escena, toques, avance) {
   return {
     ir(v) { meta = tope(v, 0, 8); pide(); const i = Math.round(meta) - 1; if (i >= 0 && i < 7) { tramo(i, [PARADAS[i].x]); if (!P[i].pan.material.map) pantalla(i); if (i === 2) cargaCarteles(); } },
     pantalla: (i, d = 1) => pantalla(i, P[i].cual + d), enciende(ids) { elegidas = ids?.length ? new Set(ids) : null; pide(); }, alTocar: f => oyentes.push(f),
-    async foto(v, s = 6.2) { manual = true; await todo; await cargaCarteles(); t = meta = v; W = 0; medir(); for (let j = 0; j < 20; j++) pinta(s, .05); },
+    async foto(v, s = 6.2, otra) { manual = true; await todo; await cargaCarteles(); t = meta = v; W = 0; medir(); if (otra) V[Math.min(7, v)] = V[8] = otra; for (let j = 0; j < (otra ? 2 : 14); j++) pinta(s, .05); },
   };
 }

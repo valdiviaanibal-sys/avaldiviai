@@ -84,6 +84,8 @@ _cam, _suv, _pick = V.camion(), V.camioneta_o_suv('suv', '#5d7480'), V.camioneta
 json.dump({k: dict(ejes=[round(float(e), 3) for e in a[1]], r=a[2], z=round(float(a[3]), 3)) for k, a in (('camion', _cam), ('suv', _suv), ('pickup', _pick))}, open(SAL/'vehiculos.json', 'w'))
 _rue, _ruc = V.rueda(.37, .25), V.rueda(.44, .27, camion=True)
 for o in set(bpy.data.objects)-_antes: bpy.data.objects.remove(o)  # restos de las booleanas
+def paso(*a, **k): return lambda f: persona(f, 0, 0, 0, *a, y=0, brazo=(0, 0), **k)
+ANDAN = dict(anda0=paso('#3d5a73', '#2b2f36', mochila='#7a3b2a'), anda1=paso('#b5485f', '#2f3a4d', pelo='#20130d', falda=True, lleva='bolsa'), anda2=paso('#d9d3c4', '#5b4a3a', gorro='#33424c', pelo='#6e6a66', piel='#b87f5e'), anda3=paso('#ff6a1a', '#27323a', gorro='#ff6a1a', lleva='tablet'), anda4=paso('#4f7a5a', '#3b4658', pelo='#7a4a22', piel='#dba784', mochila='#24303a'), anda5=paso('#8a6db0', '#23262c', pelo='#a8763f', piel='#e0b091', lleva='bolsa'), anda6=paso('#2a2d33', '#6b6f73', pelo='#141010', piel='#a8714f', lleva='fono'), anda7=paso('#e0b23a', '#3a5a78', pelo='#3a2418', mochila='#a8322a', esc=.72))
 def cajita(f): carton(f, 0, 0, 0, .78, .62)
 def pin(f): f.bola(0, 2.35, 0, .85, '#ffffff', nx=24, ny=16); f.tubo([0, 0, 0], [0, 1.95, 0], .02, '#ffffff', .74, 24, False, 6)
 def equipo(w, h):
@@ -91,8 +93,9 @@ def equipo(w, h):
         r = .3; f.caja(0, .0, 0, w+.5, h+.5, .5, '#171b1d', .22, .7); f.caja(0, .06, .03, w+.38, h+.38, .47, '#3a4246', .2, .9)
         f.caja(w/2+.26, h*.62, 0, .06, .8, .16, '#3a4246', .02)
     return g
-PIEZAS = dict(camion=vehiculo(_cam[0]), suv=vehiculo(_suv[0]), pickup=vehiculo(_pick[0]), rueda=vehiculo(_rue), ruedac=vehiculo(_ruc), caja=cajita, pin=pin, celular=equipo(4.1, 8.87), monitor=equipo(9.6, 6))
-for j, (k, fn) in enumerate(PIEZAS.items()): import forma; f = Forma(); fn(f); d = f.junta(); d[0] = d[0]+[j*60-150, 400 if k != 'rueda' and k != 'camion' else 400, 0]; obs[k] = objeto(k, *d); info[k] = (j*60-150, 400)
+PIEZAS = dict(**ANDAN, camion=vehiculo(_cam[0]), suv=vehiculo(_suv[0]), pickup=vehiculo(_pick[0]), rueda=vehiculo(_rue), ruedac=vehiculo(_ruc), caja=cajita, pin=pin, celular=equipo(4.1, 8.87), monitor=equipo(9.6, 6))
+FORMAS = {}
+for j, (k, fn) in enumerate(PIEZAS.items()): import forma; f = Forma(); fn(f); FORMAS[k] = f; d = f.junta(); d[0] = d[0]+[j*60-150, 400 if k != 'rueda' and k != 'camion' else 400, 0]; obs[k] = objeto(k, *d); info[k] = (j*60-150, 400)
 # luces
 W_ = bpy.data.worlds.new('w'); S.world = W_; W_.use_nodes = True; T = W_.node_tree; bg = T.nodes.get('Background') or T.nodes.new('ShaderNodeBackground')
 sun = bpy.data.lights.new('sol', 'SUN'); so = bpy.data.objects.new('sol', sun); bpy.context.collection.objects.link(so); from mathutils import Vector; so.rotation_euler = Vector((.52, .62, -.72)).to_track_quat('-Z', 'Y').to_euler()
@@ -115,12 +118,13 @@ def une(l, spp):
     for ob, q in l: o[q] = vert(ob, spp)
     return o
 def codifica(c): return np.clip(np.sqrt(np.clip(c, 0, 4)/4)*255+.5, 0, 255).astype('u1')
-def exporta(nom, v, n, f, d, e, extra, centro, mt, alb):
+def exporta(nom, v, n, f, d, e, extra, centro, mt, alb, hu=None, gente=()):
+    hu = np.zeros((len(v), 3)) if hu is None or not len(gente) else hu
     # une vértices casi iguales y promedia el ruido
-    k = np.concatenate([np.round(v*400), np.round(n*6), mt[:, None], np.round(np.sqrt(alb)*24)], 1).astype('i4'); _, i, inv = np.unique(k, axis=0, return_index=True, return_inverse=True); inv = inv.ravel(); c = np.bincount(inv)[:, None]; m = lambda a: np.stack([np.bincount(inv, a[:, j]) for j in range(3)], 1)/c; v, n, d, e, mt = v[i]-centro, n[i], m(d), m(e), mt[i]; f = inv[f]; f = f[(f[:, 0] != f[:, 1]) & (f[:, 1] != f[:, 2]) & (f[:, 0] != f[:, 2])]
-    orden = np.full(len(v), -1); u, pr = np.unique(f.ravel(), return_index=True); sec = u[np.argsort(pr)]; orden[sec] = np.arange(len(sec)); v, n, d, e, mt, f = v[sec], n[sec], d[sec], e[sec], mt[sec], orden[f]; lo, hi = v.min(0), v.max(0); q = np.round((v-lo)/np.maximum(hi-lo, 1e-6)*65535).astype('i8')
-    dl = lambda a, t: np.diff(a, axis=0, prepend=0*a[:1]).astype(t); pl = dl(q, 'i4').astype('u2'); par = [((pl >> 0) & 255).astype('u1').T.tobytes(), (pl >> 8).astype('u1').T.tobytes(), dl(codifica(d).astype('i2'), 'u1').T.tobytes(), dl(codifica(e).astype('i2'), 'u1').T.tobytes(), dl(np.round(n*28).astype('i2'), 'u1').T.tobytes(), dl(mt.astype('i2')[:, None], 'u1').tobytes()]; idx = np.diff(f.ravel(), prepend=0).astype('i4'); zz = ((idx << 1) ^ (idx >> 31)).astype('u4'); par += [((zz >> s) & 255).astype('u1').tobytes() for s in (0, 8, 16)]
-    cab = json.dumps(dict(v=len(v), i=f.size, lo=lo.round(4).tolist(), hi=hi.round(4).tolist(), **extra)).encode(); b = gzip.compress(struct.pack('<I', len(cab))+cab+b''.join(par), 9); (SAL/f'{nom}.bin').write_bytes(b); print('  ', nom, len(v), f.size//3, len(b)//1024, 'KB', round(time.time()-t0), 's', flush=True)
+    k = np.concatenate([np.round(v*400), np.round(n*6), mt[:, None], np.round(np.sqrt(alb)*24), hu[:, :2]], 1).astype('i4'); _, i, inv = np.unique(k, axis=0, return_index=True, return_inverse=True); inv = inv.ravel(); c = np.bincount(inv)[:, None]; m = lambda a: np.stack([np.bincount(inv, a[:, j]) for j in range(3)], 1)/c; v, n, d, e, mt = v[i]-centro, n[i], m(d), m(e), mt[i]; hu = hu[i]; f = inv[f]; f = f[(f[:, 0] != f[:, 1]) & (f[:, 1] != f[:, 2]) & (f[:, 0] != f[:, 2])]
+    orden = np.full(len(v), -1); u, pr = np.unique(f.ravel(), return_index=True); sec = u[np.argsort(pr)]; orden[sec] = np.arange(len(sec)); v, n, d, e, mt, f = v[sec], n[sec], d[sec], e[sec], mt[sec], orden[f]; hu = hu[sec]; lo, hi = v.min(0), v.max(0); q = np.round((v-lo)/np.maximum(hi-lo, 1e-6)*65535).astype('i8')
+    dl = lambda a, t: np.diff(a, axis=0, prepend=0*a[:1]).astype(t); pl = dl(q, 'i4').astype('u2'); par = [((pl >> 0) & 255).astype('u1').T.tobytes(), (pl >> 8).astype('u1').T.tobytes(), dl(codifica(d).astype('i2'), 'u1').T.tobytes(), dl(codifica(e).astype('i2'), 'u1').T.tobytes(), dl(np.round(n*28).astype('i2'), 'u1').T.tobytes(), dl(mt.astype('i2')[:, None], 'u1').tobytes()] + ([dl(np.round(hu).astype('i2'), 'u1').T.tobytes()] if len(gente) else []); idx = np.diff(f.ravel(), prepend=0).astype('i4'); zz = ((idx << 1) ^ (idx >> 31)).astype('u4'); par += [((zz >> s) & 255).astype('u1').tobytes() for s in (0, 8, 16)]
+    cab = json.dumps(dict(v=len(v), i=f.size, gente=[[round(float(p[0]-centro[0]), 3), round(float(p[1]), 3), p[2]] for p in gente], lo=lo.round(4).tolist(), hi=hi.round(4).tolist(), **extra)).encode(); b = gzip.compress(struct.pack('<I', len(cab))+cab+b''.join(par), 9); (SAL/f'{nom}.bin').write_bytes(b); print('  ', nom, len(v), f.size//3, len(b)//1024, 'KB', round(time.time()-t0), 's', flush=True)
 # guarda cada paso para poder retomar; borrar /tmp/horno si cambia un modelo
 TMP = __import__('pathlib').Path('/tmp/horno'); TMP.mkdir(exist_ok=True)
 largo = lambda k: len(obs[k][0][1]) if isinstance(obs[k], list) else len(obs[k].data.vertices)
@@ -139,14 +143,17 @@ for noche in (0, 1):
     for k in ([*PIEZAS, *SOLO, 'fondo', 'sur'] if (len(sys.argv) < 3 or os.environ.get('PIEZAS')) else SOLO):
         ar = TMP/f'{k}_{noche}.npy'
         if ar.exists() and len(q := np.load(ar)) == largo(k): res[k, noche] = q; continue
-        solo(k); res[k, noche] = une(obs[k], SPP) if isinstance(obs[k], list) else vert(obs[k], SPP); np.save(ar, res[k, noche]); print('  luz', k, noche, round(time.time()-t0), 's', flush=True)
-    for i in ([] if os.environ.get('SINSUELO') else SOLO):
+        solo(k); modo(noche)
+        if str(k).startswith('anda'): bg.inputs[0].default_value = (1, 1, 1, 1); bg.inputs[1].default_value = 1; sun.energy = 0  # solo color y sombra propia: la luz la pone mundo.js según hacia dónde camina
+        res[k, noche] = une(obs[k], SPP) if isinstance(obs[k], list) else vert(obs[k], SPP); np.save(ar, res[k, noche]); print('  luz', k, noche, round(time.time()-t0), 's', flush=True)
+    modo(noche)
+    for i in ([] if os.environ.get("SINSUELO") else [int(a) for a in os.environ["SUELOS"].split(",")] if os.environ.get("SUELOS") else SOLO):
         # la luz del suelo se calcula a media resolución y se multiplica por la textura completa
         solo(i); h, w = H//2, W//2; o = sue[i]; b = bpy.data.images.new(f'h{i}{noche}', w, h, float_buffer=True); N = o.data.materials[0].node_tree.nodes; N['horno'].image = b; N.active = N['horno']; C.samples = max(8, SPP//3); activa(o); R.use_pass_color = R.use_pass_emit = False; bpy.ops.object.bake(type='DIFFUSE', target='IMAGE_TEXTURES'); R.use_pass_color = R.use_pass_emit = True; a = np.zeros(w*h*4, 'f4'); b.pixels.foreach_get(a); il = np.minimum(a.reshape(h, w, 4)[::-1, :, :3], 14)
         fr = [int((q-Z0)*PX/2) for q in (-3.1, 3.3)]; il = np.concatenate([gaussian_filter(p, (1.5, 1.5, 0), mode='nearest') for p in np.split(il, fr)]); il = il.repeat(2, 0).repeat(2, 1)[:H, :W]; fr = [2*q for q in fr]; il = np.concatenate([il, il[-1:].repeat(max(0, H-len(il)), 0)]); il = np.concatenate([gaussian_filter(p, (1, 1, 0), mode='nearest') for p in np.split(il, fr)])
         Image.fromarray(codifica(il*suelo_img(i))).save(SAL/f's{i}{"n" if noche else "d"}.webp', quality=82, method=6); print('  suelo', i, noche, round(time.time()-t0), 's', flush=True)
 for k in {a for a, _ in res}:
     fo = info[k]
-    if isinstance(fo, tuple): o = obs[k]; f = Forma(); PIEZAS[k](f); d = f.junta(); exporta(k, d[0], d[1], d[5], res[k, 0], res[k, 1], {}, np.zeros(3), np.concatenate(f.mt), d[2]); continue
-    d = fo.junta(); exporta(f't{k}' if isinstance(k, int) else k, d[0], d[1], d[5], res[k, 0], res[k, 1], dict(vid=[[round(float(q), 3) for q in (p-[CX[k] if isinstance(k, int) else 0, 0, 0]).ravel()] for p in fo.vid]), np.array([CX[k] if isinstance(k, int) else 0, 0, 0]), np.concatenate(fo.mt), d[2])
+    if isinstance(fo, tuple): o = obs[k]; f = FORMAS[k]; d = f.junta(); exporta(k, d[0], d[1], d[5], res[k, 0], res[k, 1], {}, np.zeros(3), np.concatenate(f.mt), d[2], np.concatenate(f.hu), f.gente); continue
+    d = fo.junta(); exporta(f't{k}' if isinstance(k, int) else k, d[0], d[1], d[5], res[k, 0], res[k, 1], dict(vid=[[round(float(q), 3) for q in (p-[CX[k] if isinstance(k, int) else 0, 0, 0]).ravel()] for p in fo.vid]), np.array([CX[k] if isinstance(k, int) else 0, 0, 0]), np.concatenate(fo.mt), d[2], np.concatenate(fo.hu), fo.gente)
 json.dump([[round(a, 2) for a in p] for p in FAROLES], open(SAL/'faroles.json', 'w')); print('listo', round(time.time()-t0))

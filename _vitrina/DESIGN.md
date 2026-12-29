@@ -23,3 +23,7 @@
 - Clase `apretado`: con letra muy grande se oculta el párrafo para no achicar la calle.
 - La barra superior tiene fondo casi opaco (fc): opaco del todo, Chromium cortaba el 3D.
 - Realismo (29-dic-2026): `modelo/vehiculos.py` arma camión, SUV y camioneta con superficies curvas (diseño propio, sin marca); `modelo/detalle.py` genera el desgaste de madera, zinc, estuco, ladrillo y cartón. `mundo.js` suma reflejos según el material y dibuja el pasto con viento. `hornear.py 26` guarda avances en /tmp/horno (borrarlo si cambia un modelo).
+
+## Personas en movimiento (29-12-2026)
+
+24 peatones caminan por la vereda en dos carriles y esquivan los postes. Las personas de los locales y el perro se mueven en su lugar. Los huesos van en cada vertice (`hu`) y el movimiento lo calcula la tarjeta grafica en `persona(P)` de `dia/mundo.js`. Los modelos salen de `persona()` y `perro()` en `_vitrina/modelo/calle.py`.

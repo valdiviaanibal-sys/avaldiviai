@@ -12,24 +12,46 @@ def cuerpo(f, nodos, aristas, col, sub=2):
     if not m.skin_vertices: m.skin_vertices.new()
     for k, a in enumerate(nodos): m.skin_vertices[0].data[k].radius = (a[3], a[4]); m.skin_vertices[0].data[k].use_root = k == 0
     u = o.modifiers.new('u', 'SUBSURF'); u.levels = sub; aplica(o); f.malla(o, col, 0, 80)
-def persona(f, x, z, ry=0, polera='#d9572f', pantalon='#2c3e57', piel='#c98f6b', pelo='#2e1d14', y=.16, brazo=(.25, .25), gorro=None, falda=False, esc=1.0):
+def persona(f, x, z, ry=0, polera='#d9572f', pantalon='#2c3e57', piel='#c98f6b', pelo='#2e1d14', y=.16, brazo=(.25, .25), gorro=None, falda=False, esc=1.0, lleva=None, mochila=None):
+    """cada vértice lleva quién es, qué hueso lo mueve (1 torso, 2 cabeza, 3-4 brazos, 5-6 piernas) y cuánto; el movimiento lo hace mundo.js"""
+    if F0 < z and y == .16: z = min(z, -4.25)  # la vereda de afuera queda libre para los que caminan
+    q = len(f.gente); f.gente.append([x+f.pila[-1][1][0], z, ry]); sm = lambda a, b, t: (lambda k: k*k*(3-2*k))(np.clip((t-a)/(b-a), 0, 1))
+    def hueso(h): f.q = None if h is None else (q, h if callable(h) else (lambda v: (np.full(len(v), h), np.full(len(v), 255))))
+    piernas = lambda v: (np.where(v[:, 0] < 0, 5, 6), np.full(len(v), 255)); camisa = lambda v: (np.where(v[:, 0] < 0, 3, 4), 255*np.maximum(sm(.145, .20, np.abs(v[:, 0])), sm(.115, .165, v[:, 2]))*(v[:, 1] < 1.52)); cuello = lambda v: (np.full(len(v), 2), 255*sm(1.44, 1.56, v[:, 1]))
     with f.en(x, y, z, ry, esc):
-        pierna = lambda k, a: [(k*.095, .88, 0, .105, .11), (k*.10, .52, .02+a, .072, .078), (k*.105, .10, -.02+a*.4, .052, .055)]
-        a = rng.uniform(-.05, .05); A, B_ = pierna(-1, a), pierna(1, -a); cuerpo(f, [(0, .96, 0, .15, .115), *A, *B_], [(0, 1), (1, 2), (2, 3), (0, 4), (4, 5), (5, 6)], pantalon)
+        hueso(piernas)
+        pierna = lambda k, a: [(k*.088, .86, 0, .092, .10), (k*.10, .52, .02+a, .072, .078), (k*.105, .10, -.02+a*.4, .052, .055)]
+        a = rng.uniform(-.05, .05); A, B_ = pierna(-1, a), pierna(1, -a); cuerpo(f, [(0, .95, 0, .112, .082), *A, *B_], [(0, 1), (1, 2), (2, 3), (0, 4), (4, 5), (5, 6)], pantalon)
         for k, P in ((-1, A), (1, B_)): f.caja(k*.108, 0, P[2][2]+.055, .10, .10, .27, '#2a221d', .045, .1)
-        if falda: f.tubo([0, .56, 0], [0, 1.0, 0], .235, pantalon, .15, 18, False, 3)
-        N = [(0, .95, 0, .155, .112), (0, 1.12, .01, .14, .10), (0, 1.30, .015, .165, .115), (0, 1.43, 0, .075, .07)]; E = [(0, 1), (1, 2), (2, 3)]; M = []
+        hueso(1)
+        if falda: f.tubo([0, .56, 0], [0, .93, 0], .235, pantalon, .165, 24, False, 3)
+        N = [(0, .86, 0, .172, .128), (0, .96, 0, .160, .118), (0, 1.12, .01, .142, .102), (0, 1.30, .015, .165, .115), (0, 1.45, 0, .078, .072)]; E = [(0, 1), (1, 2), (2, 3), (3, 4)]; M = []
         for k, b in zip((-1, 1), brazo):
-            h = np.array([k*.185, 1.385, 0]); e = h+np.array([k*(.075-.02*b), -.255+.09*b, .02+.17*b]); d = np.array([-k*.05*b, -.25+.42*b, .05+.2*b]); w = e+d/np.linalg.norm(d)*.24; n = len(N); N += [(*h, .072, .072), (*e, .052, .054), (*(e+(w-e)*.86), .04, .042)]; E += [(2, n), (n, n+1), (n+1, n+2)]; M.append((w, (w-e)/.24))
-        cuerpo(f, N, E, polera); cuerpo(f, [(0, 1.42, 0, .052, .052), (0, 1.52, .012, .050, .055)], [(0, 1)], piel, 1)
-        for (w, d), k in zip(M, (-1, 1)): cuerpo(f, [(*(w-d*.05), .032, .03), (*(w+d*.03), .042, .024), (*(w+d*.115), .030, .016), (*(w+d*.05+[-k*.045, 0, .02]), .013, .013)], [(0, 1), (1, 2), (1, 3)], piel, 1)
-        f.bola(0, 1.635, .012, .098, piel, (.80, 1.16, .98), 18, 14); f.bola(0, 1.575, .038, .062, piel, (.92, .85, .95), 14, 10); f.bola(0, 1.615, .112, .016, piel, (.8, 1.3, 1), 8, 6); [f.bola(k*.080, 1.622, .0, .020, piel, (.45, 1.3, .8), 8, 6) for k in (-1, 1)]
+            h = np.array([k*.185, 1.385, 0]); e = h+np.array([k*(.075-.02*b), -.255+.09*b, .02+.17*b]); d = np.array([-k*.05*b, -.25+.42*b, .05+.2*b]); w = e+d/np.linalg.norm(d)*.24; n = len(N); N += [(*h, .072, .072), (*e, .052, .054), (*(e+(w-e)*.86), .04, .042)]; E += [(3, n), (n, n+1), (n+1, n+2)]; M.append((w, (w-e)/.24))
+        hueso(camisa); cuerpo(f, N, E, polera); hueso(cuello); cuerpo(f, [(0, 1.36, 0, .056, .056), (0, 1.48, .006, .052, .054), (0, 1.60, .010, .052, .056)], [(0, 1), (1, 2)], piel, 1)
+        for (w, d), k in zip(M, (-1, 1)): hueso(3 if k < 0 else 4); cuerpo(f, [(*(w-d*.05), .032, .03), (*(w+d*.03), .042, .024), (*(w+d*.115), .030, .016), (*(w+d*.05+[-k*.045, 0, .02]), .013, .013)], [(0, 1), (1, 2), (1, 3)], piel, 1)
+        w = M[1][0]
+        if lleva == 'fono': f.caja(w[0]-.02, w[1]-.02, w[2]+.06, .075, .15, .012, NEGRO, .004, rx=-.5)
+        elif lleva == 'tablet': f.caja(w[0]-.08, w[1]-.05, w[2]+.08, .20, .27, .014, NEGRO, .005, rx=-.7); f.caja(w[0]-.08, w[1]-.03, w[2]+.074, .17, .23, .008, '#bfe6da', 0, rx=-.7)
+        elif lleva == 'bolsa': f.caja(w[0]+.02, w[1]-.47, w[2], .13, .34, .26, '#cdb48a', .012); [f.tubo([w[0]+.02, w[1]-.14, w[2]+s_*.07], [w[0]+.01, w[1]-.03, w[2]], .006, '#8a6f49', lados=5) for s_ in (-1, 1)]
+        if mochila: hueso(1); f.caja(0, 1.02, -.18, .30, .42, .17, mochila, .06, .1); f.caja(0, 1.06, -.275, .20, .20, .05, mochila, .02); [f.tubo([k*.10, 1.42, -.08], [k*.11, 1.40, .105], .018, mochila, lados=6) for k in (-1, 1)]; [f.tubo([k*.11, 1.40, .105], [k*.12, 1.10, .10], .018, mochila, lados=6) for k in (-1, 1)]
+        hueso(2); f.bola(0, 1.635, .012, .098, piel, (.80, 1.16, .98), 18, 14); f.bola(0, 1.575, .038, .062, piel, (.92, .85, .95), 14, 10); f.bola(0, 1.615, .112, .016, piel, (.8, 1.3, 1), 8, 6); [f.bola(k*.080, 1.622, .0, .020, piel, (.45, 1.3, .8), 8, 6) for k in (-1, 1)]
         for k in (-1, 1): f.bola(k*.031, 1.645, .092, .0115, '#f3efe9', (1.3, .8, .7), 8, 6); f.bola(k*.031, 1.645, .1, .0065, '#20150f', nx=8, ny=6); f.bola(k*.032, 1.668, .096, .016, pelo, (1.3, .3, .5), 8, 5)
         f.bola(0, 1.578, .097, .020, '#a45f52', (1.25, .28, .45), 8, 5)
         f.bola(0, 1.662, -.012, .104, pelo, (.86, 1.05, 1.0), 18, 10, .03, medio=True); f.bola(0, 1.625, -.040, .092, pelo, (.88, 1.12, .82), 14, 10, .04)
         if falda: f.bola(0, 1.55, -.062, .085, pelo, (.95, 1.5, .6), 12, 9, .06)
-        if gorro == 'chef': f.tubo([0, 1.70, 0], [0, 1.79, 0], .097, BLANCO, .10, 20); f.bola(0, 1.83, 0, .135, BLANCO, (1, .55, 1), 16, 9, .05); f.caja(0, .62, .118, .30, .60, .012, BLANCO, .006)
+        if gorro == 'chef': f.tubo([0, 1.70, 0], [0, 1.79, 0], .097, BLANCO, .10, 20); f.bola(0, 1.83, 0, .135, BLANCO, (1, .55, 1), 16, 9, .05); hueso(1); f.caja(0, .62, .118, .30, .60, .012, BLANCO, .006); hueso(2)
         elif gorro: f.bola(0, 1.675, -.004, .112, gorro, (.92, .95, 1.06), 20, 9, medio=True); f.caja(0, 1.672, .125, .165, .014, .10, gorro, .006, .1)
+        hueso(None)
+def perro(f, x, z, ry, col='#a8713d'):
+    """la cola (hueso 7) se mueve sola"""
+    q = len(f.gente); f.gente.append([x+f.pila[-1][1][0], z, ry])
+    with f.en(x, .16, z, ry):
+        T = [(0, .43, -.20, .075, .085), (0, .42, 0, .08, .088), (0, .44, .20, .088, .105), (0, .56, .31, .055, .062), (0, .66, .37, .058, .062), (0, .635, .47, .032, .030)]; N = list(T); E = [(k, k+1) for k in range(5)]
+        for k in (-1, 1):
+            for b, zz, d in ((2, .20, .02), (0, -.20, -.05)): n = len(N); N += [(k*.075, .27, zz+d*.6, .036, .042), (k*.075, .13, zz+d*.2, .022, .024), (k*.075, .025, zz+.03, .026, .034)]; E += [(b, n), (n, n+1), (n+1, n+2)]
+        cuerpo(f, N, E, col); [f.bola(k*.055, .70, .345, .035, '#7a4d28', (.5, 1.5, .9), 10, 8) for k in (-1, 1)]; [f.bola(k*.030, .675, .425, .009, '#120c08', nx=8, ny=6) for k in (-1, 1)]; f.bola(0, .645, .505, .015, '#120c08', nx=8, ny=6); f.tubo([0, .52, .275], [0, .55, .30], .068, '#b3341f', lados=16)
+        f.q = (q, lambda v: (np.full(len(v), 7), 255*np.clip((-.24-v[:, 2])/.24, 0, 1))); cuerpo(f, [(0, .46, -.26, .026, .026), (0, .55, -.36, .021, .021), (0, .66, -.41, .013, .013)], [(0, 1), (1, 2)], col); f.q = None
 def auto(f, x, z, col, ry=0, furgon=False, y=0):
     with f.en(x, y, z, ry):
         L = 4.1 if not furgon else 4.6
@@ -177,7 +199,7 @@ def fondo_comun(f, i):
     r = [('#f1e6cf', '#b3341f'), ('#e4b84d', '#3c6f8a'), ('#9cc0c4', '#7b3b2f'), ('#d97b56', '#54636a'), ('#dfe5e0', '#3f7d58'), ('#8fb08a', '#c4702e'), ('#c6574a', '#dfe3e2'), ('#7f9fc0', '#8c3b2e')]
     for k, x in enumerate((-9.6, -1.2, 7.4)): m, t = r[(i*3+k*5) % 8]; casa(f, x+rng.uniform(-.6, .6), -15.2-(k % 2)*2.2, rng.uniform(5.2, 6.4), rng.uniform(2.9, 3.7), rng.uniform(4.4, 5.4), m, t)
     for x in (-13+4.3, 3.2, 11.6): arbol(f, x+rng.uniform(-.5, .5), -24.5+rng.uniform(-1.5, 1.5), rng.uniform(1.1, 1.5), -.1)
-    arbol(f, -5.6, -14.3, 1.1); arbol(f, 11.5, -13.7, 1.0); poste(f, -13); pasto(f, -13, 13, -14.5, -11.8, 170); pasto(f, 3.6, 13, -11.8, -5.9, 190); pasto(f, -13, -10.9, -11.8, -5.9, 60); cerca(f, -4.8, 2.6, -12.6)
+    arbol(f, -5.6, -14.3 if i != 2 else -21, 1.1); arbol(f, 11.5, -13.7, 1.0); poste(f, -13); pasto(f, -13, 13, -14.5, -11.8, 170); pasto(f, 3.6, 13, -11.8, -5.9, 190); pasto(f, -13, -10.9, -11.8, -5.9, 60); cerca(f, -4.8, 2.6, -12.6)
 def frente_comun(f, i, llena=True):
     f.m = 3
     for x in np.arange(-13+.65, 13, 1.3): f.caja(x, .0, -3.12, 1.27, .17, .2, '#c9c6bd', .03); f.caja(x, 0, 3.3, 1.27, .15, .2, '#c9c6bd', .03)
@@ -211,10 +233,10 @@ def bodega(f):
     f.caja(-3.1, 2.7, -4.05, .44, .34, 1.7, '#23303a', .06)
     for x, y, r in ((1.0, .32, .1), (2.0, .32, -.1), (1.45, .95, .25), (.95, .95, .0)): carton(f, x-.2, y, -4.75+.0, .8, ry=r)
     f.__setattr__('m', 1); f.caja(1.3, .16, -4.75, 2.6, .14, 1.0, '#94714a', .02); f.__setattr__('m', 0)
-    persona(f, -1.5, -3.5, 2.6, '#ff6a1a', '#27323a', gorro='#ffc61a', brazo=(.9, .5)); persona(f, -7.6, -6.6, .3, '#1a5fc4', '#2b2b2b', brazo=(.7, .7), gorro='#f4f1e8')
+    persona(f, -1.5, -4.85, .15, '#ff6a1a', '#27323a', gorro='#ffc61a', brazo=(.9, .5)); persona(f, -7.6, -6.6, .3, '#1a5fc4', '#2b2b2b', brazo=(.7, .7), gorro='#f4f1e8')
     with f.en(-7.7, .16, -8.1, 0):  # grúa horquilla
         f.caja(0, .3, 0, 1.2, .75, 1.7, '#ffc61a', .1); f.caja(0, 1.0, -.5, 1.1, .4, .6, NEGRO, .08); [f.tubo([a, 1, b], [a*.9, 2.2, b*.7], .04, NEGRO, lados=5) for a in (-.5, .5) for b in (-.7, .6)]; f.caja(0, 2.18, 0, 1.1, .06, 1.2, NEGRO, .02); [f.caja(a, .1, 1.0, .1, 2.6, .1, NEGRO, .02) for a in (-.35, .35)]; [f.caja(a, .35, 1.5, .14, .06, 1.0, ACERO, .01) for a in (-.3, .3)]; carton(f, 0, .42, 1.55, .9); [f.tubo([s*.5, .25, q], [s*.64, .25, q], .25, NEGRO, lados=10) for s in (-1, 1) for q in (-.6, .55)]
-    for x in (-10.3, -5.6, -1.0): f.tubo([x, .16, -3.5], [x, 1.05, -3.5], .1, '#ffc61a', lados=10); f.tubo([x, .5, -3.5], [x, .72, -3.5], .104, NEGRO, lados=10)
+    for x in (-10.3, -5.6, -1.0): f.tubo([x, .16, -4.95], [x, 1.05, -4.95], .1, '#ffc61a', lados=10); f.tubo([x, .5, -4.95], [x, .72, -4.95], .104, NEGRO, lados=10)
 def panaderia(f):
     M_, h = '#f3e3c3', 3.9
     local(f, -8.4, 1.8, h, 7, [(-7.6, -3.3, .95, 3.0), (-.95, .2, .16, 2.6)], M_, '#b98a5a', '#f6ead2', 6, 'tablas', tapa=False); techo2(f, -8.4, 1.8, h, 2.7, 7, '#b8402c', M_)
@@ -247,7 +269,7 @@ def supermercado(f):
     toldo(f, -10.8, -7.6, 3.6, F0+.5, .9, .35, '#17915a')
     for k in range(4):  # carros
         with f.en(-.35+k*.0+2.0-k*.42, .16, -3.95, 0): [f.caja(0, .5+q*.11, s*.24, .62, .02, .02, ACERO, 0) for q in range(4) for s in (-1, 1)]; [f.caja(s*.31, .5+q*.11, 0, .02, .02, .48, ACERO, 0) for q in range(4) for s in (-1, 1)]; [f.tubo([a, .06, b], [a, .84, b], .014, ACERO, lados=4) for a in (-.3, .3) for b in (-.23, .23)]; f.caja(.36, .86, 0, .05, .05, .52, '#d8402c', .01)
-    persona(f, -2.4, -4.4, .5, '#c43b7a', '#2c3e57', pelo='#1d1410', falda=True, brazo=(.6, .6)); persona(f, -5.1, -3.9, -1.3, '#4f8fb8', '#3a3a3a', brazo=(.3, .3)); f.caja(-2.05, .55, -3.95, .3, .38, .2, '#d9c39a', .02)
+    persona(f, -2.4, -4.4, .5, '#c43b7a', '#2c3e57', pelo='#1d1410', falda=True, brazo=(.5, .05), lleva='bolsa'); persona(f, -5.1, -3.9, -1.3, '#4f8fb8', '#3a3a3a', brazo=(.3, .3))
 def ruta(f):
     D = ((-8.6, '#8fbcc0', '#b8402c', 'KIOSCO'), (-2.95, '#e6bb52', '#35708f', 'ALMACÉN'), (2.05, '#eee2ca', '#3f7d58', 'BAZAR'))
     for k, (x, m, t, n) in enumerate(D):
@@ -255,8 +277,8 @@ def ruta(f):
         [f.caja(x+s*w/2, .1, F0+.04, .16, h, .18, BLANCO, .02) for s in (-1, 1)]; toldo(f, x-.6, x+2.0, 2.85, F0+.05, .85, .35, t); f.caja(x, 3.02, F0+.46, 2.5, .5, .1, t, .03); f.texto(n, x, 3.13, F0+.53, .27, BLANCO, .05, 1.6)
         estante(f, x+.6, F0-2.4, 2.4, 4, 2.0, .5); f.caja(x+.6, .16, F0-1.0, 2.5, .85, .5, '#94714a', .03)
         for q in (.1, .75, 1.4): cajon(f, x+q, .16, F0+.75, .58, .45, .34, elige(['#d8402c', '#f2a13b', '#7fb24f', '#f3cf45']))
-    persona(f, -9.6, -4.2, .5, '#7a5cd6', '#2b2b2b', brazo=(1.3, .2), pelo='#9a9a96'); persona(f, -5.6, -4.0, .9, '#ff6a1a', '#27323a', gorro='#ff6a1a', brazo=(.9, .6)); f.caja(-5.2, .95+.3, -3.62, .22, .32, .04, NEGRO, .02, ry=.9, luz=0); persona(f, -.35, -4.2, -.6, '#3f7d58', '#4a3a5a', brazo=(.4, .4), pelo='#6b3a1c', falda=True)
-    with f.en(.55, .16, -3.75, .4): f.caja(0, .22, 0, .5, .2, .2, '#c98d4e', .08); f.bola(.32, .5, 0, .13, '#c98d4e', nx=7, ny=5); f.caja(.44, .44, 0, .12, .08, .09, '#6b4326', .03); [f.tubo([a, 0, b], [a, .25, b], .03, '#c98d4e', lados=5) for a in (-.18, .18) for b in (-.07, .07)]; f.tubo([-.25, .38, 0], [-.42, .56, 0], .025, '#c98d4e', lados=4); [f.caja(.3, .6, s*.08, .05, .09, .04, '#6b4326', .01) for s in (-1, 1)]
+    persona(f, -9.6, -4.2, .5, '#7a5cd6', '#2b2b2b', brazo=(1.3, .2), pelo='#9a9a96'); persona(f, -5.6, -4.0, .9, '#ff6a1a', '#27323a', gorro='#ff6a1a', brazo=(.9, .6), lleva='tablet'); persona(f, -.35, -4.2, -.6, '#3f7d58', '#4a3a5a', brazo=(.4, .4), pelo='#6b3a1c', falda=True)
+    perro(f, .55, -4.3, 1.35)
     macetero(f, -6.3, -5.0, .9); macetero(f, -.6, -5.05, .7)
 def almacen(f):
     M_ = '#cf5a38'; h = 3.9; local(f, -9.2, 1.9, h, 7, [(-8.6, -4.6, .85, 2.9), (-3.4, -2.1, .16, 2.75), (-1.3, 1.3, .85, 2.9)], M_, '#8a5f3c', '#f3e3c3', 6)
@@ -269,7 +291,7 @@ def almacen(f):
         for j in range(3-i): 
             X = -8.7+j*.62+i*.3; Y = .16+i*.4; f.caja(X, Y, -4.75, .58, .36, .44, ['#d8402c', '#1a5fc4', '#ffc61a'][(i+j) % 3], .02); [f.tubo([X-.18+q*.12, Y+.3, -4.75+s], [X-.18+q*.12, Y+.47, -4.75+s], .04, '#3f6b45', .022, 5) for q in range(4) for s in (-.1, .1)]
     with f.en(-5.7, .16, -4.65): f.caja(0, .42, 0, 1.9, .07, .5, '#94714a', .02); f.caja(0, .62, -.24, 1.9, .4, .06, '#94714a', .02, rx=-.1); [f.caja(s*.8, 0, 0, .08, .44, .46, NEGRO, .02) for s in (-1, 1)]
-    persona(f, .75, -4.0, -.25, '#1a5fc4', '#2b2b2b', brazo=(1.0, .4), pelo='#1d1410'); f.caja(.52, 1.55, -3.45, .16, .3, .03, NEGRO, .02, luz=0); macetero(f, 1.55, -5.0, .7); macetero(f, -9.0, -4.9, .6) if False else None
+    persona(f, .75, -4.0, -.25, '#1a5fc4', '#2b2b2b', brazo=(.3, 1.0), pelo='#1d1410', lleva='fono'); macetero(f, 1.55, -5.0, .7); macetero(f, -9.0, -4.9, .6) if False else None
     for s in (0, .36): f.tubo([-3.95+s, .16, -4.95], [-3.95+s, .95, -4.95], .16, ['#d8d5cf', '#e8a22e'][s > 0], lados=10); f.tubo([-3.95+s, .95, -4.95], [-3.95+s, 1.1, -4.95], .06, ACERO, lados=8)
 def redes(f):
     M_ = '#2563c0'; h = 6.6; local(f, -8.4, .9, 3.4, 6.5, [(-7.8, -3.4, .5, 2.8), (-1.6, -.3, .16, 2.65)], M_, '#8a96a0', '#e6edf5', 7)
@@ -302,7 +324,7 @@ def minimarket(f):
     estante(f, -7.6, F0-3.4, 3.4, 4, 1.7, .6); estante(f, -7.6, F0-1.5, 3.2, 3, 1.1, .5); f.caja(-3.4, .16, F0-2.4, 2.2, 1.0, .7, '#0a5f48', .04); f.caja(-3.4, 1.16, F0-2.4, 2.3, .07, .8, BLANCO, .02); f.caja(-3.0, 1.22, F0-2.4, .5, .42, .06, NEGRO, .02, rx=-.2); persona(f, -3.3, F0-3.1, .0, '#0a5f48', '#27323a', brazo=(.6, .6), pelo='#6b3a1c'); persona(f, -5.0, F0-2.5, .8, '#7a5cd6', '#3a3a3a')
     estante(f, -1.7, F0-5.9, 2.6, 5, 2.6, .5); aire(f, -8.4, 4.3, F0-4.4); aire(f, -2.2, 4.3, F0-4.6)
     f.caja(.55, .16, -5.0, 1.0, 2.0, .8, '#d8402c', .06); f.caja(.55, .6, -4.58, .8, 1.35, .03, '#ffe9e2', .01, luz=4.5, luzd=.6); f.texto('BEBIDAS', .55, 1.2, -4.55, .15, '#d8402c', .01)
-    persona(f, -2.6, -3.9, -.9, '#1a5fc4', '#2b2b2b', brazo=(.4, .3)); f.caja(-2.95, .5, -3.75, .3, .4, .2, BLANCO, .03); cajon(f, -9.4, .16, -4.7, fruta='#f3cf45'); cajon(f, -8.4, .16, -4.7, fruta='#7fb24f'); macetero(f, -.1, -4.5, .5) if False else None
+    persona(f, -2.6, -3.9, -.9, '#1a5fc4', '#2b2b2b', brazo=(.3, .05), lleva='bolsa'); cajon(f, -9.4, .16, -4.7, fruta='#f3cf45'); cajon(f, -8.4, .16, -4.7, fruta='#7fb24f'); macetero(f, -.1, -4.5, .5) if False else None
 def relleno(f):
     for x, m, t, w in ((-8.8, '#e6bb52', '#7b3b2f', 6.2), (-1.3, '#9cc0c4', '#b8402c', 5.6), (6.6, '#f1e6cf', '#3f7d58', 6.4)): casa(f, x, F0-1.2, w, 3.4, 5.2, m, t)
     cerca(f, -12, -5.6, F0+.5); cerca(f, 3.6, 9.8, F0+.5); arbol(f, -5.4, F0-.4, 1.0); arbol(f, 2.0, F0-.6, 1.15); [lupino(f, rng.uniform(-12, 10), F0+.1+rng.uniform(-.4, .2)) for _ in range(24)]; persona(f, 2.4, -4.0, 1.2, '#d9572f'); persona(f, -4.2, -4.3, -1, '#4f8fb8')

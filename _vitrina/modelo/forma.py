@@ -10,7 +10,7 @@ def giro(rx=0, ry=0, rz=0):
     cx, sx, cy, sy, cz, sz = math.cos(rx), math.sin(rx), math.cos(ry), math.sin(ry), math.cos(rz), math.sin(rz)
     return np.array([[cy, 0, sy], [0, 1, 0], [-sy, 0, cy]]) @ np.array([[1, 0, 0], [0, cx, -sx], [0, sx, cx]]) @ np.array([[cz, -sz, 0], [sz, cz, 0], [0, 0, 1]])
 class Forma:
-    def __init__(s): s.v, s.n, s.c, s.d, s.e, s.f, s.k, s.vid, s.let, s.mt, s.m, s.pila = [], [], [], [], [], [], 0, [], [], [], 0, [(np.eye(3), np.zeros(3))]
+    def __init__(s): s.v, s.n, s.c, s.d, s.e, s.f, s.k, s.vid, s.let, s.mt, s.hu, s.gente, s.q, s.m, s.pila = [], [], [], [], [], [], 0, [], [], [], [], [], None, 0, [(np.eye(3), np.zeros(3))]
     # transformaciones anidadas: with f.en(x,y,z,ry)
     def en(s, x=0, y=0, z=0, ry=0, esc=1, rx=0, rz=0):
         R, t = s.pila[-1]; r = giro(rx, ry, rz) * esc
@@ -30,11 +30,11 @@ class Forma:
         with s.de(s.m if mat is None else mat): s.mete(q(co[vi].reshape(-1, 3)), q(cn[li].reshape(-1, 3)), np.arange(len(vi)*3).reshape(-1, 3), col, **k)
         if borra: bpy.data.objects.remove(o)
     def mete(s, v, n, f, col, luz=0, luzd=0, var=.04):
-        R, t = s.pila[-1]; v = np.asarray(v, float); n = np.asarray(n, float); m = len(v)
+        R, t = s.pila[-1]; v = np.asarray(v, float); n = np.asarray(n, float); m = len(v); v0 = v
         n = n @ R.T; n /= np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-9)
         c = lin(col); c = c * (1 + rng.uniform(-var, var)) if c.ndim == 1 else c
         if 1 <= s.m <= 4: g = (c * [.21, .72, .07]).sum(-1, keepdims=True); c = (c*.76 + g*.24)*.9  # pintura gastada por el clima
-        c = np.broadcast_to(np.clip(c, 0, 1), (m, 3)); s.v.append(v @ R.T + t); s.n.append(n); s.c.append(c); s.d.append(c * luzd); s.e.append(c * luz); s.mt.append(np.full(m, s.m))
+        c = np.broadcast_to(np.clip(c, 0, 1), (m, 3)); s.v.append(v @ R.T + t); s.n.append(n); s.c.append(c); s.d.append(c * luzd); s.e.append(c * luz); s.mt.append(np.full(m, s.m)); s.hu.append(np.stack([np.full(m, s.q[0]), *s.q[1](v0)], 1) if s.q else np.zeros((m, 3)))
         s.f.append(np.asarray(f, int) + s.k); s.k += m
     @staticmethod
     def _malla(a, b): i = np.arange(a * b).reshape(a, b); q = np.stack([i[:-1, :-1], i[1:, :-1], i[1:, 1:], i[:-1, 1:]], -1).reshape(-1, 4); return np.concatenate([q[:, [0, 1, 2]], q[:, [0, 2, 3]]])
