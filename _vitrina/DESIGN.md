@@ -30,3 +30,10 @@
 - `PUESTOS` dice quién está en cada local y qué hace; `ANDAN` y `VUELVEN`, quiénes caminan.
 - Las personas de `calle.py` solo aportan su sombra: `hornear.py` no las exporta.
 - Calzada de tres pistas: al fondo vienen, la del medio adelanta y la de adelante es del camión de la marca. `FLOTA` define vehículos y colores.
+
+## Realismo (29-12-2026)
+
+Referencia: reel de Nino Director (12 tecnicas: ruido, normales, rugosidad, oclusion, sombras, malla, barniz, reflejo planar, niebla, desenfoque, resplandor, ACES). Aplicadas en `dia/mundo.js`:
+- `relieve()` da volumen a muros, techos, roca y asfalto. `MOJA` define cuanto brilla de mojado el pavimento en cada parada.
+- `dibuja()`: silueta de lo que se mueve para su sombra, reflejo del pavimento a media resolucion, escena y acabado (resplandor, desenfoque al deslizar, vineta, grano). El tono ACES va en `CAB`/`FIN`; las pantallas de las apps no pasan por el, para que sus colores sean los reales.
+- Si el equipo va lento, `ciclo()` baja en orden: resolucion, reflejo, resolucion otra vez y acabado.
