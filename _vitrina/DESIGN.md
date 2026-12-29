@@ -16,7 +16,7 @@
 ## Portada en 3D "Un día de trabajo" (/nueva/)
 - Es una página promocional para negocios chilenos, se ve en el celular, con lenguaje de señales de ruta. Energía 3, Ritmo 3, Movimiento 3.
 - Recorrido horizontal (pedido por Valdivia): cada parada es una lámina; arriba la calle, abajo la información. Nunca se sobreponen. El desplazamiento marca la hora.
-- Textos en `_vitrina/dia.py` (sin opciones crea `index.html`, la portada vigente desde el 29-12-2026; con `--nueva`, una copia de prueba en `nueva/`). La portada anterior quedo en `anterior/` y en la etiqueta de git `portada-libro-2026-12-29`.
+- Textos en `_vitrina/dia.py` (sin opciones crea `index.html`, la portada vigente desde el 29-12-2026; con `--nueva`, una copia de prueba en `nueva/`). La portada anterior quedo en `anterior/` y en el historial de git, commit `1dd7f33`.
 - Modelos en `_vitrina/modelo/` (Python con `pip install bpy scipy`): `forma.py` piezas, `calle.py` paradas, `hornear.py` calcula la luz de día y de noche con Cycles y exporta `dia/calle/`. Todo: `hornear.py 40` (unos 35 min). Un tramo: `hornear.py 40 0`.
 - `dia/mundo.js` (Three.js r180 local, MIT) mezcla día y noche según la hora y anima camión, cajas, sellos, carteles y mar.
 - Sin WebGL, con ahorro de datos o con `?sin3d` se usan las fotos `dia/img/d0-8` y `m0-8`.
