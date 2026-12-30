@@ -256,6 +256,9 @@ h3{text-transform:none!important;letter-spacing:0!important;font-size:16px!impor
 .cara{border-top:1px solid var(--line);padding-top:12px;margin-top:12px}.cara .ayuda{margin:2px 0 8px}.cara input{width:104px}
 @media (hover:none){#r-editor tr:hover,.item:hover{background:transparent}}
 @media print{#hoja{border:0!important;box-shadow:none!important}#hoja .sello svg{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+.cbf{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin-bottom:8px}.cbf>div{flex:1 1 200px}.cbf input{width:100%}.imps{gap:10px}
+#hoja .cbw{padding:1.5mm 0 1mm;text-align:center;break-inside:avoid;line-height:0}#hoja .cbw svg{max-width:none}
+.falt{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
 </style>
 </head>
 <body>
@@ -333,7 +336,7 @@ function inicial(){
  sig: Math.max(...BASE.rec.map(r=>r.id))+1, sigA: Math.max(...BASE.ali.map(a=>a.id))+1
  };
 }
-function cargar(){ let t=null; try{ t=localStorage.getItem(KEY); if(t){ const x=JSON.parse(t); if(!Array.isArray(x.ali)||!Array.isArray(x.rec)) throw 0; S=x; return; } }catch(e){ try{ if(t) localStorage.setItem(KEY+'_danado',t); }catch(_){} } S=inicial(); S.rec=[{"id": 1, "nombre": "Galletas de avena y chocolate", "estado": "nueva", "tipo": "solido", "pesoFinal": 720, "porcion": 30, "medida": "1 galleta", "porciones": 24, "azuAdd": true, "grAdd": true, "naAdd": false, "ing": [{"a": 273, "b": 200, "n": 200}, {"a": 309, "b": 150, "n": 150}, {"a": 461, "b": 150, "n": 150}, {"a": 341, "b": 150, "n": 150}, {"a": 55, "b": 60, "n": 60}, {"a": 477, "b": 100, "n": 100}, {"a": 594, "b": 3, "n": 3}], "ref": ""}, {"id": 2, "nombre": "Granola de la casa", "estado": "nueva", "tipo": "solido", "pesoFinal": 540, "porcion": 40, "medida": "1/2 taza", "porciones": 13, "azuAdd": true, "grAdd": false, "naAdd": false, "ing": [{"a": 273, "b": 400, "n": 400}, {"a": 461, "b": 60, "n": 60}, {"a": 339, "b": 60, "n": 60}, {"a": 674, "b": 80, "n": 80}], "ref": ""}, {"id": 3, "nombre": "Pan integral artesanal", "estado": "nueva", "tipo": "solido", "pesoFinal": 760, "porcion": 50, "medida": "1 rebanada", "porciones": 15, "azuAdd": false, "grAdd": false, "naAdd": true, "ing": [{"a": 309, "b": 300, "n": 300}, {"a": 308, "b": 200, "n": 200}, {"a": 271, "b": 50, "n": 50}, {"a": 339, "b": 20, "n": 20}, {"a": 594, "b": 8, "n": 8}], "ref": ""}, {"id": 4, "nombre": "Queque de zanahoria", "estado": "nueva", "tipo": "solido", "pesoFinal": 850, "porcion": 60, "medida": "1 trozo", "porciones": 14, "azuAdd": true, "grAdd": true, "naAdd": false, "ing": [{"a": 309, "b": 250, "n": 250}, {"a": 461, "b": 200, "n": 200}, {"a": 402, "b": 200, "n": 200}, {"a": 339, "b": 120, "n": 120}, {"a": 55, "b": 180, "n": 180}, {"a": 594, "b": 3, "n": 3}], "ref": ""}, {"id": 5, "nombre": "Sopa de verduras", "estado": "nueva", "tipo": "solido", "pesoFinal": 1500, "porcion": 250, "medida": "1 plato", "porciones": 6, "azuAdd": false, "grAdd": false, "naAdd": false, "ing": [{"a": 402, "b": 300, "n": 300}, {"a": 365, "b": 200, "n": 200}, {"a": 594, "b": 4, "n": 4}, {"a": 339, "b": 15, "n": 15}], "ref": ""}]; S.sig=9; }
+function cargar(){ let t=null; try{ t=localStorage.getItem(KEY); if(t){ const x=JSON.parse(t); if(!Array.isArray(x.ali)||!Array.isArray(x.rec)) throw 0; S=migrar(x); return; } }catch(e){ try{ if(t) localStorage.setItem(KEY+'_danado',t); }catch(_){} } S=migrar(inicial()); S.rec=[{"id": 1, "nombre": "Galletas de avena y chocolate", "estado": "nueva", "tipo": "solido", "pesoFinal": 720, "porcion": 30, "medida": "1 galleta", "porciones": 24, "azuAdd": true, "grAdd": true, "naAdd": false, "ing": [{"a": 273, "b": 200, "n": 200}, {"a": 309, "b": 150, "n": 150}, {"a": 461, "b": 150, "n": 150}, {"a": 341, "b": 150, "n": 150}, {"a": 55, "b": 60, "n": 60}, {"a": 477, "b": 100, "n": 100}, {"a": 594, "b": 3, "n": 3}], "ref": ""}, {"id": 2, "nombre": "Granola de la casa", "estado": "nueva", "tipo": "solido", "pesoFinal": 540, "porcion": 40, "medida": "1/2 taza", "porciones": 13, "azuAdd": true, "grAdd": false, "naAdd": false, "ing": [{"a": 273, "b": 400, "n": 400}, {"a": 461, "b": 60, "n": 60}, {"a": 339, "b": 60, "n": 60}, {"a": 674, "b": 80, "n": 80}], "ref": ""}, {"id": 3, "nombre": "Pan integral artesanal", "estado": "nueva", "tipo": "solido", "pesoFinal": 760, "porcion": 50, "medida": "1 rebanada", "porciones": 15, "azuAdd": false, "grAdd": false, "naAdd": true, "ing": [{"a": 309, "b": 300, "n": 300}, {"a": 308, "b": 200, "n": 200}, {"a": 271, "b": 50, "n": 50}, {"a": 339, "b": 20, "n": 20}, {"a": 594, "b": 8, "n": 8}], "ref": ""}, {"id": 4, "nombre": "Queque de zanahoria", "estado": "nueva", "tipo": "solido", "pesoFinal": 850, "porcion": 60, "medida": "1 trozo", "porciones": 14, "azuAdd": true, "grAdd": true, "naAdd": false, "ing": [{"a": 309, "b": 250, "n": 250}, {"a": 461, "b": 200, "n": 200}, {"a": 402, "b": 200, "n": 200}, {"a": 339, "b": 120, "n": 120}, {"a": 55, "b": 180, "n": 180}, {"a": 594, "b": 3, "n": 3}], "ref": ""}, {"id": 5, "nombre": "Sopa de verduras", "estado": "nueva", "tipo": "solido", "pesoFinal": 1500, "porcion": 250, "medida": "1 plato", "porciones": 6, "azuAdd": false, "grAdd": false, "naAdd": false, "ing": [{"a": 402, "b": 300, "n": 300}, {"a": 365, "b": 200, "n": 200}, {"a": 594, "b": 4, "n": 4}, {"a": 339, "b": 15, "n": 15}], "ref": ""}]; S.sig=9; }
 let falloGuardar=false;
 function guardar(){ try{ localStorage.setItem(KEY,JSON.stringify(S)); falloGuardar=false; }catch(e){ falloGuardar=true; } const b=$('#sin-guardar'); if(b) b.classList.toggle('hide',!falloGuardar); }
 cargar();
@@ -434,6 +437,13 @@ $('#r-nueva').onclick=()=>{
  S.rec.push(r); selId=r.id; guardar(); pintarLista(); pintarEditor();
 };
 const DATOS=[['neto','Contenido neto','ej. 180 g'],['elab','Elaboración','','date'],['venc','Vencimiento','','date'],['lote','Lote','ej. L-029'],['cons','Conservación','ej. lugar fresco y seco'],['fab','Fabricante','nombre o razón social'],['dir','Domicilio','calle, número, comuna'],['res','Resolución sanitaria','N°, fecha y Seremi'],['pais','País de origen','Chile']];
+const DEL_NEG={fab:'nombre',dir:'dir',res:'res'};
+function datoDe(rec,k){ const n=DEL_NEG[k]; return n?((S.neg||{})[n]||(rec.dat||{})[k]||''):(rec.dat||{})[k]||''; }
+/* mismo tipo de azúcar, con los azúcares bien declarados */
+function azucarSana(a){ const base=pl(a.n).replace(/_\d+$/,''); return S.ali.find(x=>x!==a&&x.f===a.f&&pl(x.n).replace(/_\d+$/,'')===base&&!(x.a&&x.a.length)&&x.v[5]>50); }
+/* plazo de las microempresas: hasta el 27-06-2030 */
+function esMicro(){ return !!(S.neg&&S.neg.micro) && new Date()<new Date(2030,5,27); }
+window.__micro=esMicro;
 function pintarAdic(rec){
  const ad=adiciones(rec,MAPA), N=[['azu','Azúcares','azúcar, miel, jarabes'],['gr','Grasas saturadas','aceite, mantequilla, crema'],['na','Sodio','sal, aditivos con sodio']];
  $('#e-adic').innerHTML=N.map(([k,n,ej])=>{ const m=(rec.mod||{})[k]||'auto', c=[...new Set(ad.causa[k])], quita=m==='no'&&c.length;
@@ -478,14 +488,16 @@ function pintarEditor(){
  <p class="ayuda">Las detecto según los ingredientes, incluidos los que ya vienen con azúcar, sal o grasa. Cámbialas solo si tu proveedor indica otra cosa.</p>
  <div class="adic" id="e-adic"></div>
  <label class="chk"><input type="checkbox" id="e-estr" ${estricto?'checked':''}> Modo estricto: evaluar los cuatro sellos aunque no haya adiciones</label>
+ <label class="chk"><input type="checkbox" id="n-micro" ${(S.neg||{}).micro?'checked':''}> Mi negocio es microempresa: imprimir sin sellos</label>
+ <p class="ayuda">Vale para todas las recetas. Es microempresa si vende hasta 2.400 UF al año. El Decreto 59 del Minsal (Diario Oficial, 30-06-2026) le da plazo hasta el 27-06-2030 para los sellos. Si vendes a supermercados, pregunta si te los piden igual.</p>
  <h3><span class="n">5</span>Alérgenos</h3>
  <p class="ayuda">Marcados según los ingredientes. Revisa también las trazas de tu cocina.</p>
  <div class="alerg" id="e-al"></div>
  <div class="campo"><label for="e-trz">Puede contener trazas de</label><input id="e-trz" value="${esc(rec.trazas||'')}" placeholder="ej. maní, nueces"></div>
  <details class="datos" ${rec.dat&&rec.dat.on?'open':''}><summary><span class="n">6</span>Datos del envase</summary>
- <p class="ayuda">El reglamento también los pide en el rótulo. Puedes imprimirlos aquí o llevarlos en otra parte del envase.</p>
+ <p class="ayuda">El reglamento también los pide en el rótulo. Puedes imprimirlos aquí o llevarlos en otra parte del envase. Fabricante, domicilio y resolución se escriben una vez y valen para todas las recetas.</p>
  <label class="chk"><input type="checkbox" id="d-on" ${rec.dat&&rec.dat.on?'checked':''}> Imprimirlos en esta etiqueta</label>
- <div class="dgrid">${DATOS.map(([k,n,ph,ty])=>`<div><label for="d-${k}">${n}</label><input id="d-${k}" type="${ty||'text'}" data-d="${k}" value="${esc((rec.dat||{})[k]||'')}" placeholder="${ph}"></div>`).join('')}</div></details>
+ <div class="dgrid">${DATOS.map(([k,n,ph,ty])=>`<div><label for="d-${k}">${n}</label><input id="d-${k}" type="${ty==='date'&&datoDe(rec,k)&&!/^[0-9]{4}-/.test(datoDe(rec,k))?'text':ty||'text'}" data-d="${k}" value="${esc(datoDe(rec,k))}" placeholder="${ph}"></div>`).join('')}</div></details><h3><span class="n">7</span>Código de barras</h3><div class="cbf"><div><label for="e-cb">Número o texto</label><input id="e-cb" value="${esc(rec.cb||'')}" placeholder="ej. 7801234567890" autocomplete="off"></div><button class="ghost" type="button" id="e-cbgen">Generar código interno</button></div><p class="ayuda">12 o 13 dígitos hacen un EAN-13, el que piden las tiendas. Con letras se hace un Code 128. El código interno sirve solo dentro de tu negocio.</p>
  </div><div id="e-res" class="ed-res"></div></div><div class="pie"><div id="e-pie"></div><button class="btn" type="button" id="e-ir">Ver etiqueta</button></div>`;
  pintarIng(rec); pintarExt(rec); pintarAdic(rec); pintarAler(rec);
  $('#e-extadd').onclick=()=>{ (rec.extras=rec.extras||[]).push({n:'',u:'mg',v:0}); guardar(); pintarExt(rec); };
@@ -497,9 +509,12 @@ function pintarEditor(){
  $('#e-ir').onclick=()=>$('#e-res').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});
  document.querySelectorAll('#r-editor [data-vol]').forEach(c=>c.onchange=()=>{ (rec.vol=rec.vol||{})[c.dataset.vol]=c.checked; guardar(); pintarResultado(rec); });
  $('#e-trz').oninput=e=>{rec.trazas=e.target.value; guardar(); pintarResultado(rec);};
+ $('#e-cb').oninput=e=>{ rec.cb=e.target.value; guardar(); pintarResultado(rec); };
+ $('#e-cbgen').onclick=()=>{ const d='20'+String(rec.id).padStart(10,'0'); rec.cb=d+ean13Dig(d); $('#e-cb').value=rec.cb; guardar(); pintarResultado(rec); };
  $('#d-on').onchange=e=>{(rec.dat=rec.dat||{}).on=e.target.checked; guardar(); pintarResultado(rec);};
- document.querySelectorAll('#r-editor [data-d]').forEach(i=>i.oninput=()=>{(rec.dat=rec.dat||{})[i.dataset.d]=i.value; guardar(); pintarResultado(rec);});
+ document.querySelectorAll('#r-editor [data-d]').forEach(i=>i.oninput=()=>{const k=i.dataset.d, n=DEL_NEG[k]; if(n) (S.neg=S.neg||{})[n]=i.value; else (rec.dat=rec.dat||{})[k]=i.value; guardar(); pintarResultado(rec);});
  { const v=$('#e-volver'); if(v) v.onclick=()=>{selId=null; pintarLista(); pintarEditor(); scrollTo(0,0);}; }
+ $('#n-micro').onchange=e=>{ (S.neg=S.neg||{}).micro=e.target.checked; guardar(); pintarLista(); pintarResultado(rec); };
  $('#e-estr').onchange=e=>{estricto=e.target.checked; pintarResultado(rec);};
  $('#e-add').onchange=e=>{
  const a=S.ali.find(x=>x.n===e.target.value); if(!a) return;
@@ -536,15 +551,52 @@ function pintarIng(rec){
  document.querySelectorAll('#e-ing [data-del]').forEach(b=>b.onclick=()=>{rec.ing.splice(+b.dataset.del,1); guardar(); pintarEditor();});
 }
 
+/* ---------- Código de barras (EAN-13 y Code 128, sin librerías) ---------- */
+const C128=["11011001100", "11001101100", "11001100110", "10010011000", "10010001100", "10001001100", "10011001000", "10011000100", "10001100100", "11001001000", "11001000100", "11000100100", "10110011100", "10011011100", "10011001110", "10111001100", "10011101100", "10011100110", "11001110010", "11001011100", "11001001110", "11011100100", "11001110100", "11101101110", "11101001100", "11100101100", "11100100110", "11101100100", "11100110100", "11100110010", "11011011000", "11011000110", "11000110110", "10100011000", "10001011000", "10001000110", "10110001000", "10001101000", "10001100010", "11010001000", "11000101000", "11000100010", "10110111000", "10110001110", "10001101110", "10111011000", "10111000110", "10001110110", "11101110110", "11010001110", "11000101110", "11011101000", "11011100010", "11011101110", "11101011000", "11101000110", "11100010110", "11101101000", "11101100010", "11100011010", "11101111010", "11001000010", "11110001010", "10100110000", "10100001100", "10010110000", "10010000110", "10000101100", "10000100110", "10110010000", "10110000100", "10011010000", "10011000010", "10000110100", "10000110010", "11000010010", "11001010000", "11110111010", "11000010100", "10001111010", "10100111100", "10010111100", "10010011110", "10111100100", "10011110100", "10011110010", "11110100100", "11110010100", "11110010010", "11011011110", "11011110110", "11110110110", "10101111000", "10100011110", "10001011110", "10111101000", "10111100010", "11110101000", "11110100010", "10111011110", "10111101110", "11101011110", "11110101110", "11010000100", "11010010000", "11010011100"];
+const EAN_L=['0001101','0011001','0010011','0111101','0100011','0110001','0101111','0111011','0110111','0001011'];
+const EAN_R=EAN_L.map(x=>[...x].map(b=>b==='1'?'0':'1').join('')), EAN_G=EAN_R.map(x=>[...x].reverse().join(''));
+const EAN_P=['LLLLLL','LLGLGG','LLGGLG','LLGGGL','LGLLGG','LGGLLG','LGGGLL','LGLGLG','LGLGGL','LGGLGL'];
+function ean13Dig(d){ let s=0; for(let i=0;i<12;i++) s+=(+d[i])*(i%2?3:1); return (10-s%10)%10; }
+function ean13Bits(d){ const p=EAN_P[+d[0]]; let b='101'; for(let i=1;i<=6;i++) b+=(p[i-1]==='L'?EAN_L:EAN_G)[+d[i]]; b+='01010'; for(let i=7;i<=12;i++) b+=EAN_R[+d[i]]; return b+'101'; }
+function code128Bits(s){ const v=[104]; let sum=104; for(let i=0;i<s.length;i++){ const x=s.charCodeAt(i)-32; v.push(x); sum+=x*(i+1); } v.push(sum%103); return v.map(x=>C128[x]).join('')+'1100011101011'; }
+function analizarCB(txt){
+ const t=String(txt||'').trim(); if(!t) return null;
+ if(/^\d{12,13}$/.test(t)){ const d=t.slice(0,12)+ean13Dig(t); return {tipo:'EAN-13',d,bits:ean13Bits(d),error:t.length===13&&d!==t?`El dígito verificador no coincidía. Lo corregí: ${d}. Compáralo con el código del producto.`:''}; }
+ if(/^[\x20-\x7e]{1,24}$/.test(t)) return {tipo:'Code 128',d:t,bits:code128Bits(t)};
+ return {error:'El código solo admite letras sin tildes, números y símbolos, hasta 24.'};
+}
+function cbSVG(cb,ancho){
+ /* barra más fina: 0,375 mm (3 puntos de una térmica de 203 dpi); nunca menos de 0,264 mm */
+ const e=cb.tipo==='EAN-13', q=e?[11,7]:[10,10], mods=cb.bits.length+q[0]+q[1], x=Math.min(.375,Math.floor(ancho/mods*1000)/1000); if(x<.264) return {corto:true};
+ const alto=e?14:12, h=alto/x, f=h*.2; let r=''; for(const m of cb.bits.matchAll(/1+/g)) r+=`<rect x="${m.index+q[0]}" y="0" width="${m[0].length}" height="${h*.78}"/>`;
+ const T=(x,a,s)=>`<text x="${x}" y="${h-1}" font-size="${f}" text-anchor="${a}">${esc(s)}</text>`;
+ return {x,svg:`<svg class="cb" viewBox="0 0 ${mods} ${h}" style="width:${mods*x}mm;height:${alto}mm" role="img" aria-label="Código de barras ${esc(cb.d)}" fill="#000" font-family="Arial,Helvetica,sans-serif" shape-rendering="crispEdges">${r}${e?T(q[0]-1.5,'end',cb.d[0])+T(q[0]+24,'middle',cb.d.slice(1,7))+T(q[0]+71,'middle',cb.d.slice(7)):T(mods/2,'middle',cb.d)}</svg>`};
+}
+/* ---------- Pasa los datos de la versión 2.2 al orden nuevo, sin borrar los originales ---------- */
+function migrar(S){
+ S.neg=S.neg||{nombre:'',dir:'',res:''};
+ if(S.neg.micro===undefined&&S.rec.some(r=>r.reg==='exento')) S.neg.micro=true;
+ const fe=s=>{ const m=String(s||'').trim().match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{2}|\d{4})$/); return m?`${m[3].length===2?'20'+m[3]:m[3]}-${m[2].padStart(2,'0')}-${m[1].padStart(2,'0')}`:''; };
+ for(const r of S.rec){ if(r.mig) continue; r.mig=1; const d=r.dat=r.dat||{};
+  if(r.cn&&!d.neto) d.neto=r.cn; if(r.cons&&!d.cons) d.cons=r.cons;
+  for(const [v,k] of [['fe','elab'],['fv','venc']]) if(r[v]&&!d[k]) d[k]=fe(r[v])||r[v];
+  if(d.on===undefined&&(r.cn||r.fe||r.fv||r.cons||S.neg.nombre||S.neg.dir||S.neg.res)) d.on=true;
+  if(r.ale){ const sobra=[]; for(const p of String(r.ale).split(/[,;]| y /)){ const t=p.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim(); if(!t) continue;
+    const x=[['Gluten',/trigo|gluten|avena|cebada|centeno/],['Crustáceos',/crustac|camaron/],['Huevo',/huevo/],['Pescado',/pescad/],['Maní',/mani/],['Soya',/soya|soja/],['Leche',/leche|lacte|lactosa/],['Nueces',/nuez|nueces|almendra|avellana/],['Sulfitos',/sulfit/]].find(([,re])=>re.test(t));
+    if(x) (r.alm=r.alm||{})[x[0]]=true; else sobra.push(p.trim()); } if(sobra.length) r.aleOtros=sobra.join(', '); }
+ }
+ return S;
+}
+window.__mig=migrar; window.__cb=analizarCB;
 /* ---------- Resultado y etiqueta ---------- */
 const NOMS={kcal:'Energía',azu:'Azúcares totales',sat:'Grasas saturadas',na:'Sodio'};
 /* Art. 115 del RSA (las láminas del Minsal conservan el decimal: 23,0). 100 o más, entero; de 10 a menos de 100, hasta un decimal; bajo 10, hasta dos. El 5 sube. */
 function numRSA(x){ if(!isFinite(x)) return '—'; const red=(v,d)=>Math.round((v+1e-9)*10**d)/10**d; let d=x>=100?0:x>=10?1:2, y=red(x,d); if(y>=100) d=0; else if(y>=10&&d===2) d=1; y=red(x,d); return y===0?'0':y.toLocaleString('es-CL',{minimumFractionDigits:d,maximumFractionDigits:d}); }
 window.__num=numRSA; window.__adic=adiciones; window.__aler=alergReceta; window.__mapa=()=>MAPA;
-const PRESETS={'80x0':[80,0,4,'Rollo continuo 80 mm'],'80x60':[80,60,3,'80 × 60 mm'],'100x50':[100,50,3,'100 × 50 mm'],'60x40':[60,40,2,'60 × 40 mm'],'50x30':[50,30,2,'50 × 30 mm'],'custom':[0,0,0,'Personalizado…']};
+const PRESETS={'80x0':[80,0,4,'Rollo continuo 80 mm'],'80x60':[80,60,3,'80 × 60 mm'],'100x50':[100,50,3,'100 × 50 mm'],'60x40':[60,40,2,'60 × 40 mm'],'50x50':[50,50,2,'50 × 50 mm'],'50x30':[50,30,2,'50 × 30 mm'],'custom':[0,0,0,'Personalizado…']};
 let recActual=null; // receta en pantalla: cada una recuerda su propio papel
-function papel(){ if(recActual&&recActual.papel&&recActual.papel.w>=20) return recActual.papel; try{const p=JSON.parse(localStorage.getItem('etiquetas_papel_v1')); if(p&&p.w>=20) return p;}catch(e){} return {pre:'80x0',w:80,h:0,m:4}; }
-function guardarPapel(p){ try{localStorage.setItem('etiquetas_papel_v1',JSON.stringify(p));}catch(e){} if(recActual){ recActual.papel=p; guardar(); } }
+function papel(){ if(modoImp==='sellos') return recActual&&recActual.papelS&&recActual.papelS.w>=20?recActual.papelS:{pre:'80x0',w:80,h:0,m:4}; if(recActual&&recActual.papel&&recActual.papel.w>=20) return recActual.papel; try{const p=JSON.parse(localStorage.getItem('etiquetas_papel_v1')); if(p&&p.w>=20) return p;}catch(e){} return {pre:'80x0',w:80,h:0,m:4}; }
+function guardarPapel(p){ if(modoImp==='sellos'){ if(recActual){ recActual.papelS=p; guardar(); } return; } try{localStorage.setItem('etiquetas_papel_v1',JSON.stringify(p));}catch(e){} if(recActual){ recActual.papel=p; guardar(); } }
 const KMIN=0.67; // por debajo de esto la letra deja de ser legible
 function paginas(h,disp,hor){
  // Simula cómo el navegador corta la hoja: nunca parte una fila, el encabezado de la tabla se repite
@@ -633,12 +685,12 @@ function selloSVG(k,cm){
  <g fill="#fff" text-anchor="middle" font-family="Arial,SelloArial,'Liberation Sans',Helvetica,sans-serif" font-weight="700">${men}${firma}</g></svg></span>`;
 }
 /* tamaño reglamentario de esta receta */
-function tamReceta(rec){ const e=rec.env||{}, area=(+e.a||0)*(+e.h||0); if(rec.sz) return {t:+rec.sz,area,manual:true}; if(!(area>0)) return {t:3,area:0,falta:true}; const t=tamPorArea(area); return {t:t||1.5,area,chico:t===null}; }
+function tamReceta(rec){ const e=rec.env||{}, area=(+e.a||0)*(+e.h||0)||+rec.area||0; if(rec.sz) return {t:+rec.sz,area,manual:true}; if(!(area>0)) return {t:3,area:0,falta:true}; const t=tamPorArea(area); return {t:t||1.5,area,chico:t===null}; }
 /* distribución oficial. P1: de a dos por fila (el tercero abajo a la derecha). P2: todos en una fila, solo si la altura no permite P1 */
 function distribuir(n,s,W,D){ const g=s/21, p1={p:1,w:n<2?s:2*s+g,h:n<3?s:2*s+g,c:n<2?1:2}, p2={p:2,w:n*s+(n-1)*g,h:s,c:Math.max(1,n)}, ok=x=>x.w<=W+0.02&&x.h<=D+0.02;
  if(ok(p1)) return {...p1,ok:true}; if(n>2&&p1.h>D+0.02&&ok(p2)) return {...p2,ok:true}; return {...p1,ok:false}; }
 window.__fmt={tamPorArea,distribuir,octo,tamReceta};
-function pintarResultado(rec){ { const s=sellosDe(rec), p=$('#e-pie'); if(p) p.innerHTML= !s?'Agrega ingredientes': s.length?mini(rec)+(s.length===1?'1 sello':s.length+' sellos'):'Sin sellos'; }
+function pintarResultado(rec){ { const s=sellosDe(rec), p=$('#e-pie'); if(p) p.innerHTML= !s?'Agrega ingredientes': s.length?mini(rec)+(esMicro()?'Sin imprimir hasta 2030':s.length===1?'1 sello':s.length+' sellos'):'Sin sellos'; }
  recActual=rec; MAPA=aliPorId();
  const c=calcular(rec,MAPA), cont=$('#e-res'); if(!cont) return;
  { // conversión automática: cada ingrediente expresado por 100 g (o mL) de producto terminado
@@ -651,7 +703,7 @@ function pintarResultado(rec){ { const s=sellosDe(rec), p=$('#e-pie'); if(p) p.i
  if(!rec.ing.length||c.base<=0){ cont.innerHTML='<div class="note warn">Agrega ingredientes con peso neto para ver el cálculo.</div>'; return; }
  const ad=adiciones(rec,MAPA), recEf=Object.assign({},rec,{azuAdd:ad.azu,grAdd:ad.gr,naAdd:ad.na});
  const sel=evaluarSellos(recEf,c.p100,estricto);
- const con=sel.filter(s=>s.sello).sort((a,b)=>ORDEN_SELLO.indexOf(a.k)-ORDEN_SELLO.indexOf(b.k)), sinAplicar=sel.filter(s=>s.excede&&!s.aplica);
+ const micro=esMicro(), corresponden=sel.filter(s=>s.sello).sort((a,b)=>ORDEN_SELLO.indexOf(a.k)-ORDEN_SELLO.indexOf(b.k)), con=micro?[]:corresponden, sinAplicar=sel.filter(s=>s.excede&&!s.aplica);
  const cociente = c.porcion>0 ? c.base/c.porcion : 0, exacto = Math.abs(cociente-Math.round(cociente))<0.01;
  const nPor = rec.porciones>0 ? rec.porciones : (c.porcion>0 ? Math.max(1,Math.round(c.base/c.porcion)) : 1);
  const filas=[]; const P=c.p100, Q=c.pPor;
@@ -666,15 +718,23 @@ function pintarResultado(rec){ { const s=sellosDe(rec), p=$('#e-pie'); if(p) p.i
  if((rec.vol||{}).fib) addRow('Fibra dietética','g',P[6],q(6));
  if((rec.vol||{}).aza) addRow('Azúcares añadidos','g',c.azuA100,c.azuA100*f);
  for(const x of (rec.extras||[])) if(x.n) addRow(esc(x.n),x.u,+x.v||0,(+x.v||0)*f);
- const ordenIng=rec.ing.map(it=>({a:MAPA.get(it.a),n:+it.n||0})).filter(x=>x.a).sort((x,y)=>y.n-x.n).map(x=>x.a.n).join(', ');
+ const ordenIng=rec.ing.map(it=>({a:MAPA.get(it.a),n:+it.n||0})).filter(x=>x.a).sort((x,y)=>y.n-x.n).map(x=>x.a.n).join(', ').replace(/_\d+(?=,|$)/g,'');
  const alg=alergReceta(rec), D=rec.dat||{}, fd=s=>/^\d{4}-/.test(s||'')?s.split('-').reverse().join('-'):s;
- const datosTxt = D.on ? DATOS.filter(([k])=>D[k]).map(([k,n])=>`<br><b>${n}:</b> ${esc(fd(D[k]))}`).join('') : '';
- let avisos='';
+ const datosTxt = D.on ? DATOS.filter(([k])=>datoDe(rec,k)).map(([k,n])=>`<br><b>${n}:</b> ${esc(fd(datoDe(rec,k)))}`).join('') : '';
+ let avisos='', cbHTML='';
+ { const cb=analizarCB(rec.cb), p=papel(); if(cb&&!cb.bits) avisos+=`<div class="note bad">${esc(cb.error)}</div>`;
+   else if(cb&&modoImp!=='sellos'){ const g=cbSVG(cb,p.w-2*p.m-1); if(g.corto) avisos+=`<div class="note bad">El papel de ${p.w} mm es muy angosto para que el código de barras se pueda leer. Usa uno más ancho.</div>`; else { cbHTML=`<div class="cbw">${g.svg}</div>`; if(cb.error) avisos+=`<div class="note warn">${esc(cb.error)}</div>`; }
+     const otra=S.rec.find(o=>o!==rec&&String(o.cb||'').trim()&&(analizarCB(o.cb)||{}).d===cb.d); if(otra) avisos+=`<div class="note bad">Este código de barras ya lo usa «${esc(otra.nombre)}».</div>`; } }
+ if(micro&&corresponden.length) avisos+=`<div class="note ok">Imprime sin sellos, porque marcaste que tu negocio es microempresa. Desde el 27-06-2030 llevaría ${corresponden.length===1?'este sello':'estos sellos'}: ${corresponden.map(s=>NOMS[s.k].toLowerCase()).join(', ')}. La tabla nutricional se imprime igual.</div>`;
+ { const malos=rec.ing.map(i=>MAPA.get(i.a)).filter((a,i,l)=>a&&l.indexOf(a)===i&&a.a&&/azúcar pero|Falta el detalle|falta el dato/.test(a.a.join()));
+   if(malos.length){ const faltaGr=a=>/Falta el detalle/.test(a.a.join()), v=new Map(MAPA); malos.filter(faltaGr).forEach(a=>{ const x=clone(a); x.v[8]=x.v[7]; v.set(a.id,x); });
+    const peor=calcular(rec,v).p100[8], tiene=corresponden.some(s=>s.k==='sat'), liq=rec.tipo==='liquido', riesgo=malos.some(faltaGr)&&!tiene&&peor>(liq?3:4), eM=4*P[3]+4*P[4]+9*P[7]+2*P[6], rk=!corresponden.some(s=>s.k==='kcal')&&P[0]<=(liq?70:275)&&eM>(liq?70:275)&&eM-P[0]>Math.max(15,.2*P[0]), cuales=micro?[]:[riesgo&&'grasas saturadas',rk&&'calorías'].filter(Boolean);
+    avisos+=`<div class="note bad"><b>Faltan datos en ${malos.length===1?'un ingrediente':malos.length+' ingredientes'}.</b> ${cuales.length?`Con los datos reales podría${cuales.length>1?'n':''} faltar ${cuales.length>1?'los sellos':'el sello'} de ${cuales.join(' y ')}. `:'La etiqueta puede declarar menos de lo real. '}Cópialos del envase de tu proveedor.<div class="falt">${malos.map(a=>{ const az=/azúcar pero/.test(a.a.join())&&azucarSana(a); return az?`<button class="ghost" type="button" data-camb="${a.id}" data-por="${az.id}">Cambiar ${esc(a.n)} por ${esc(az.n)}</button>`:`<button class="ghost" type="button" data-comp="${a.id}">Completar ${esc(a.n)}</button>`; }).join('')}</div></div>`; } }
  { const eMac=4*P[3]+4*P[4]+9*P[7]+2*P[6]; if(P[0]>20&&Math.abs(eMac-P[0])>Math.max(15,.2*P[0])) avisos+=`<div class="note warn">La energía (${fmt(P[0],0)} kcal) no calza con proteínas, grasas y carbohidratos (${fmt(eMac,0)} kcal). Revisa los datos de los ingredientes.</div>`;
    if(P[3]+P[4]+P[6]+P[7]>100.5) avisos+=`<div class="note bad">Los nutrientes suman más de 100 g por cada 100 ${u}. Revisa el peso final: parece demasiado bajo.</div>`;
    if(+rec.pesoFinal>c.sumaNeto*1.001) avisos+=`<div class="note warn">El peso final (${fmt(+rec.pesoFinal,0)} g) es mayor que la suma de los ingredientes (${fmt(c.sumaNeto,0)} g). ¿Falta agregar agua u otro ingrediente?</div>`;
    const cer=sel.filter(s=>s.cerca&&s.aplica); if(cer.length) avisos+=`<div class="note warn">Muy cerca del límite: ${cer.map(s=>NOMS[s.k]).join(', ')}. Una variación normal de la receta puede obligar al sello.</div>`; }
- if(c.alertas.length) avisos+=`<div class="note bad"><b>Datos por revisar:</b> ${esc(c.alertas.join(', '))}. Una etiqueta con datos erróneos puede ser incorrecta; corrige estos alimentos en la pestaña “Alimentos”.</div>`;
+ const otros=c.alertas.filter(n=>!S.ali.some(a=>a.n===n&&/azúcar pero|Falta el detalle|falta el dato/.test(a.a.join()))); if(otros.length) avisos+=`<div class="note bad"><b>Datos por revisar:</b> ${esc(otros.join(', '))}. Una etiqueta con datos erróneos puede ser incorrecta; corrige estos alimentos en la pestaña “Alimentos”.</div>`;
  if(c.faltan.length) avisos+=`<div class="note bad">Hay ingredientes que ya no existen en el catálogo.</div>`;
  if(!(+rec.pesoFinal>0)) avisos+=`<div class="note warn">Sin peso final: calculado sobre la suma de pesos netos (${fmt(c.sumaNeto,1)} g).</div>`;
  if(rec.tipo==='liquido') avisos+=`<div class="note warn">Líquido: asumo densidad 1 g/ml. Si tu producto es más denso, ingresa el peso final en ml.</div>`;
@@ -693,12 +753,12 @@ function pintarResultado(rec){ { const s=sellosDe(rec), p=$('#e-pie'); if(p) p.i
  ${avisos}
  <div id="zona-etiqueta">
  <h3 class="noprint">Etiqueta</h3>
- <div class="cara noprint"><b>Cara principal del envase</b><p class="ayuda">La que muestra el nombre y la marca. Su superficie define el tamaño del sello.</p><div class="row"><div><label for="v-a">Ancho (cm)</label><input id="v-a" type="number" min="0" step="any" inputmode="decimal" value="${(rec.env||{}).a||''}"></div><div><label for="v-h">Alto (cm)</label><input id="v-h" type="number" min="0" step="any" inputmode="decimal" value="${(rec.env||{}).h||''}"></div><div><label for="e-tam">Sello</label><select id="e-tam"><option value="">Según la cara</option>${TAM_OFICIAL.map(x=>`<option value="${x}" ${+rec.sz===x?'selected':''}>${fmt(x)} × ${fmt(x)} cm</option>`).join('')}</select></div></div></div>
+ <div class="cara noprint"><b>Cara principal del envase</b><p class="ayuda">La que muestra el nombre y la marca. Su superficie define el tamaño del sello.${rec.area&&!(rec.env||{}).a?` Ya tenías anotados ${fmt(+rec.area)} cm².`:''}</p><div class="row"><div><label for="v-a">Ancho (cm)</label><input id="v-a" type="number" min="0" step="any" inputmode="decimal" value="${(rec.env||{}).a||''}"></div><div><label for="v-h">Alto (cm)</label><input id="v-h" type="number" min="0" step="any" inputmode="decimal" value="${(rec.env||{}).h||''}"></div><div><label for="e-tam">Sello</label><select id="e-tam"><option value="">Según la cara</option>${TAM_OFICIAL.map(x=>`<option value="${x}" ${+rec.sz===x?'selected':''}>${fmt(x)} × ${fmt(x)} cm</option>`).join('')}</select></div></div></div>
  <div id="p-sello" class="note noprint hide"></div>
- <div class="row noprint"><div><label for="p-modo">Qué imprimir</label><select id="p-modo">${[['todo','Etiqueta completa'],['sellos','Solo sellos'],['tabla','Solo tabla y datos']].map(([k,n])=>`<option value="${k}" ${modoImp===k?'selected':''}>${n}</option>`).join('')}</select></div><div><label>Papel de esta receta</label><select id="p-pre">${Object.entries(PRESETS).map(([k,v])=>`<option value="${k}" ${papel().pre===k?'selected':''}>${v[3]}</option>`).join('')}</select></div>
+ <div class="row noprint"><div><label for="p-modo">Qué imprimir</label><select id="p-modo">${[['todo','Etiqueta completa'],['sellos','Solo sellos'],['tabla','Solo tabla y datos']].map(([k,n])=>`<option value="${k}" ${modoImp===k?'selected':''}>${n}</option>`).join('')}</select></div><div><label for="p-pre">${modoImp==='sellos'?'Papel de los sellos':'Papel de esta receta'}</label><select id="p-pre">${Object.entries(PRESETS).map(([k,v])=>`<option value="${k}" ${papel().pre===k?'selected':''}>${v[3]}</option>`).join('')}</select></div>
  <div><label>Disposición</label><select id="p-ori">${[['auto','Automática'],['ver','Vertical'],['hor','Horizontal']].map(([k,n])=>`<option value="${k}" ${(papel().orient||'auto')===k?'selected':''}>${n}</option>`).join('')}</select></div>
  <div class="row noprint" id="p-custom" style="margin:0;${papel().pre==='custom'?'':'display:none'}"><div><label>Ancho (mm)</label><input type="number" id="p-w" min="20" value="${papel().w}"></div><div><label>Alto (mm, 0 = continuo)</label><input type="number" id="p-h" min="0" value="${papel().h}"></div><div><label>Margen (mm)</label><input type="number" id="p-m" min="0" max="10" value="${papel().m}"></div><button class="ghost" id="p-ap">Aplicar</button></div>
- <button class="btn" id="e-print">Imprimir etiqueta</button></div>
+ </div><div class="row noprint imps"><button class="btn" id="e-print">${modoImp==='sellos'?'Imprimir solo sellos':modoImp==='tabla'?'Imprimir solo tabla':'Imprimir etiqueta'}</button>${modoImp==='todo'?(con.length?'<button class="ghost" id="e-print-s">Imprimir solo sellos</button>':'')+'<button class="ghost" id="e-print-t">Imprimir solo tabla</button>':''}</div>
  <div id="p-info" class="note noprint"></div>
  <div id="hoja"><div class="hn">${esc(rec.nombre)}</div>
  <div class="sellos">${con.map(s=>selloSVG(s.k,tamReceta(rec).t)).join('')||'<span class="nosel noprint" style="color:#555;font:12px Arial">Sin sellos “ALTO EN”.</span>'}</div>
@@ -707,7 +767,7 @@ function pintarResultado(rec){ { const s=sellosDe(rec), p=$('#e-pie'); if(p) p.i
  ${(()=>{ const th=`<thead><tr><th></th><th class="num">100 ${u.toLowerCase()}</th>${Q?'<th class="num">1 porción</th>':''}</tr></thead>`;
  const m=Math.ceil(filas.length/2);
  return `<table class="t1">${th}<tbody>${filas.join('')}</tbody></table><div class="t2"><table>${th}<tbody>${filas.slice(0,m).join('')}</tbody></table><table>${th}<tbody>${filas.slice(m).join('')}</tbody></table></div>`; })()}
- <div class="ing"><b>Ingredientes:</b> ${esc(ordenIng)}.${alg.l.length?`<br><b>CONTIENE: ${esc(alg.l.join(', ').toUpperCase())}.</b>`:''}${rec.trazas?`<br><b>PUEDE CONTENER TRAZAS DE: ${esc(rec.trazas.toUpperCase())}.</b>`:''}${datosTxt}</div></div></div>
+ <div class="ing"><b>Ingredientes:</b> ${esc(ordenIng)}.${alg.l.length?`<br><b>CONTIENE: ${esc([...alg.l,...(rec.aleOtros?[rec.aleOtros]:[])].join(', ').toUpperCase())}.</b>`:''}${rec.trazas?`<br><b>PUEDE CONTENER TRAZAS DE: ${esc(rec.trazas.toUpperCase())}.</b>`:''}${datosTxt}</div>${cbHTML}</div></div>
  </div>
  <p class="noprint" style="color:var(--muted);font-size:12px">Imprime a escala 100 % y sin márgenes, y mide el sello con una regla. Sello según el Manual gráfico de descriptores del Minsal y tabla según su Manual de etiquetado (3.ª edición, 2022). La Seremi de Salud es quien fiscaliza.</p>`;
  $('#e-tam').onchange=e=>{ rec.sz=+e.target.value||0; guardar(); pintarResultado(rec); };
@@ -718,7 +778,11 @@ function pintarResultado(rec){ { const s=sellosDe(rec), p=$('#e-pie'); if(p) p.i
  if($('#p-ap')) $('#p-ap').onclick=()=>{ guardarPapel({pre:'custom',w:Math.max(20,+$('#p-w').value||80),h:Math.max(0,+$('#p-h').value||0),m:Math.min(10,Math.max(0,+$('#p-m').value||0)),orient:papel().orient||'auto'}); pintarResultado(rec); };
  $('#p-ori').onchange=e=>{ guardarPapel(Object.assign({},papel(),{orient:e.target.value})); pintarResultado(rec); };
  window.__ajuste=ajustarHoja(); 
-$('#e-print').onclick=()=>window.print();
+document.querySelectorAll('#e-res [data-comp]').forEach(b=>b.onclick=()=>{ const d=$('#dlg-ali'); abrirAli(+b.dataset.comp); const t0=d.querySelector('[data-k="8"]'); if(t0) t0.focus(); d.addEventListener('close',()=>{ MAPA=aliPorId(); pintarLista(); pintarEditor(); },{once:true}); });
+ document.querySelectorAll('#e-res [data-camb]').forEach(b=>b.onclick=()=>{ rec.ing.forEach(i=>{ if(i.a===+b.dataset.camb) i.a=+b.dataset.por; }); guardar(); pintarLista(); pintarEditor(); });
+ $('#e-print').onclick=()=>window.print();
+ const imprimirComo=m=>{ const antes=modoImp; modoImp=m; pintarResultado(rec); addEventListener('afterprint',()=>{ modoImp=antes; pintarResultado(rec); },{once:true}); window.print(); };
+ if($('#e-print-s')) $('#e-print-s').onclick=()=>imprimirComo('sellos'); if($('#e-print-t')) $('#e-print-t').onclick=()=>imprimirComo('tabla');
 }
 
 /* ---------- Alimentos ---------- */
@@ -764,7 +828,7 @@ function abrirAli(id){
 
 /* ---------- Respaldo ---------- */
 $('#b-exportar').onclick=()=>{ const b=new Blob([JSON.stringify(S)],{type:'application/json'}); const a=document.createElement('a'); a.href=URL.createObjectURL(b); a.download='etiquetas-respaldo-'+new Date().toISOString().slice(0,10)+'.json'; a.click(); };
-$('#b-importar').onchange=async e=>{ try{ const t=JSON.parse(await e.target.files[0].text()); if(!t.ali||!t.rec) throw 0; S=t; S.ali.forEach(revalidar); guardar(); MAPA=aliPorId(); selId=null; pintarLista(); pintarEditor(); $('#b-msg').innerHTML='<div class="note ok">Respaldo restaurado.</div>'; }catch(_){ $('#b-msg').innerHTML='<div class="note bad">El archivo no es un respaldo válido.</div>'; } };
+$('#b-importar').onchange=async e=>{ try{ const t=JSON.parse(await e.target.files[0].text()); if(!t.ali||!t.rec) throw 0; S=migrar(t); S.ali.forEach(revalidar); guardar(); MAPA=aliPorId(); selId=null; pintarLista(); pintarEditor(); $('#b-msg').innerHTML='<div class="note ok">Respaldo restaurado.</div>'; }catch(_){ $('#b-msg').innerHTML='<div class="note bad">El archivo no es un respaldo válido.</div>'; } };
 $('#b-reset').onclick=()=>{ if(confirm('Se perderán tus cambios y volverás a los datos originales. ¿Continuar?')){ S=inicial(); guardar(); MAPA=aliPorId(); selId=null; pintarLista(); pintarEditor(); } };
 
 S.ali.forEach(revalidar);
