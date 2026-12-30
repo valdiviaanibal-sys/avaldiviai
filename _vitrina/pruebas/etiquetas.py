@@ -11,7 +11,9 @@ LIM={'solido':(275,10,4,400),'liquido':(70,5,3,100)}; K=('kcal','azu','sat','na'
 def num(x):
     d=0 if x>=100 else 1 if x>=10 else 2
     y=Decimal(repr(x)).quantize(Decimal(1).scaleb(-d),ROUND_HALF_UP)
-    s=f'{y:f}'; s=s.rstrip('0').rstrip('.') if '.' in s else s
+    if y==100 and d: d=0; y=Decimal(100)
+    elif y==10 and d==2: d=1; y=Decimal('10.0')
+    s='0' if y==0 else f'{y:f}'
     e,_,f=s.partition('.'); e=re.sub(r'(?<=\d)(?=(\d{3})+$)','.',e) ; return e+(','+f if f else '')
 with sync_playwright() as p:
     b=p.chromium.launch(); g=b.new_context(viewport={'width':1366,'height':900},locale='es-CL',accept_downloads=True).new_page(); er=[]
@@ -43,6 +45,12 @@ with sync_playwright() as p:
     al=g.evaluate("()=>Object.fromEntries(__estado().ali.map(a=>[a.n,__aler({ing:[{a:a.id,n:1}]}).l]))")
     ea={'Harina de trigo':['Gluten'],'Avena':['Gluten'],'Arroz blanco':[],'Harina de yuca':[],'Harina de almendras':['Nueces'],'Nuez moscada':[],'Mantequilla':['Leche'],'Huevo entero':['Huevo'],'Maní':['Maní'],'Poroto de soya':['Soya'],'Salmón':['Pescado'],'Queso cabeza':[],'Queso gouda':['Leche'],'Chocolate de leche':['Leche'],'Arroz con leche':['Leche'],'Salvado de avena':['Gluten'],'Harina de centeno':['Gluten'],'Maicena':[],'Aceite de maravilla':[]}
     print('alérgenos mal:',[(n,al[n]) for n,e in ea.items() if al[n]!=e])
+    A2=g.evaluate("()=>{const T=__fmt,r=[];for(let c=1;c<400;c++)r.push([c,T.tamPorArea(c)]);return r}")
+    es=lambda c: None if c<30 else 1.5 if c<60 else 2 if c<100 else 2.5 if c<200 else 3 if c<300 else 3.5
+    print('tamaños por cara mal:',[x for x in A2 if es(x[0])!=x[1]])
+    g.evaluate("()=>{const r=__estado().rec[0];r.env={a:12,h:18};document.querySelector('.item[data-id=\"'+r.id+'\"]').click()}")
+    print('orden sellos',g.eval_on_selector_all('#hoja .sello','e=>e.map(x=>x.dataset.k)'),'mm',g.evaluate("document.querySelector('#hoja .sello svg').getBoundingClientRect().width/3.77953"))
+    print([x.split('\t')[0] for x in g.inner_text('#hoja .t1').split('\n') if x.strip()])
     # flujo real: receta nueva con sal y sin tocar casillas
     g.click('#r-nueva'); g.fill('#e-nombre','Papas saladas <b>'); 
     for n in ('Papa cocida','Sal de mesa'): g.fill('#e-add',n); g.dispatch_event('#e-add','change')
