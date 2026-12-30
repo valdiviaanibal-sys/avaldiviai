@@ -355,7 +355,7 @@ function anade(a){
  const sinAz=/sin azucar/.test(n), sinSal=/sin sal\b/.test(n);
  return {
   azu: !sinAz && (FAM_AZU.test(a.f||'') || /azucar|miel\b|jarabe|glucosa|fructosa|sacarosa|chancaca|maltosa|chocolate|manjar|mermelada|pastelera|chantilly|condensada|postre|galleta|bebida|nectar/.test(n) || /postres/.test(f)),
-  gr: /grasas y aceites/.test(f) || /aceite|manteca|mantequilla|margarina|^crema\b|chocolate|cacao|mayonesa|tocino|frit[ao]s?\b/.test(n) || prep || /manjar|queso|quesillo/.test(n),
+  gr: /grasas y aceites/.test(f) || /aceite|manteca|mantequilla|margarina|^crema\b|chocolate|cacao|mayonesa|tocino|frit[ao]s?\b/.test(n) || prep || /manjar|queso|quesillo/.test(n) || (/^pan\b|hallulla|dobladita|amasado|masa\b/.test(n) && a.v[7]>=5),
   na: !sinSal && (/^sal\b|bicarbonato|polvos? de hornear|glutamato|salsa|caldo|marinad|salad[ao]|ahumad|enlatad|jamon|tocino|salchicha|vienesa|cecina|embutido|encurtid|aceituna|mostaza|ketchup|mayonesa|mantequilla|margarina|queso|quesillo|pastelera|japones/.test(n) || /^pan\b/.test(n) || prep || (/carnes/.test(f) && a.v[13]>400)) };
 }
 const ALERG=['Gluten','Crustáceos','Huevo','Pescado','Maní','Soya','Leche','Nueces','Sulfitos'];
