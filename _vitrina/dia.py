@@ -5,7 +5,7 @@ RAIZ = pathlib.Path(__file__).resolve().parent.parent
 WA = "https://wa.me/56975662920?text="
 wa = lambda t: WA + u.quote(t)
 APPS = [  # id, hora, nombre, oficio, titular, texto, nota, segundos, fondo, tinta, acento, para quién, qué necesitas
- ("agroscan","07:30","AGROSCAN","Recepción de mercadería","Llega el camión y los kilos se suman solos","La cámara lee la etiqueta de cada caja, toma el peso exacto y lo compara con la factura. Si falta o sobra algo, lo ves mientras recibes.","",21,"#0c3539","#fff","#5fe0c0","Quien recibe carnes, aves o fiambres en cajas de peso variable","Un teléfono con cámara"),
+ ("agroscan","07:30","Veriload","Recepción de mercadería","Llega el camión y los kilos se suman solos","La cámara lee la etiqueta de cada caja, toma el peso exacto y lo compara con la factura. Si falta o sobra algo, lo ves mientras recibes.","",21,"#0c3539","#fff","#5fe0c0","Quien recibe carnes, aves o fiambres en cajas de peso variable","Un teléfono con cámara"),
  ("etiquetas","08:45","Etiquetas Nutricionales","Sellos y tabla nutricional","La horneada sale con su tabla y sus sellos","Anotas la receta en gramos. La app calcula los valores, avisa qué sellos ALTO EN corresponden y deja la etiqueta lista para imprimir.","",23,"#f4e7d0","#1d1610","#b3341f","Quien elabora y vende sus propios alimentos","Un computador o teléfono y una impresora de etiquetas. Funciona sin internet"),
  ("carteleria","10:00","Cartelería","Carteles y ofertas","Cambió el precio y el cartel ya está en la vitrina","Escribes producto y precio, o cargas tu Excel. Eliges entre 20 campañas y descargas el PDF para imprimir.","",21,"#ffc61a","#10264d","#10264d","Supermercados, distribuidoras y locales que cambian ofertas seguido","Un teléfono o computador, y una impresora"),
  ("rumbo","11:30","Rumbo","Venta en ruta","El vendedor sabe a quién visitar y quién le debe","Toma pedidos aunque no haya señal, cobra, imprime el comprobante por Bluetooth y ve cuánto le falta para la meta.","",23,"#0b4a39","#fff","#ffb48a","Distribuidoras y vendedores que salen a terreno con su stock","Un teléfono Android. Funciona sin señal"),
@@ -22,7 +22,7 @@ RUBROS = [("Almacén o minimarket",{"pos":"Para vender, controlar stock y cerrar
  ("Supermercado",{"carteleria":"Para cambiar carteles en minutos","agroscan":"Para recibir carnes sin sumar a mano","etiquetas":"Para lo que elaboras en el local"}),
  ("Soporte técnico",{"redes":"Para atender, revisar y entregar el informe"})]
 FAQ = [("¿Funcionan sin internet?","Rumbo guarda los pedidos en el teléfono y los envía cuando vuelve la señal. RUTA360 POS trabaja en el computador del local, sin servidor. El Maletín de Redes y las Etiquetas Nutricionales también funcionan sin conexión. El Catálogo necesita internet porque tu cliente lo abre desde su teléfono."),
- ("¿Puedo cargar lo que ya tengo en Excel?","Sí. Rumbo carga productos, precios y clientes desde Excel. Cartelería arma los carteles desde tu planilla. AGROSCAN hace el camino contrario: te entrega en Excel todo lo que recibiste."),
+ ("¿Puedo cargar lo que ya tengo en Excel?","Sí. Rumbo carga productos, precios y clientes desde Excel. Cartelería arma los carteles desde tu planilla. Veriload hace el camino contrario: te entrega en Excel todo lo que recibiste."),
  ("¿El POS emite boleta electrónica?","No. RUTA360 POS imprime un comprobante interno. Si necesitas boleta electrónica, sigues usando tu sistema de emisión para eso."),
  ("¿Tengo que comprar equipos?","Para la mayoría basta el teléfono que ya usas. El POS necesita un computador con Windows. La impresora solo hace falta si quieres imprimir carteles, etiquetas o comprobantes."),
  ("¿Cuánto cuesta?","Depende de la app y del tamaño de tu negocio, por ejemplo cuántas rutas o cuántas cajas tienes. Escríbeme con ese dato y te doy un valor cerrado."),
@@ -30,7 +30,7 @@ FAQ = [("¿Funcionan sin internet?","Rumbo guarda los pedidos en el teléfono y 
 A = '<svg class="la" viewBox="4 6 56 52" aria-hidden="true"><path fill="#17915a" d="M4 58 24 6h13L18 58z"/><path fill="#ff6a1a" d="M60 58 40 6H27l19 52z"/><path fill="#ffc61a" d="M21.5 40h21l3.3 9H18.2z"/></svg>'
 MARCA = f'<span class="oc">Avaldivia</span><span aria-hidden="true">{A}valdivia</span>'
 WS = '<svg class="ws" aria-hidden="true"><use href="#ws"/></svg>'
-SITIO = "https://avaldiviai.cl/"; ficha = lambda i, h="": f"{SITIO}apps/{i}.html{h}"
+SITIO = "https://avaldiviai.cl/"; ficha = lambda i, h="": f"{SITIO}apps/{ {'agroscan': 'veriload'}.get(i, i) }.html{h}"
 DESC = "Siete apps para recibir mercadería, vender en ruta, tomar pedidos, cobrar y cerrar la caja. Recorre un día completo de trabajo en una ciudad en 3D y mira cuál te sirve."
 
 def parada(i, a):

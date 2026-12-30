@@ -2326,7 +2326,7 @@ var qrcode = function() {
 //
 //   Código de equipo: 8 letras/números, XXXX-XXXX (7 del equipo + 1 de control para detectar errores).
 //   Clave: datos + firma Ed25519, en base 32 sin letras confusas (sin I, L, O, U).
-//     [0] programa (1 POS, 2 Maletín, 3 Rumbo, 4 Catálogo, 5 AGROSCAN, 6 Cartelería, 7 Etiquetas)  [1..5] equipo  [6,7] día de emisión  [8,9] día de vencimiento (0 = sin vencimiento)
+//     [0] programa (1 POS, 2 Maletín, 3 Rumbo, 4 Catálogo, 5 Veriload, 6 Cartelería, 7 Etiquetas)  [1..5] equipo  [6,7] día de emisión  [8,9] día de vencimiento (0 = sin vencimiento)
 //     [10..12] número de clave  [13] largo del nombre  [14..] nombre  [últimos 64] firma
 //   Los días se cuentan desde el 01-01-2026.
 (function (raiz, fabrica) {
@@ -2456,7 +2456,7 @@ async function cifrar(v,k,sal){const iv=crypto.getRandomValues(new Uint8Array(12
 async function guardar(v){const c=await cifrar(v,llave.k,llave.sal);localStorage.setItem(GUARDA,JSON.stringify(c));if(caja()?.datos!==c.datos)throw Error('El teléfono no guardó los datos.');V=v}
 const copia=()=>JSON.parse(JSON.stringify(V)),par=()=>nacl.sign.keyPair.fromSeed(deHex(V.semilla));
 const S='https://avaldiviai.cl/',web=(n,dir,re)=>({n,eq:'equipo',Eq:'Equipo',dir,re,web:1,ficha:S+'apps/'+dir+'.html'});
-const PROG={3:web('Rumbo','rumbo',/rumbo/i),4:web('Catálogo','catalogo',/cat[aá]logo/i),5:web('AGROSCAN','agroscan',/agroscan/i),6:web('Cartelería','carteleria',/carteler/i),7:web('Etiquetas Nutricionales','etiquetas',/etiqueta/i),1:{n:'RUTA360 POS',eq:'computador',Eq:'Computador',dir:'pos',re:/POS/,ficha:S+'apps/pos.html',donde:'pégalo en el programa donde dice "Tu clave"'},2:{n:'Maletín de Redes',eq:'equipo',Eq:'Equipo',dir:'maletin',re:/malet/i,ficha:S+'apps/redes.html',donde:'abre https://avaldiviai.cl/redes/ en ese mismo equipo, pégalo donde dice "Tu clave"'}};
+const PROG={3:web('Rumbo','rumbo',/rumbo/i),4:web('Catálogo','catalogo',/cat[aá]logo/i),5:web('Veriload','agroscan',/agroscan|veriload/i),6:web('Cartelería','carteleria',/carteler/i),7:web('Etiquetas Nutricionales','etiquetas',/etiqueta/i),1:{n:'RUTA360 POS',eq:'computador',Eq:'Computador',dir:'pos',re:/POS/,ficha:S+'apps/pos.html',donde:'pégalo en el programa donde dice "Tu clave"'},2:{n:'Maletín de Redes',eq:'equipo',Eq:'Equipo',dir:'maletin',re:/malet/i,ficha:S+'apps/redes.html',donde:'abre https://avaldiviai.cl/redes/ en ese mismo equipo, pégalo donde dice "Tu clave"'}};
 const ORD=[3,4,5,6,7,1,2],pr=e=>PROG[e?.prod||1],ide=e=>e.equipo+'_'+(e.prod||1),porId=i=>V.equipos.find(x=>ide(x)===i),delBorr=()=>V.equipos.find(x=>x.equipo===borr.equipo&&(x.prod||1)===+borr.prod);
 const publico=()=>hex(par().publicKey).toUpperCase().match(/.{8}/g).join(' ');
 // ---------------------------------------------------------------- datos
