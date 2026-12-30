@@ -560,7 +560,7 @@ body:not(.es-admin) .solo-admin{display:none!important}
 .hr-top{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
 .hr-top small{display:block;font-size:10.5px;font-weight:800;letter-spacing:1.4px;color:#9fd3c9}
 .hr-top b{display:block;font-size:15px;margin-top:2px;font-weight:700}
-.hr-rol{font-size:10px;font-weight:800;letter-spacing:1px;padding:5px 9px;border-radius:999px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.2);white-space:nowrap}
+.hr-rol{max-width:100%;box-sizing:border-box;overflow:hidden;text-overflow:ellipsis;font-size:10px;font-weight:800;letter-spacing:1px;padding:5px 9px;border-radius:999px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.2);white-space:nowrap}
 .hr-rol.adm{background:var(--azul);border-color:transparent}
 .hr-guia{display:block;margin:14px 0 12px;position:relative;z-index:1}
 .hr-guia span{display:block;font-size:11px;font-weight:700;color:#bfe0d9;margin-bottom:5px}
@@ -2911,7 +2911,7 @@ function salir() { auditar("sesion", "Cerró sesión"); U = null; elevHasta = 0;
 function pintarSesion() {
   if (!U) return; const a = esAdmin();
   $("uIni").textContent = iniciales(U.nombre); $("uNom").textContent = U.nombre.split(" ")[0]; $("uChip").classList.toggle("adm", a);
-  $("hrRol").textContent = rolTx(U.rol); $("hrRol").classList.toggle("adm", a); pintarHero();
+  $("hrRol").textContent = rolTx(U.rol) + (N.emp ? " · " + N.emp.nombre : ""); $("hrRol").classList.toggle("adm", a); pintarHero();
 }
 function pintarHero() {
   if (!U || !$("hrC")) return; const mias = datos.lecturas.filter((x) => x.porId === U.id), ult = datos.lecturas[datos.lecturas.length - 1];
@@ -3634,8 +3634,9 @@ $("btnCaptura").onclick = async () => {
 
 
 /* ================================================================ VERSIÓN, NOVEDADES Y DERECHOS */
-const APP = { v: "53", fecha: "2026-12-29", titular: "Aníbal Valdivia", sitio: "avaldiviai.cl" };
+const APP = { v: "54", fecha: "2026-12-30", titular: "Aníbal Valdivia", sitio: "avaldiviai.cl" };
 const NOVEDADES = [
+  ["54", "2026-12-30", ["Cada empresa tiene sus propias cajas, fotos, factura, catálogo y usuarios.", "Una empresa nueva se activa con un enlace de un solo uso.", "Un teléfono no puede mezclar datos de dos empresas: avisa si queda algo sin subir.", "La autorización de administrador solo acepta cuentas de la misma empresa."]],
   ["53", "2026-12-29", ["Marca propia de AGROSCAN en la entrada."]],
   ["52", "2026-12-23", ["La fecha «Vence el» se lee sola de la foto de la etiqueta.", "Se confirma una vez por producto; después las cajas iguales se completan solas.", "Si la fecha no es la habitual del producto, pide revisarla.", "Vencimientos: leer las fechas de las fotos ya guardadas y confirmarlas junto a la foto."]],
   ["51", "2026-12-23", ["Abre rápido aunque la señal sea muy lenta", "Si el teléfono está lleno, avisa que la caja no se guardó", "Protege las cajas si la app queda abierta en dos ventanas", "Cada caja sube a nombre de quien la leyó", "Botones más grandes y textos con mejor contraste"]],
@@ -4608,7 +4609,7 @@ function barraSecc() {
    - Aquí solo va la clave pública del proyecto. */
 const NUBE = { url: "https://wlryjhtwvmyoheddhggh.supabase.co", key: "sb_publishable_BUEaRdK7CqLoDxlhxnVfXQ_moytoXLx", dom: "agroscan.avaldiviai.cl" };
 const LSN = "agroscan.nube.v1", LSNP = "agroscan.nube.cfgpend.v1";
-const N0 = () => ({ ses: null, perfil: null, cur: null, c: {}, g: {}, f: {}, ult: null });
+const N0 = () => ({ ses: null, perfil: null, emp: null, cur: null, c: {}, g: {}, f: {}, ult: null });
 let N = N0(); try { N = Object.assign(N, JSON.parse(localStorage.getItem(LSN) || "{}")); } catch (e) {}
 let admTok = null, nOcup = null, nErr = "", nMalas = {}, nT = 0, nRefr = null, nSinEspacio = false;
 const gN = () => { if (window.__otraVent) return; try { localStorage.setItem(LSN, JSON.stringify(N)); nSinEspacio = false; } catch (e) { nSinEspacio = true; } };
@@ -4822,10 +4823,34 @@ const fNo = {}, fCola = {};
 window.__foto = (id) => { const x = datos.lecturas.find((l) => l.id === id); if (x) { x.fv = Date.now(); delete N.f[id]; } window.__cambio(); };
 window.__cambio = () => { if (!U || !N.ses) return; clearTimeout(nT); nT = setTimeout(() => sincronizar(), 2500); pintarNube(); };
 
+/* ---------- v54 · empresa: cada una ve solo lo suyo (lo decide el servidor) y un teléfono nunca mezcla dos empresas ---------- */
+const EMP_ANTES = { id: "5cefb731-aa33-4428-9053-260a94700a04", nombre: "Demostración" }; /* hasta la v53 solo existía esta */
+const plural = (n, a, b) => `${n} ${n === 1 ? a : b}`;
+function sinSubir() {
+  const c = datos.lecturas.filter(cajaSucia).length, f = datos.lecturas.filter((x) => x.foto && N.f[x.id] !== (x.fv || 1)).length, fac = !!datos.factura && (!N.g.factura || cfgSucia("factura"));
+  return [c && plural(c, "caja", "cajas"), f && plural(f, "foto", "fotos"), fac && "la factura"].filter(Boolean).join(", ");
+}
+const empLocal = () => N.emp || (datos.lecturas.length || datos.factura || Object.keys(N.g).length ? EMP_ANTES : null);
+async function revisarEmpresa(yo) {
+  const [em] = await nApi("/rest/v1/empresas?select=id,nombre,activa,vence&id=eq." + yo.empresa), antes = empLocal();
+  const fuera = (m) => { N.ses = null; N.perfil = null; gN(); throw new NubeError(m, 403, "sin_perfil"); };
+  if (!em) fuera("Esta cuenta no tiene una empresa asignada. Hable con el administrador.");
+  if (!em.activa || (em.vence && em.vence < hoyISO())) { const q = antes && antes.id === em.id ? sinSubir() : ""; fuera(`El servicio de ${em.nombre} está suspendido. Sus datos no se borraron.${q ? ` En este teléfono quedan sin subir: ${q}.` : ""} Hable con su proveedor.`); }
+  if (antes && antes.id !== em.id) {
+    const q = sinSubir(); if (q) fuera(`Este teléfono tiene datos de ${antes.nombre} sin subir: ${q}. Entre primero con una cuenta de ${antes.nombre} para subirlos.`);
+    /* todo lo anterior ya está en la nube: se limpia el teléfono y parte con la empresa nueva */
+    const ses = N.ses; N = N0(); N.ses = ses; N.emp = { id: em.id, nombre: em.nombre }; N.perfil = { id: yo.id, nombre: yo.nombre, rol: yo.rol }; gN(); window.__otraVent = true;
+    for (const k of Object.keys(localStorage)) if (k.startsWith(PREF) || k === LSNP) localStorage.removeItem(k);
+    await idbOp("readwrite", (st) => st.clear()); location.reload(); return new Promise(() => {});
+  }
+  if (!N.emp || N.emp.id !== em.id || N.emp.nombre !== em.nombre) { N.emp = { id: em.id, nombre: em.nombre }; gN(); if (U) pintarSesion(); }
+}
+
 /* ---------- sincronizar ---------- */
 async function bajarPerfiles() {
-  const R = await nApi("/rest/v1/perfiles?select=id,nombre,usuario,rol,activo,creado_en&order=nombre"), yo = R.find((p) => p.id === N.ses.uid);
+  const R = await nApi("/rest/v1/perfiles?select=id,nombre,usuario,rol,activo,creado_en,empresa&order=nombre"), yo = R.find((p) => p.id === N.ses.uid);
   if (!yo || !yo.activo) { N.ses = null; N.perfil = null; gN(); throw new NubeError(yo ? "Esta cuenta está desactivada. Hable con el administrador." : "Esta cuenta no tiene acceso a AGROSCAN. Pida al administrador que le cree un usuario.", 403, "sin_perfil"); }
+  await revisarEmpresa(yo);
   usuarios.splice(0, usuarios.length, ...R.map((p) => ({ id: p.id, nombre: p.nombre, usuario: p.usuario, rol: p.rol, activo: p.activo, creado: p.creado_en, recHash: "nube", hash: "nube", sal: "00" }))); gU();
   N.perfil = { id: yo.id, nombre: yo.nombre, rol: yo.rol }; gN();
   if (U && (U.rol !== yo.rol || U.nombre !== yo.nombre)) { U = usuarios.find((u) => u.id === yo.id); document.body.classList.toggle("es-admin", esAdmin()); pintarSesion(); }
@@ -4866,7 +4891,7 @@ function hojaNube() {
   const n = cajasPend().length, f = fotosPend().length, malas = Object.keys(nMalas).length;
   abrirHoja({ foco: false, color: "var(--ac)", icono: ICS, titulo: "Respaldo en la nube", sub: navigator.onLine ? (nOcup ? "Sincronizando…" : N.ult ? "Última vez: " + hace(N.ult) : "Aún no sincroniza") : "Sin internet: se guarda en el teléfono",
     cuerpo: `${nErr ? `<div class="h-aviso rj">${esc(nErr)}</div>` : ""}${nSinEspacio ? `<div class="h-aviso rj">El teléfono no tiene espacio para guardar. Sincronice y vacíe la recepción anterior.</div>` : ""}${cajasAjenas().length ? `<div class="h-aviso rj">${cajasAjenas().length} caja${cajasAjenas().length === 1 ? "" : "s"} de <b>${esc(nombresAj())}</b> sin subir. Siguen guardadas aquí: subirán cuando entre esa persona o un administrador.</div>` : ""}${malas ? `<div class="h-aviso rj">${malas} caja${malas === 1 ? "" : "s"} no se pudo subir. Siguen guardadas en este teléfono; descargue un respaldo y avise.</div>` : ""}
-      <dl class="h-grid" style="margin:0"><dt>Cajas en este teléfono</dt><dd>${datos.lecturas.length}</dd><dt>Cajas por subir</dt><dd>${n}</dd><dt>Fotos por subir</dt><dd>${f}</dd><dt>Su cuenta</dt><dd>${esc(U.nombre)} · ${rolTx(U.rol).toLowerCase()}</dd></dl>
+      <dl class="h-grid" style="margin:0"><dt>Cajas en este teléfono</dt><dd>${datos.lecturas.length}</dd><dt>Cajas por subir</dt><dd>${n}</dd><dt>Fotos por subir</dt><dd>${f}</dd>${N.emp ? `<dt>Empresa</dt><dd>${esc(N.emp.nombre)}</dd>` : ""}<dt>Su cuenta</dt><dd>${esc(U.nombre)} · ${rolTx(U.rol).toLowerCase()}</dd></dl>
       <p class="nota">Las cajas suben solas. Sin señal puede seguir escaneando: se suben al volver la conexión.</p>`,
     botones: [{ t: "SINCRONIZAR AHORA", cls: "verde", fn: async () => { nMalas = {}; mostrar("info", "SINCRONIZANDO…", "<p>Espere un momento.</p>"); const ok = await sincronizar(); hojaNube(); if (ok && !nErr && !cajasAjenas().length) mostrarAvisoHoja("✓ Todo quedó en la nube.", true); else if (!navigator.onLine) mostrarAvisoHoja("No hay internet en este momento."); } }, { t: "CERRAR" }] });
 }
@@ -4874,27 +4899,47 @@ function hojaNube() {
 /* ---------- ingreso ---------- */
 const pieNube = `<div class="lg-pie">Versión de prueba con datos separados de su AGROSCAN actual.</div>`;
 function sesionCaida(msg) { if (!U && LG.querySelector("#fNube")) { $("lgMsg").textContent = msg; return; } cerrarVivo(); U = null; admTok = null; document.body.classList.remove("es-admin"); cerrarHoja(); pantallaNube(msg); }
-function pantallaNube(msg = "", crear = false, v = {}) {
+const enlaceAlta = () => (/^#activar=([A-Za-z0-9_-]{20,80})$/.exec(location.hash) || [])[1] || "";
+const verLg = () => `<div class="lg-ver"><span>Versión ${esc(APP.v)}</span><button type="button" class="lg-lnk" id="lgAct">Actualizar ahora</button></div>`;
+async function abrirSesion(usr, cla, m) {
+  N.ses = await nClave(usr, cla); gN(); await bajarPerfiles(); m.textContent = "Descargando datos…";
+  if (!Object.keys(N.g).length) { await bajarConfig(); if (Object.keys(cfgPend).length) return aplicarCfg(); }
+  entrar(usuarios.find((u) => u.id === N.ses.uid)); auditar("sesion", "Inició sesión"); sincronizar();
+}
+function pantallaNube(msg = "", v = {}) {
   bloquear(); LG.onkeydown = null;
-  LG.innerHTML = `<div class="lg">${marcaLg()}<h1>${crear ? "Crear administrador" : "Entrar"}</h1><p class="lg-sub">${crear ? "Solo la primera vez. Use el <b>correo de su cuenta de Supabase</b>: ahí llegará el mensaje para confirmar." : "Use su cuenta. Cada caja queda registrada a su nombre."}</p>
-    <form class="lg-f" id="fNube">${crear ? `<label><span>Nombre</span><input id="nNom" maxlength="40" minlength="2" autocomplete="name" value="${esc(v.nom || "")}" required></label>` : ""}
-    <label><span>${crear ? "Correo" : "Usuario o correo"}</span><input id="nUsr" type="${crear ? "email" : "text"}" inputmode="email" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="100" value="${esc(v.usr || "")}" required></label>
-    <label><span>Clave${crear ? " (mínimo 8 caracteres)" : ""}</span><input id="nCla" type="password" autocomplete="${crear ? "new-password" : "current-password"}" ${crear ? 'minlength="8"' : ""} maxlength="72" required></label>
-    <div class="lg-msg" id="lgMsg" role="alert">${esc(msg)}</div><button class="lg-btn" id="nEnt">${crear ? "CREAR CUENTA" : "ENTRAR"}</button></form>
-    <div class="lg-rec"><button type="button" class="lg-lnk" id="nAlt">${crear ? "Ya tengo cuenta" : "Primera vez: crear administrador"}</button><div class="lg-ver"><span>Versión ${esc(APP.v)}</span><button type="button" class="lg-lnk" id="lgAct">Actualizar ahora</button></div></div>${pieNube}</div>`;
-  $("nAlt").onclick = () => pantallaNube("", !crear, { usr: $("nUsr").value }); $("lgAct").onclick = actualizarAhora;
+  LG.innerHTML = `<div class="lg">${marcaLg()}<h1>Entrar</h1><p class="lg-sub">Use su cuenta. Cada caja queda registrada a su nombre.</p>
+    <form class="lg-f" id="fNube"><label><span>Usuario o correo</span><input id="nUsr" type="text" inputmode="email" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="100" value="${esc(v.usr || "")}" required></label>
+    <label><span>Clave</span><input id="nCla" type="password" autocomplete="current-password" maxlength="72" required></label>
+    <div class="lg-msg" id="lgMsg" role="alert">${esc(msg)}</div><button class="lg-btn" id="nEnt">ENTRAR</button></form>
+    <div class="lg-rec"><p class="lg-sub" style="margin:0 0 10px;font-size:13px">¿Empresa nueva? Abra el enlace de activación que recibió. Si trabaja en una empresa que ya usa AGROSCAN, su administrador le crea el usuario.</p>${verLg()}</div>${pieNube}</div>`;
+  $("lgAct").onclick = actualizarAhora;
   $("fNube").onsubmit = async (e) => { e.preventDefault(); const usr = $("nUsr").value.trim(), cla = $("nCla").value, b = $("nEnt"), m = $("lgMsg"); if (!navigator.onLine) return (m.textContent = "Para entrar por primera vez necesita internet.");
-    b.disabled = true; m.textContent = crear ? "Creando cuenta…" : "Entrando…";
-    try {
-      if (crear) { const j = await nFetch("/auth/v1/signup", { metodo: "POST", cuerpo: { email: usr.toLowerCase(), password: cla, data: { nombre: $("nNom").value.trim() } } });
-        if (!j || !j.access_token) return pantallaNube("Le enviamos un correo. Toque el enlace para confirmar (si abre una página que no carga, es normal) y luego entre aquí con su clave.", false, { usr }); N.ses = deTok(j); }
-      else N.ses = await nClave(usr, cla);
-      gN(); await bajarPerfiles(); m.textContent = "Descargando datos…";
-      if (!Object.keys(N.g).length) { await bajarConfig(); if (Object.keys(cfgPend).length) return aplicarCfg(); }
-      entrar(usuarios.find((u) => u.id === N.ses.uid)); auditar("sesion", "Inició sesión"); sincronizar();
-    } catch (err) { m.textContent = err.st === 0 ? "No hay conexión con la nube. Revise internet." : err.message; b.disabled = false; if ($("nCla")) $("nCla").value = ""; }
+    b.disabled = true; m.textContent = "Entrando…";
+    try { await abrirSesion(usr, cla, m); } catch (err) { m.textContent = err.st === 0 ? "No hay conexión con la nube. Revise internet." : err.message; b.disabled = false; if ($("nCla")) $("nCla").value = ""; }
   };
 }
+/* primer administrador de una empresa: solo con el enlace de un uso que entrega el dueño del servicio */
+function pantallaActivar(token) {
+  bloquear(); LG.onkeydown = null; const quitar = () => history.replaceState(null, "", location.pathname + location.search), q = empLocal() ? sinSubir() : "";
+  const salirDe = () => { quitar(); location.reload(); };
+  if (N.ses || q) { LG.innerHTML = `<div class="lg">${marcaLg()}<h1>Este teléfono ya está en uso</h1><p class="lg-sub">${q ? `Tiene datos de <b>${esc(empLocal().nombre)}</b> sin subir: ${esc(q)}. Entre con una cuenta de esa empresa, espere a que suban y abra el enlace otra vez.` : `Hay una sesión abierta${N.emp ? ` de <b>${esc(N.emp.nombre)}</b>` : ""}. Ciérrela en el menú y abra el enlace otra vez, o ábralo en otro teléfono.`} El enlace no se gastó.</p><button class="lg-btn" id="acVol">VOLVER A AGROSCAN</button></div>`; $("acVol").onclick = salirDe; return; }
+  LG.innerHTML = `<div class="lg">${marcaLg()}<h1>Activar su empresa</h1><p class="lg-sub">Cree la cuenta del administrador. Con ella podrá agregar a los demás usuarios. El enlace sirve una sola vez.</p>
+    <form class="lg-f" id="fAct"><label><span>Su nombre</span><input id="cNom" maxlength="40" minlength="2" autocomplete="name" required></label>
+    <label><span>Usuario para entrar</span><input id="cUsr" maxlength="30" minlength="3" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="Ej.: juan.perez" required></label>
+    <label><span>Clave (mínimo 8 caracteres)</span><input id="cCla" type="password" minlength="8" maxlength="72" autocomplete="new-password" required></label>
+    <label><span>Repita la clave</span><input id="cCl2" type="password" minlength="8" maxlength="72" autocomplete="new-password" required></label>
+    <div class="lg-msg" id="lgMsg" role="alert"></div><button class="lg-btn" id="nEnt">ACTIVAR Y ENTRAR</button></form><div class="lg-rec"><button type="button" class="lg-lnk" id="cYa">Ya tengo cuenta</button></div>${pieNube}</div>`;
+  $("cYa").onclick = salirDe;
+  $("fAct").onsubmit = async (e) => { e.preventDefault(); const m = $("lgMsg"), b = $("nEnt"), usr = $("cUsr").value.trim().toLowerCase(), cla = $("cCla").value;
+    if (cla !== $("cCl2").value) return (m.textContent = "Las dos claves no son iguales."); if (!/^[a-z0-9._-]{3,30}$/.test(usr)) return (m.textContent = "El usuario lleva letras o números, sin espacios, tildes ni correo."); if (!navigator.onLine) return (m.textContent = "Necesita internet para activar.");
+    b.disabled = true; m.textContent = "Activando…";
+    try { await nFetch("/functions/v1/usuarios", { metodo: "POST", cuerpo: { accion: "activar", token, nombre: $("cNom").value.trim(), usuario: usr, clave: cla } }); }
+    catch (err) { m.textContent = err.st === 0 ? "No hay conexión con la nube. Revise internet y pruebe otra vez." : err.message; b.disabled = false; return; }
+    quitar(); try { await abrirSesion(usr, cla, m); } catch (err) { pantallaNube("Su empresa quedó activada. Entre con su usuario y clave.", { usr }); }
+  };
+}
+addEventListener("hashchange", () => { if (enlaceAlta()) location.reload(); });
 pantallaInicial = elegirUsuario = pantallaRecuperar = pantallaRestablecer = () => pantallaNube();
 salir = async function () {
   if (!navigator.onLine) return mostrar("aviso", "SIN INTERNET", "<p>No cierre sesión ahora: para volver a entrar necesita internet. Puede seguir trabajando sin señal.</p>");
@@ -4915,8 +4960,9 @@ pedirAdmin = function (motivo, cb) {
     <div class="lg-msg" id="aMsg" role="alert"></div><button class="lg-btn" id="aEnt">AUTORIZAR</button></form><button type="button" class="lg-btn lg-btn2" id="aCan" style="width:100%;margin-top:10px">CANCELAR</button></div></div>`;
   $("aCan").onclick = cerrar;
   $("fAdm").onsubmit = async (e) => { e.preventDefault(); const b = $("aEnt"), m = $("aMsg"); if (!navigator.onLine) return (m.textContent = "Sin internet no se puede autorizar. Marque la caja como «Revisar» y siga."); b.disabled = true; m.textContent = "Verificando…";
-    try { const t = await nClave($("aUsr").value, $("aCla").value), [p] = await nFetch(`/rest/v1/perfiles?select=id,nombre,rol,activo&id=eq.${t.uid}`, { tok: t.at });
+    try { const t = await nClave($("aUsr").value, $("aCla").value), [p] = await nFetch(`/rest/v1/perfiles?select=id,nombre,rol,activo,empresa&id=eq.${t.uid}`, { tok: t.at });
       if (!p || !p.activo || p.rol !== "admin") throw new NubeError("Esa cuenta no es de administrador.", 403);
+      if (!N.emp || p.empresa !== N.emp.id) throw new NubeError("Esa cuenta es de otra empresa.", 403);
       admTok = { at: t.at, hasta: Date.now() + 10 * 60000 }; elevHasta = Date.now() + 90000; elevPor = { id: p.id, nombre: p.nombre, rol: p.rol }; if (!$("aMsg")) return; cerrar(); auditar("autorizacion", `${p.nombre} autorizó: ${motivo} (solicitado por ${U.nombre})`, elevPor); cb(elevPor);
     } catch (err) { if (m) { m.textContent = err.message; b.disabled = false; $("aCla").value = ""; } } };
   $("aUsr").focus();
@@ -4927,7 +4973,7 @@ const nUsuarios = (cuerpo) => nApi("/functions/v1/usuarios", { metodo: "POST", c
 hojaUsuarios = function (av = "") {
   if (!esAdmin()) return;
   const fila = (u) => `<div class="us-row ${u.rol === "admin" ? "adm" : ""} ${u.activo ? "" : "off"}"><span class="lg-av">${esc(iniciales(u.nombre))}</span><div><b>${esc(u.nombre)}${u.id === U.id ? " (usted)" : ""}</b><small>${rolTx(u.rol)}${u.activo ? "" : " · DESACTIVADO"} · ${esc(u.usuario || "")}</small></div><button data-pin="${esc(u.id)}">Clave</button>${u.id === U.id ? "" : `<button data-act="${esc(u.id)}">${u.activo ? "Desactivar" : "Activar"}</button>`}</div>`;
-  abrirHoja({ foco: false, color: "var(--ac)", icono: ic("info"), titulo: "Usuarios y permisos", sub: `${usuarios.filter((u) => u.activo).length} activos`,
+  abrirHoja({ foco: false, color: "var(--ac)", icono: ic("info"), titulo: "Usuarios y permisos", sub: `${N.emp ? esc(N.emp.nombre) + " · " : ""}${usuarios.filter((u) => u.activo).length} activos`,
     cuerpo: `${usuarios.map(fila).join("")}<div class="sec">Permisos</div><dl class="h-grid" style="margin:0"><dt>Operador</dt><dd>Escanear, verificar, cargar factura, ver y exportar</dd><dt>Administrador</dt><dd>Todo lo anterior + corregir pesos, editar productos, autorizar repetidas, vaciar, usuarios</dd></dl><p class="nota">Los usuarios no se borran: se desactivan, y pierden el acceso en todos los teléfonos.</p>`,
     botones: [{ t: "AGREGAR USUARIO", cls: "verde", fn: () => hojaNuevoUsuario() }, { t: "CERRAR" }] });
   if (Array.isArray(av)) mostrarAvisoHoja(av[1], av[0]);
@@ -5160,7 +5206,8 @@ if (navigator.locks) { /* al recargar, la ventana anterior puede tardar un insta
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
 
 /* ---------- arranque ---------- */
-if (N.ses && N.perfil) { let u = usuarios.find((x) => x.id === N.perfil.id); if (!u) { u = { ...N.perfil, activo: true, recHash: "nube", hash: "nube", sal: "00" }; usuarios.push(u); } entrar(u); sincronizar(); }
+if (enlaceAlta()) pantallaActivar(enlaceAlta());
+else if (N.ses && N.perfil) { let u = usuarios.find((x) => x.id === N.perfil.id); if (!u) { u = { ...N.perfil, activo: true, recHash: "nube", hash: "nube", sal: "00" }; usuarios.push(u); } entrar(u); sincronizar(); }
 else pantallaNube();
 pintarNube();
 </script>

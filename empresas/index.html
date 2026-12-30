@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="es-CL"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<title>Empresas clientes</title><meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#0d3b40"><meta name="referrer" content="no-referrer">
+<link rel="icon" href="../agroscan-prueba/icons/icon-192.png">
+<style>
+:root{--t:#12262a;--g:#566b6f;--l:#d5dfe0;--f:#eef3f3;--m:#0d3b40;--a:#0b7d6b;--r:#a92a1c;--am:#7a4b00}
+*{box-sizing:border-box;margin:0}[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent}
+body{font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--t);background:var(--f);min-height:100dvh}
+header{background:var(--m);color:#fff;padding:calc(18px + env(safe-area-inset-top)) 0 18px}
+.w{width:min(760px,100% - 32px);margin-inline:auto}
+header .w{display:flex;align-items:center;justify-content:space-between;gap:12px}
+h1{font-size:1.5rem;letter-spacing:-.02em;line-height:1.15}h2{font-size:1.15rem;letter-spacing:-.01em;margin-bottom:12px}
+header p{color:#b9d6d3;font-size:.92rem;margin-top:3px;font-variant-numeric:tabular-nums}
+main{padding:20px 0 calc(48px + env(safe-area-inset-bottom))}
+section,form.ent{background:#fff;border:1px solid var(--l);border-radius:14px;padding:18px;margin-bottom:22px}
+label{display:block;font-weight:600;font-size:.92rem;margin-bottom:14px}label small{font-weight:400;color:var(--g)}
+input{display:block;width:100%;height:48px;margin-top:5px;padding:0 12px;border:1px solid #9fb0b2;border-radius:9px;font:inherit;font-size:16px;color:inherit;background:#fff}
+button,.b{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:8px 16px;border-radius:9px;border:1px solid #9fb0b2;background:#fff;color:var(--t);font:inherit;font-weight:650;cursor:pointer;text-align:center;text-decoration:none;touch-action:manipulation}
+button:active,.b:active{transform:scale(.98)}button:disabled{opacity:.55}
+.p{background:var(--a);border-color:var(--a);color:#fff}.o{background:transparent;color:#fff;border-color:#5d8588}.d{color:var(--r)}
+:focus-visible{outline:3px solid #f0a13a;outline-offset:2px}
+.av{padding:12px 14px;border-radius:9px;background:#fdecea;color:var(--r);margin-bottom:16px;font-weight:600}.av.ok{background:#e2f3ee;color:#07594c}
+.em{padding:16px 0;border-top:1px solid var(--l)}.em:first-child{border-top:0;padding-top:0}.em:last-child{padding-bottom:0}
+.em h3{font-size:1.08rem;overflow-wrap:anywhere}.es{font-weight:700;color:#07594c}.es.no{color:var(--r)}.es.pe{color:var(--am)}
+.em p{color:var(--g);font-size:.93rem;margin:3px 0 12px;font-variant-numeric:tabular-nums}
+.bs{display:flex;flex-wrap:wrap;gap:8px}.fe{display:flex;gap:8px;align-items:end;margin-top:12px;flex-wrap:wrap}.fe label{margin:0;flex:1 1 170px}
+#link{border:2px solid var(--a)}#url{width:100%;min-height:104px;padding:10px;border:1px solid var(--l);border-radius:9px;font:14px/1.4 ui-monospace,monospace;background:var(--f);color:inherit;resize:none;margin:10px 0 12px;overflow-wrap:anywhere}
+.n{color:var(--g);font-size:.92rem}
+@media(max-width:420px){.bs>*{flex:1 1 calc(50% - 4px)}}
+</style></head><body>
+<header><div class="w"><div><h1>Empresas clientes</h1><p id="sub">AGROSCAN, versión de prueba</p></div><button class="o" id="salir" hidden>Salir</button></div></header>
+<main class="w"><div id="av" class="av" role="alert" hidden></div>
+<form class="ent" id="ent" hidden><h2>Entrar</h2><label>Correo o usuario<input id="usr" autocomplete="username" autocapitalize="none" spellcheck="false" inputmode="email" required></label><label>Clave<input id="cla" type="password" autocomplete="current-password" required></label><button class="p" id="bE">Entrar</button><p class="n" style="margin-top:14px">Use su cuenta de administrador de AGROSCAN de prueba. Otras cuentas no pueden ver esta página.</p></form>
+<div id="pan" hidden>
+<section id="link" hidden><h2 id="lT"></h2><p class="n">Envíeselo a quien será el administrador. Sirve una vez y vence en 7 días. Quien lo tenga puede activar la empresa, y no se vuelve a mostrar.</p><textarea id="url" readonly aria-label="Enlace de activación"></textarea><div class="bs"><button class="p" id="cop">Copiar enlace</button><a class="b" id="wa" target="_blank" rel="noopener noreferrer">Abrir en WhatsApp</a><button id="lis">Listo</button></div></section>
+<section><h2>Clientes</h2><div id="li"></div></section>
+<section><h2>Agregar empresa</h2><form id="nue"><label>Nombre de la empresa<input id="nom" minlength="2" maxlength="60" autocomplete="off" required></label><label>Último día de servicio <small>(opcional)</small><input id="ven" type="date"></label><button class="p" id="bN">Crear y obtener enlace</button></form></section>
+</div></main>
+<script>
+"use strict";
+const API="https://wlryjhtwvmyoheddhggh.supabase.co",KEY="sb_publishable_BUEaRdK7CqLoDxlhxnVfXQ_moytoXLx",DOM="agroscan.avaldiviai.cl",K="empresas.ses.v1";
+const $=i=>document.getElementById(i),esc=t=>String(t??"").replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
+let S=null,L=[],oc=false;try{S=JSON.parse(sessionStorage.getItem(K))}catch(e){}
+const gs=()=>{try{S?sessionStorage.setItem(K,JSON.stringify(S)):sessionStorage.removeItem(K)}catch(e){}};
+const av=(t,ok)=>{$("av").hidden=!t;$("av").textContent=t||"";$("av").classList.toggle("ok",!!ok);if(t)$("av").scrollIntoView({block:"nearest"})};
+async function pide(ruta,cuerpo,tok){const c=new AbortController(),t=setTimeout(()=>c.abort(),30000);let r,j;
+  try{r=await fetch(API+ruta,{method:"POST",signal:c.signal,cache:"no-store",headers:{apikey:KEY,"Content-Type":"application/json",...(tok?{Authorization:"Bearer "+tok}:{})},body:JSON.stringify(cuerpo)});j=await r.json().catch(()=>({}))}catch(e){throw Object.assign(new Error("No hay conexión. Revise internet y pruebe otra vez."),{st:0})}finally{clearTimeout(t)}
+  if(!r.ok){const m=String(j.error||j.msg||j.error_description||"");throw Object.assign(new Error(/invalid.*(login|credentials)|invalid_grant/i.test(m)?"Correo o clave incorrectos.":r.status===429?"Demasiados intentos. Espere unos minutos.":m||"No se pudo completar. Pruebe otra vez."),{st:r.status})}return j}
+const ses=j=>{S={at:j.access_token,rt:j.refresh_token,ex:Date.now()+(j.expires_in||3600)*1000};gs()};
+async function emp(c){if(!S)throw Object.assign(new Error("Entre con su cuenta."),{st:401});
+  if(S.ex-Date.now()<60000)try{ses(await pide("/auth/v1/token?grant_type=refresh_token",{refresh_token:S.rt}))}catch(e){if(e.st)e.st=401;throw e}
+  return pide("/functions/v1/empresas",c,S.at)}
+const hoy=()=>new Intl.DateTimeFormat("en-CA",{timeZone:"America/Punta_Arenas"}).format(new Date()),fe=d=>d?d.slice(0,10).split("-").reverse().join("-"):"";
+const cu=(n,a,b)=>n.toLocaleString("es-CL")+" "+(n===1?a:b);
+function estado(e){if(!e.activa)return["Suspendida","no"];if(e.vence&&e.vence<hoy())return["Servicio terminado","no"];if(!e.usuarios)return[e.enlace?"Esperando activación":"Sin activar","pe"];return["Activa",""]}
+function pinta(){L=L.filter(e=>e.app==="agroscan");const act=L.filter(e=>!estado(e)[1]).length;$("sub").textContent=cu(L.length,"empresa","empresas")+", "+cu(act,"activa","activas")+". AGROSCAN de prueba";
+  $("li").innerHTML=L.length?L.map(e=>{const[t,c]=estado(e);return`<div class="em" data-id="${esc(e.id)}"><h3>${esc(e.nombre)}</h3><p><span class="es ${c}">${t}</span><br>${cu(e.usuarios,"usuario activo","usuarios activos")}, ${cu(e.datos,"caja","cajas")}${e.ultimo?`. Último movimiento: ${fe(e.ultimo)}`:""}<br>${e.vence?`Servicio hasta el ${fe(e.vence)}`:"Sin fecha de término"}</p><div class="bs">${e.usuarios?"":`<button data-a="enlace">Nuevo enlace</button>`}<button data-a="fecha" aria-expanded="false">Cambiar fecha</button><button data-a="estado" class="${e.activa?"d":""}">${e.activa?"Suspender":"Reactivar"}</button></div><form class="fe" hidden><label>Último día de servicio<input type="date" value="${esc(e.vence||"")}"></label><button class="p">Guardar fecha</button></form></div>`}).join(""):`<p class="n">Aún no hay empresas. Agregue la primera más abajo.</p>`}
+function ver(){const d=!!S;$("ent").hidden=d;$("pan").hidden=!d;$("salir").hidden=!d;if(!d){$("link").hidden=true;$("url").value="";$("li").innerHTML="";$("sub").textContent="AGROSCAN, versión de prueba"}}
+async function hace(c,ok,b){if(oc)return;oc=true;av("");if(b)b.disabled=true;try{const j=await emp(c);L=j.empresas||[];ver();pinta();if(j.token)enlace(j);if(ok)av(ok,true);return true}
+  catch(e){if(e.st===401||e.st===403){S=null;gs();ver()}else ver();av(e.message);if(e.st===0&&c.accion==="lista"&&S)$("li").innerHTML=`<button data-a="rei">Reintentar</button>`}finally{oc=false;if(b)b.disabled=false}}
+function enlace(j){const e=L.find(x=>x.id===j.id)||{nombre:""},u=location.origin+"/agroscan-prueba/#activar="+j.token;$("lT").textContent="Enlace para "+e.nombre;$("url").value=u;$("wa").href="https://wa.me/?text="+encodeURIComponent(`Hola. Este es el enlace para activar AGROSCAN en ${e.nombre}. Sirve una vez y vence en 7 días:\n${u}`);$("link").hidden=false;$("link").scrollIntoView({block:"start"})}
+$("ent").onsubmit=async e=>{e.preventDefault();const b=$("bE");b.disabled=true;av("");try{const u=$("usr").value.trim().toLowerCase();ses(await pide("/auth/v1/token?grant_type=password",{email:u.includes("@")?u:u+"@"+DOM,password:$("cla").value}));await hace({accion:"lista"})}catch(x){av(x.message)}finally{b.disabled=false;$("cla").value=""}};
+$("nue").onsubmit=async e=>{e.preventDefault();const n=$("nom").value.replace(/\s+/g," ").trim();if(L.some(x=>x.nombre.toLowerCase()===n.toLowerCase()))return av("Ya existe una empresa con ese nombre.");if(await hace({accion:"crear",app:"agroscan",nombre:n,vence:$("ven").value||null},"",$("bN")))$("nue").reset()};
+$("li").onclick=e=>{const b=e.target.closest("[data-a]");if(!b)return;const a=b.dataset.a;if(a==="rei")return hace({accion:"lista"},"",b);const f=b.closest(".em"),x=L.find(y=>y.id===f.dataset.id);
+  if(a==="enlace")return hace({accion:"enlace",id:x.id},"",b);
+  if(a==="fecha"){const q=f.querySelector(".fe");q.hidden=!q.hidden;b.setAttribute("aria-expanded",!q.hidden);return}
+  if(x.activa&&!b.dataset.ok){b.dataset.ok=1;b.textContent="¿Suspender ahora?";setTimeout(()=>{if(b.isConnected){delete b.dataset.ok;b.textContent="Suspender"}},5000);return}
+  hace({accion:"estado",id:x.id,activa:!x.activa},x.activa?`${x.nombre} quedó suspendida. Sus datos se conservan.`:`${x.nombre} puede entrar otra vez.`,b)};
+$("li").onsubmit=e=>{e.preventDefault();const f=e.target.closest(".em"),x=L.find(y=>y.id===f.dataset.id),v=f.querySelector("input").value||null;hace({accion:"vence",id:x.id,vence:v},v?`${x.nombre}: servicio hasta el ${fe(v)}.`:`${x.nombre} quedó sin fecha de término.`,e.target.querySelector("button"))};
+$("cop").onclick=async()=>{const b=$("cop");try{await navigator.clipboard.writeText($("url").value);b.textContent="Copiado"}catch(e){$("url").select();b.textContent="Mantenga presionado para copiar"}setTimeout(()=>b.textContent="Copiar enlace",2500)};
+$("lis").onclick=()=>{$("link").hidden=true;$("url").value="";$("wa").removeAttribute("href")};
+$("salir").onclick=()=>{const t=S&&S.at;S=null;gs();ver();av("");if(t)pide("/auth/v1/logout?scope=local",{},t).catch(()=>{})};
+ver();if(S)hace({accion:"lista"});
+</script></body></html>
