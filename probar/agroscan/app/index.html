@@ -4746,7 +4746,7 @@ function barraSecc() {
 /* ================================================================ v44 · FECHA DE VENCIMIENTO IMPRESA: se lee sola de la foto
    El código de barras trae elaboración y peso, no el vencimiento. Con la posición de las barras se ubica «Vence el», se endereza esa zona
    y se lee dos veces de forma distinta. Todo ocurre en el teléfono (Tesseract, Apache 2.0); la foto no se envía a ningún servicio para leerla. */
-const OCR_BASE = new URL("/agroscan-prueba/ocr/", location.href).href, OCR_ARCH = ["tesseract.min.js", "worker.min.js", "tesseract-core-simd-lstm.wasm.js", "eng.traineddata.gz"];
+const OCR_BASE = new URL("/veriload-prueba/ocr/", location.href).href, OCR_ARCH = ["tesseract.min.js", "worker.min.js", "tesseract-core-simd-lstm.wasm.js", "eng.traineddata.gz"];
 let _ocrW = null, _ocrCola = Promise.resolve(), ocrFuente = null;
 function ocrMotor() {
   return (_ocrW ||= (async () => {

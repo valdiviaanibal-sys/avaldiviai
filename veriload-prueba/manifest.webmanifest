@@ -1,6 +1,6 @@
 {
- "name": "AGROSCAN PRUEBA",
- "short_name": "AGRO PRUEBA",
+ "name": "Veriload, versión de prueba",
+ "short_name": "Veriload",
  "description": "Lectura de etiquetas, peso exacto, vencimientos y Excel de recepción.",
  "start_url": "./",
  "scope": "./",
@@ -27,5 +27,5 @@
    "purpose": "maskable"
   }
  ],
- "id": "./"
+ "id": "/veriload-prueba/"
 }

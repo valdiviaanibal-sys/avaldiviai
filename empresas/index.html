@@ -2,7 +2,7 @@
 <html lang="es-CL"><head><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <title>Empresas clientes</title><meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#0d3b40"><meta name="referrer" content="no-referrer">
-<link rel="icon" href="../agroscan-prueba/icons/icon-192.png">
+<link rel="icon" href="../veriload-prueba/icons/icon-192.png">
 <style>
 :root{--t:#12262a;--g:#566b6f;--l:#d5dfe0;--f:#eef3f3;--m:#0d3b40;--a:#0b7d6b;--r:#a92a1c;--am:#7a4b00}
 *{box-sizing:border-box;margin:0}[hidden]{display:none!important}
@@ -32,11 +32,11 @@ button:active,.b:active{transform:scale(.98)}button:disabled{opacity:.55}
 </style></head><body>
 <header><div class="w"><div><h1>Empresas clientes</h1><p id="sub">Versión de prueba</p></div><button class="o" id="salir" hidden>Salir</button></div></header>
 <main class="w"><div id="av" class="av" role="alert" hidden></div>
-<form class="ent" id="ent" hidden><h2>Entrar</h2><label>Correo o usuario<input id="usr" autocomplete="username" autocapitalize="none" spellcheck="false" inputmode="email" required></label><label>Clave<input id="cla" type="password" autocomplete="current-password" required></label><button class="p" id="bE">Entrar</button><p class="n" style="margin-top:14px">Use su cuenta de administrador de AGROSCAN de prueba, también para Cartelería. Otras cuentas no pueden ver esta página.</p></form>
+<form class="ent" id="ent" hidden><h2>Entrar</h2><label>Correo o usuario<input id="usr" autocomplete="username" autocapitalize="none" spellcheck="false" inputmode="email" required></label><label>Clave<input id="cla" type="password" autocomplete="current-password" required></label><button class="p" id="bE">Entrar</button><p class="n" style="margin-top:14px">Use su cuenta de administrador de Veriload (antes AGROSCAN de prueba), también para Cartelería. Otras cuentas no pueden ver esta página.</p></form>
 <div id="pan" hidden>
 <section id="link" hidden><h2 id="lT"></h2><p class="n">Envíeselo a quien será el administrador. Sirve una vez y vence en 7 días. Quien lo tenga puede activar la empresa, y no se vuelve a mostrar.</p><textarea id="url" readonly aria-label="Enlace de activación"></textarea><div class="bs"><button class="p" id="cop">Copiar enlace</button><a class="b" id="wa" target="_blank" rel="noopener noreferrer">Abrir en WhatsApp</a><button id="lis">Listo</button></div></section>
 <section><h2>Clientes</h2><div id="li"></div></section>
-<section><h2>Agregar empresa</h2><form id="nue"><label>App<select id="app"><option value="agroscan">AGROSCAN, recepción de cajas</option><option value="carteleria">Cartelería, carteles y ofertas</option></select></label><label>Nombre de la empresa<input id="nom" minlength="2" maxlength="60" autocomplete="off" required></label><label>Último día de servicio <small>(opcional)</small><input id="ven" type="date"></label><button class="p" id="bN">Crear y obtener enlace</button></form></section>
+<section><h2>Agregar empresa</h2><form id="nue"><label>App<select id="app"><option value="agroscan">Veriload, recepción de cajas</option><option value="carteleria">Cartelería, carteles y ofertas</option></select></label><label>Nombre de la empresa<input id="nom" minlength="2" maxlength="60" autocomplete="off" required></label><label>Último día de servicio <small>(opcional)</small><input id="ven" type="date"></label><button class="p" id="bN">Crear y obtener enlace</button></form></section>
 </div></main>
 <script>
 "use strict";
@@ -55,7 +55,7 @@ async function emp(c){if(!S)throw Object.assign(new Error("Entre con su cuenta."
 const hoy=()=>new Intl.DateTimeFormat("en-CA",{timeZone:"America/Punta_Arenas"}).format(new Date()),fe=d=>d?d.slice(0,10).split("-").reverse().join("-"):"";
 const cu=(n,a,b)=>n.toLocaleString("es-CL")+" "+(n===1?a:b);
 function estado(e){if(!e.activa)return["Suspendida","no"];if(e.vence&&e.vence<hoy())return["Servicio terminado","no"];if(!e.usuarios)return[e.enlace?"Esperando activación":"Sin activar","pe"];return["Activa",""]}
-const APP={agroscan:["AGROSCAN","/agroscan-prueba/","caja","cajas"],carteleria:["Cartelería","/carteleria-prueba/","cartel","carteles"]};
+const APP={agroscan:["Veriload","/veriload-prueba/","caja","cajas"],carteleria:["Cartelería","/carteleria-prueba/","cartel","carteles"]};
 function pinta(){L=L.filter(e=>APP[e.app]);const act=L.filter(e=>!estado(e)[1]).length;$("sub").textContent=cu(L.length,"empresa","empresas")+", "+cu(act,"activa","activas")+". Versión de prueba";
   $("li").innerHTML=L.length?L.map(e=>{const[t,c]=estado(e);return`<div class="em" data-id="${esc(e.id)}"><h3>${esc(e.nombre)}</h3><p>${APP[e.app][0]}. <span class="es ${c}">${t}</span><br>${cu(e.usuarios,"usuario activo","usuarios activos")}, ${cu(e.datos,APP[e.app][2],APP[e.app][3])}${e.ultimo?`. Último movimiento: ${fe(e.ultimo)}`:""}<br>${e.vence?`Servicio hasta el ${fe(e.vence)}`:"Sin fecha de término"}</p><div class="bs">${e.usuarios?"":`<button data-a="enlace">Nuevo enlace</button>`}<button data-a="fecha" aria-expanded="false">Cambiar fecha</button><button data-a="estado" class="${e.activa?"d":""}">${e.activa?"Suspender":"Reactivar"}</button></div><form class="fe" hidden><label>Último día de servicio<input type="date" value="${esc(e.vence||"")}"></label><button class="p">Guardar fecha</button></form></div>`}).join(""):`<p class="n">Aún no hay empresas. Agregue la primera más abajo.</p>`}
 function ver(){const d=!!S;$("ent").hidden=d;$("pan").hidden=!d;$("salir").hidden=!d;if(!d){$("link").hidden=true;$("url").value="";$("li").innerHTML="";$("sub").textContent="Versión de prueba"}}
