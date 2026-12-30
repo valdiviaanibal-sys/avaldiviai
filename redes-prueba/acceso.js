@@ -121,7 +121,7 @@
    EXIGIR: false = quien ya tenía la app con sus datos sigue entrando; true = todos necesitan clave. */
 (() => {
   'use strict';
-  const LLAVE = '', EXIGIR = false, Y = document.currentScript.dataset, V = Y.v, F = ClaveFormato, K = 'maletin-acceso', WA = '56975662920';
+  const LLAVE = '', DUENO = ['64de7d486e4f3617228d9bb1e6e76c948b184c6a'], EXIGIR = false, Y = document.currentScript.dataset, V = Y.v, F = ClaveFormato, K = 'maletin-acceso', WA = '56975662920';
   const ARCHIVOS = ['logo.js', 'version.js', 'datos.js', 'clave.js', 'auto.js', 'claves.js', 'recupera.js', 'auditoria.js', ...(Y.mas ? Y.mas.split(',') : []), 'app.js'];
   const BASES = Y.bases ? Y.bases.split(',') : ['maletin-redes'];
   const lee = () => { try { return JSON.parse(localStorage.getItem(K)) || {}; } catch (e) { return {}; } };
@@ -141,7 +141,10 @@
   }
   // Hoy, sin retroceder si alguien atrasa el reloj
   const hoy = () => { const h = F.dia(new Date()); if (A.clave && h > (A.visto ?? -1e9)) { A.visto = h; try { pon(A); } catch (e) {} } return Math.max(h, A.visto ?? h); };
+  const huella = t => Array.from(nacl.hash(new TextEncoder().encode('maletin-dueno:' + t)), x => x.toString(16).padStart(2, '0')).join('').slice(0, 40);
+  const esDueno = () => DUENO.includes(huella(equipo));
   function estado() {
+    if (esDueno()) return { e: 'ok', dias: null, vence: '' };
     if (!A.clave) return { e: 'sin' };
     const { d, error } = comprobar(A.clave); if (error) return { e: 'sin', error };
     const dias = d.vence ? d.vence - hoy() : null;
@@ -153,8 +156,9 @@
     r.onupgradeneeded = () => r.transaction.abort(); r.onerror = e => { e.preventDefault(); ok(false); }; r.onblocked = () => ok(false);
     r.onsuccess = () => { const b = r.result, fin = v => { b.close(); ok(v); }; if (!b.objectStoreNames.contains('conf')) return fin(false); const q = b.transaction('conf').objectStore('conf').get('llave'); q.onsuccess = () => fin(!!q.result); q.onerror = () => fin(false); };
   });
-  const yaTenia = async () => { for (const b of BASES) if (await tiene(b)) return true; return false; };
+  const yaTenia = async () => { for (let i = 0; i < 3; i++) { for (const b of BASES) if (await tiene(b)) return true; await new Promise(o => setTimeout(o, 250)); } return false; };
   function cargar(s) {
+    try { navigator.storage.persist().catch(() => {}); } catch (e) {}
     document.querySelector('#acc')?.remove(); document.body.classList.remove('cerrada');
     if (!('noinstalable' in Y)) { const l = document.createElement('link'); l.rel = 'manifest'; l.href = 'manifest.json'; document.head.append(l); }
     ARCHIVOS.forEach(a => { const e = document.createElement('script'); e.src = `${a}?v=${V}`; e.async = false; document.body.append(e); });
