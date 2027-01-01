@@ -130,7 +130,7 @@ def enaccion(a):
     return f'<section class="accion" id="video"><div class="in">{video(a["id"], "", v["dur"])}<div><h2>Mírala en acción en {v["dur"]} segundos</h2><p>Es la app real, con datos ficticios. Toca una parte para saltar a ella.</p><ol class="hitos">' + ''.join(f'<li><button type="button" data-seg="{t}">{x}</button></li>' for t, x in v['c']) + '</ol></div></div></section>'
 PR = dict(rumbo='Haz la ruta de hoy', catalogo='Arma un pedido como si fueras el cliente', pos='Cobra una venta', agroscan='Recibe un camión de mercadería', carteleria='Haz un cartel con el nombre de tu local', redes='Atiende a un cliente que llama', etiquetas='Cambia la receta y mira los sellos')
 def prueba(a):
-    if a.get('u'): return f'<section class="prueba" id="probar"><div class="in"><h2>Crea una credencial ahora</h2><p>Se abre la versión de prueba completa, sin contraseña y con datos ficticios. Lo que escribas queda solo en tu equipo.</p><p class="acc"><a class="btn" href="{a["u"]}">Abrir la prueba</a></p></div></section>'
+    if a.get('u'): return f'<section class="prueba" id="probar"><div class="in"><h2>Crea una credencial ahora</h2><p>Se abre una muestra con datos ficticios. Puedes crear y personalizar credenciales, pero no guardarlas ni descargarlas.</p><p class="acc"><a class="btn" href="{a["u"]}">Abrir la muestra</a></p></div></section>'
     return f'<section class="prueba" id="probar" hidden><div class="in"><h2>{PR[a["id"]]}</h2><p>Úsala aquí mismo. Es una muestra simplificada con datos ficticios y no guarda nada.</p><div class="demo d-{a["id"]}" data-demo="{a["id"]}"></div></div></section>'
 def ficha(a):
     b = ''; ix = APPS.index(a); s = APPS[(ix + 1) % len(APPS)]
